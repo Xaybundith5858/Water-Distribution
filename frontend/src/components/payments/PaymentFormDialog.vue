@@ -1,0 +1,184 @@
+<template>
+  <v-dialog :model-value="modelValue" max-width="720" scrollable persistent @update:model-value="close">
+    <v-card>
+      <v-card-title class="dlg-title">{{ t('payments.new') }}</v-card-title>
+      <v-card-text class="pt-4">
+        <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
+
+        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" autofocus />
+
+        <div v-if="customer" class="owed">
+          <span class="text-muted">{{ t('payments.owed') }}</span>
+          <span class="num owed-amount">{{ kip(owed) }} {{ t('common.kip') }}</span>
+        </div>
+
+        <div class="mb-3">
+          <span class="field-label">{{ t('payments.mode') }}</span>
+          <v-btn-toggle v-model="mode" mandatory density="comfortable" variant="outlined" divided color="primary">
+            <v-btn value="tanks">{{ t('payments.byTanks') }}</v-btn>
+            <v-btn value="amount">{{ t('payments.byAmount') }}</v-btn>
+          </v-btn-toggle>
+        </div>
+
+        <div class="form-grid">
+          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="t('payments.tankHint')" persistent-hint />
+          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+          <v-text-field v-model="form.paid_at" type="datetime-local" :label="t('payments.paidAt')" />
+          <v-select v-model="form.method" :items="methodItems" :label="t('payments.method')" />
+          <v-select v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+          <v-text-field v-if="form.method === 'TRANSFER'" v-model="form.transfer_ref" :label="t('payments.transferRef')" />
+          <v-text-field v-model="form.note" :label="t('common.note')" />
+        </div>
+
+        <template v-if="customer">
+          <div class="section-title">{{ t('payments.openBills') }}</div>
+          <p class="text-muted hint">{{ t('payments.fifoHint') }}</p>
+          <v-progress-linear v-if="billsLoading" indeterminate color="primary" />
+          <v-table v-else-if="bills.length" density="compact">
+            <thead>
+              <tr>
+                <th>{{ t('sales.saleNo') }}</th>
+                <th>{{ t('common.date') }}</th>
+                <th class="num">{{ t('sales.grandTotal') }}</th>
+                <th class="num">{{ t('sales.balance') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="b in bills" :key="b.id">
+                <td>{{ b.sale_no }}</td>
+                <td>{{ shortDate(b.sale_date) }}</td>
+                <td class="num">{{ kip(b.grand_total) }}</td>
+                <td class="num">{{ kip(b.balance_due) }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+          <p v-else class="text-muted hint">{{ t('payments.noBills') }}</p>
+        </template>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import { kip, nowLocalInput, shortDate } from '@/utils/format';
+
+const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
+const emit = defineEmits(['update:modelValue', 'saved']);
+const { t } = useI18n();
+const toMessage = useApiError();
+const customers = useLookup('customers');
+const accounts = useLookup('money-accounts');
+
+const blank = () => ({ customer_id: props.customerId, tank_count: null, amount: null, paid_at: nowLocalInput(), method: 'CASH', money_account_id: null, transfer_ref: '', note: '' });
+const form = reactive(blank());
+const mode = ref('tanks');
+const bills = ref([]);
+const billsLoading = ref(false);
+const saving = ref(false);
+const error = ref('');
+
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const customer = ref(null);
+const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
+const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
+const accountItems = computed(() => accounts.items.value.filter((a) => a.type === (form.method === 'CASH' ? 'CASH' : 'BANK')));
+
+watch(() => props.modelValue, (open) => {
+  if (!open) return;
+  Object.assign(form, blank());
+  mode.value = 'tanks';
+  error.value = '';
+  form.money_account_id = accountItems.value[0]?.id ?? null;
+  loadBills();
+});
+watch(() => form.method, () => { form.money_account_id = accountItems.value[0]?.id ?? null; });
+watch(() => form.customer_id, loadBills);
+
+// Open bills come from the sales list (only the ones this user may see)
+async function loadBills() {
+  customer.value = customers.items.value.find((c) => c.id === form.customer_id) || null;
+  bills.value = [];
+  if (!customer.value) return;
+  billsLoading.value = true;
+  try {
+    const res = await api(`/sales?customer_id=${customer.value.id}&status=COMPLETED&limit=200`);
+    bills.value = res.data.filter((s) => s.balance_due > 0).sort((a, b) => (a.sale_date === b.sale_date ? a.id - b.id : a.sale_date < b.sale_date ? -1 : 1));
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    billsLoading.value = false;
+  }
+}
+
+const canSave = computed(() => form.customer_id && form.money_account_id && form.paid_at
+  && (mode.value === 'tanks' ? Number.isInteger(form.tank_count) && form.tank_count > 0 : Number.isInteger(form.amount) && form.amount > 0));
+
+async function save() {
+  if (!canSave.value) return;
+  saving.value = true;
+  error.value = '';
+  try {
+    const body = {
+      customer_id: form.customer_id,
+      paid_at: form.paid_at,
+      method: form.method,
+      money_account_id: form.money_account_id,
+      transfer_ref: form.method === 'TRANSFER' ? form.transfer_ref : undefined,
+      note: form.note,
+      ...(mode.value === 'tanks' ? { tank_count: form.tank_count } : { amount: form.amount }),
+    };
+    const payment = await api('/payments', { method: 'POST', body });
+    emit('saved', payment);
+    emit('update:modelValue', false);
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+function close() {
+  if (!saving.value) emit('update:modelValue', false);
+}
+</script>
+
+<style scoped>
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--sp-3);
+}
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.owed {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-bg);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sp-4);
+}
+.owed-amount {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.hint {
+  font-size: var(--fs-xs);
+  margin: 0 0 var(--sp-2);
+}
+</style>

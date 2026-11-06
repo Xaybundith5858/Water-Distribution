@@ -1,0 +1,209 @@
+<template>
+  <div>
+    <div class="filter-bar">
+      <v-text-field v-model="search" :label="t('common.search')" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="grow" />
+      <v-select v-for="f in filterFields" :key="f.key" v-model="list.filters[f.key]" :items="optionsOf(f)" :label="t(f.label)" density="compact" hide-details clearable />
+      <v-select v-model="list.filters.active" :items="activeItems" :label="t('common.status')" density="compact" hide-details />
+      <v-spacer />
+      <v-btn v-if="canWrite" color="primary" variant="flat" prepend-icon="mdi-plus" @click="edit(null)">{{ t('common.add') }}</v-btn>
+    </div>
+    <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+
+    <v-data-table-server
+      v-model:page="list.page.value"
+      :items-per-page="list.limit"
+      :items-per-page-options="[list.limit]"
+      :headers="headers"
+      :items="list.rows.value"
+      :items-length="list.total.value"
+      :loading="list.loading.value"
+      :class="{ 'row-click': canWrite }"
+      density="comfortable"
+      @click:row="(_, { item }) => canWrite && edit(item)"
+    >
+      <template v-for="c in columns" :key="c.key" #[`item.${c.key}`]="{ item }">
+        <span v-if="c.type === 'lak'" class="num">{{ item[c.key] === undefined || (c.blankZero && !item[c.key]) ? '' : kip(item[c.key]) }}</span>
+        <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
+        <v-icon v-else-if="c.type === 'bool'" :icon="item[c.key] ? 'mdi-check' : ''" size="18" color="success" />
+        <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
+        <span v-else>{{ item[c.key] }}</span>
+      </template>
+      <template #item.is_active="{ value }">
+        <StatusChip v-if="!value" value="INACTIVE" />
+      </template>
+      <template #item.actions="{ item }">
+        <slot name="row-actions" :item="item" />
+      </template>
+      <template #no-data>
+        <EmptyState :icon="icon" :title="t('master.empty')" :body="canWrite ? t('master.emptyBody') : ''" />
+      </template>
+    </v-data-table-server>
+
+    <v-dialog v-model="dialog" max-width="560" persistent>
+      <v-card>
+        <v-card-title class="dlg-title">{{ editing ? t('common.edit') : t('common.add') }} · {{ title }}</v-card-title>
+        <v-card-text class="pt-4">
+          <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
+          <div class="grid-2">
+            <template v-for="f in formFields" :key="f.key">
+              <v-switch v-if="f.type === 'bool'" v-model="form[f.key]" :label="t(f.label)" color="primary" hide-details density="compact" class="span-2" />
+              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :class="{ 'span-2': f.wide }" />
+              <v-text-field
+                v-else
+                v-model="form[f.key]"
+                :type="['lak', 'int', 'bp'].includes(f.type) ? 'number' : 'text'"
+                :label="label(f)"
+                :suffix="f.type === 'lak' ? t('common.kip') : f.type === 'bp' ? '%' : ''"
+                :hint="f.hint ? t(f.hint) : ''"
+                :persistent-hint="!!f.hint"
+                :class="{ 'span-2': f.wide }"
+              />
+            </template>
+          </div>
+          <v-switch v-if="editing" v-model="form.is_active" :label="t('master.active')" color="primary" hide-details density="compact" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" :disabled="saving" @click="dialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="save">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useApiError } from '@/composables/useApiError';
+import { clearLookups } from '@/composables/useLookups';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import { kip } from '@/utils/format';
+
+// fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
+//           createOnly?, wide?, hint?, display? (table only, never sent), blankZero? }]
+const props = defineProps({
+  entity: { type: String, required: true },
+  title: { type: String, required: true },
+  icon: { type: String, default: 'mdi-database-outline' },
+  fields: { type: Array, required: true },
+  writePermission: { type: String, required: true },
+  extraHeaders: { type: Array, default: () => [] },
+});
+const emit = defineEmits(['saved']);
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+
+const canWrite = computed(() => auth.can(props.writePermission));
+const filterFields = computed(() => props.fields.filter((f) => f.filter));
+const columns = computed(() => props.fields.filter((f) => f.column));
+const formFields = computed(() => props.fields.filter((f) => !f.display));
+const list = useList(`/master/${props.entity}`, { q: '', active: 'true', ...Object.fromEntries(props.fields.filter((f) => f.filter).map((f) => [f.key, null])) });
+onMounted(list.load);
+
+// Debounce typing in the search box
+const search = ref('');
+let timer = null;
+watch(search, (v) => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { list.filters.q = v || ''; }, 300);
+});
+
+const activeItems = computed(() => [
+  { value: 'true', title: t('master.activeOnly') },
+  { value: 'false', title: t('master.inactiveOnly') },
+  { value: 'all', title: t('master.all') },
+]);
+const headers = computed(() => [
+  ...columns.value.map((c) => ({ title: t(c.label), key: c.key, sortable: false, align: ['lak', 'int', 'bp'].includes(c.type) ? 'end' : 'start' })),
+  { title: '', key: 'is_active', sortable: false },
+  ...props.extraHeaders,
+]);
+
+const optionsOf = (f) => (typeof f.options === 'function' ? f.options(t) : f.options);
+const labelOf = (f, v) => optionsOf(f).find((o) => o.value === v)?.title ?? v;
+const label = (f) => `${t(f.label)}${f.required ? ' *' : ''}`;
+
+const dialog = ref(false);
+const editing = ref(null);
+const form = ref({});
+const saving = ref(false);
+const formError = ref('');
+
+function edit(row) {
+  editing.value = row;
+  formError.value = '';
+  const next = {};
+  for (const f of formFields.value) {
+    const v = row ? row[f.key] : f.default;
+    next[f.key] = f.type === 'bp' && v !== null && v !== undefined ? v / 100 : v ?? (f.type === 'bool' ? false : null);
+  }
+  next.is_active = row ? row.is_active : true;
+  form.value = next;
+  dialog.value = true;
+}
+
+// Number inputs come back as strings; send integers, and percentages as basis points
+function payload() {
+  const out = {};
+  for (const f of formFields.value) {
+    if (f.createOnly && editing.value) continue;
+    let v = form.value[f.key];
+    if (v === '' || v === undefined) v = null;
+    if (v !== null && ['lak', 'int'].includes(f.type)) v = Number(v);
+    if (v !== null && f.type === 'bp') v = Math.round(Number(v) * 100);
+    if (typeof v === 'string') v = v.trim();
+    if (editing.value || v !== null) out[f.key] = v;
+  }
+  if (editing.value) out.is_active = form.value.is_active;
+  return out;
+}
+
+async function save() {
+  saving.value = true;
+  formError.value = '';
+  try {
+    const body = payload();
+    const row = editing.value
+      ? await api(`/master/${props.entity}/${editing.value.id}`, { method: 'PATCH', body })
+      : await api(`/master/${props.entity}`, { method: 'POST', body });
+    dialog.value = false;
+    clearLookups();
+    notify.success(t('common.saved'));
+    emit('saved', row);
+    list.load();
+  } catch (err) {
+    formError.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+defineExpose({ reload: list.load });
+</script>
+
+<style scoped>
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sp-3);
+}
+.span-2 {
+  grid-column: span 2;
+}
+@media (max-width: 600px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .span-2 {
+    grid-column: auto;
+  }
+}
+</style>

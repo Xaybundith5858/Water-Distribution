@@ -1,0 +1,328 @@
+<template>
+  <v-dialog :model-value="modelValue" max-width="860" scrollable persistent @update:model-value="close">
+    <v-card>
+      <v-card-title class="dlg-title">{{ t('sales.new') }}</v-card-title>
+      <v-card-text class="pt-4">
+        <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
+
+        <div class="form-grid">
+          <v-autocomplete
+            v-model="form.customer_id"
+            :items="customerItems"
+            item-title="label"
+            item-value="id"
+            :label="t('sales.customer')"
+            :loading="customers.loading.value"
+            :item-props="(c) => ({ subtitle: c.category === 'AGENT' ? t('customers.agent') : t('customers.retail') })"
+            autofocus
+            class="span-2"
+          />
+          <v-text-field v-model="form.sale_date" type="date" :label="t('common.date')" :max="today" />
+          <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
+        </div>
+
+        <div v-if="customer && customer.category !== 'AGENT'" class="mb-2">
+          <span class="field-label">{{ t('sales.channel') }}</span>
+          <v-btn-toggle v-model="form.channel" mandatory density="comfortable" variant="outlined" divided color="primary">
+            <v-btn value="WEEKEND">{{ t('channel.WEEKEND') }}</v-btn>
+            <v-btn value="VILLAGE">{{ t('channel.VILLAGE') }}</v-btn>
+          </v-btn-toggle>
+        </div>
+
+        <div class="section-title">{{ t('sales.items') }}</div>
+        <div v-for="(it, i) in form.items" :key="i" class="item-row">
+          <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="t('sales.product')" class="item-product" hide-details />
+          <v-text-field v-model.number="it.qty" type="number" min="1" :label="t('sales.qty')" class="item-qty" hide-details />
+          <v-text-field v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details />
+          <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
+        </div>
+        <v-btn variant="text" prepend-icon="mdi-plus" size="small" class="mt-1" @click="addItem">{{ t('sales.addItem') }}</v-btn>
+
+        <!-- Server-computed preview: prices and free tanks come from the API, never typed here -->
+        <div class="quote">
+          <div v-if="quoting" class="text-muted">{{ t('common.loading') }}</div>
+          <v-alert v-else-if="quoteError" type="warning" density="compact">{{ quoteError }}</v-alert>
+          <template v-else-if="quote">
+            <v-alert v-if="quote.bonus_missing" type="warning" density="compact" class="mb-3">{{ t('sales.bonusMissing') }}</v-alert>
+            <div v-if="quote.bonus" class="bonus-line">
+              <v-icon icon="mdi-gift-outline" size="18" />
+              {{ t('sales.bonusInfo', { entitled: quote.bonus.entitled_qty, used: quote.bonus.used_before, now: quote.bonus.used_now, left: quote.bonus.left_after }) }}
+            </div>
+            <v-table density="compact" class="quote-table">
+              <thead>
+                <tr>
+                  <th>{{ t('sales.product') }}</th>
+                  <th class="num">{{ t('sales.qty') }}</th>
+                  <th class="num">{{ t('sales.free') }}</th>
+                  <th class="num">{{ t('sales.unitPrice') }}</th>
+                  <th class="num">{{ t('common.amount') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(l, i) in quote.lines" :key="i">
+                  <td>
+                    {{ l.product_name }}
+                    <v-chip v-if="l.free_reason" size="x-small" label variant="tonal" :color="l.free_reason === 'BONUS' ? 'primary' : 'success'" class="ml-1">{{ t(`sales.reason.${l.free_reason}`) }}</v-chip>
+                  </td>
+                  <td class="num">{{ qty(l.qty_total) }}</td>
+                  <td class="num">{{ l.qty_free ? qty(l.qty_free) : '' }}</td>
+                  <td class="num">{{ kip(l.unit_price) }}</td>
+                  <td class="num">{{ kip(l.line_total) }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+            <div class="totals">
+              <div class="total-row">
+                <span>{{ t('sales.discount') }}</span>
+                <v-text-field v-model.number="form.discount" type="number" min="0" density="compact" hide-details class="discount" />
+              </div>
+              <div class="total-row grand">
+                <span>{{ t('sales.grandTotal') }}</span>
+                <span class="num">{{ kip(quote.totals.grand_total) }} {{ t('common.kip') }}</span>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <v-checkbox v-model="payNow" :label="t('sales.payNow')" hide-details density="compact" :disabled="!quote || quote.totals.grand_total === 0" />
+        <div v-if="payNow" class="form-grid">
+          <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
+          <v-select v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+          <v-text-field v-model.number="pay.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+        </div>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import { kip, qty, todayISO, nowLocalInput } from '@/utils/format';
+
+const props = defineProps({ modelValue: Boolean });
+const emit = defineEmits(['update:modelValue', 'saved']);
+const { t } = useI18n();
+const toMessage = useApiError();
+
+const customers = useLookup('customers');
+const products = useLookup('products');
+const accounts = useLookup('money-accounts');
+const today = todayISO();
+
+const customerItems = computed(() =>
+  [...customers.items.value]
+    .sort((a, b) => (a.category === b.category ? a.code.localeCompare(b.code) : a.category === 'AGENT' ? -1 : 1))
+    .map((c) => ({ ...c, label: `${c.code} · ${c.name}` })),
+);
+const productItems = computed(() => products.items.value.filter((p) => p.is_sellable));
+const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
+const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
+
+const blank = () => ({
+  customer_id: null,
+  sale_date: today,
+  shift: Number(nowLocalInput().slice(11, 13)) < 12 ? 'MORNING' : 'EVENING',
+  channel: 'VILLAGE',
+  discount: 0,
+  items: [{ product_id: null, qty: null, gift_qty: 0 }],
+});
+const form = reactive(blank());
+const payNow = ref(false);
+const pay = reactive({ method: 'CASH', money_account_id: null, amount: null });
+const quote = ref(null);
+const quoteError = ref('');
+const quoting = ref(false);
+const saving = ref(false);
+const error = ref('');
+
+const customer = computed(() => customers.items.value.find((c) => c.id === form.customer_id));
+const accountItems = computed(() => accounts.items.value.filter((a) => a.type === (pay.method === 'CASH' ? 'CASH' : 'BANK')));
+
+function defaultProduct(category) {
+  const kind = category === 'AGENT' ? 'FILL' : 'WATER';
+  return productItems.value.find((p) => p.kind === kind)?.id ?? null;
+}
+
+// Agents always buy through the AGENT channel; others default to weekend on Sat/Sun
+watch(customer, (c) => {
+  if (!c) return;
+  if (c.category === 'AGENT') form.channel = 'AGENT';
+  else {
+    const day = new Date(`${form.sale_date}T12:00:00Z`).getUTCDay();
+    form.channel = day === 0 || day === 6 ? 'WEEKEND' : 'VILLAGE';
+  }
+  if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
+});
+
+watch(() => props.modelValue, (open) => {
+  if (!open) return;
+  Object.assign(form, blank());
+  payNow.value = false;
+  Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null });
+  quote.value = null;
+  error.value = '';
+  quoteError.value = '';
+});
+
+watch(() => pay.method, () => { pay.money_account_id = accountItems.value[0]?.id ?? null; });
+watch(payNow, (on) => {
+  if (on) {
+    pay.amount = quote.value?.totals.grand_total ?? null;
+    if (!pay.money_account_id) pay.money_account_id = accountItems.value[0]?.id ?? null;
+  }
+});
+
+function addItem() {
+  form.items.push({ product_id: null, qty: null, gift_qty: 0 });
+}
+
+const validItems = computed(() => form.items.filter((i) => i.product_id && Number.isInteger(i.qty) && i.qty > 0));
+const body = computed(() => ({
+  sale_date: form.sale_date,
+  shift: form.shift,
+  channel: form.channel,
+  customer_id: form.customer_id,
+  discount: Number.isInteger(form.discount) ? form.discount : 0,
+  items: validItems.value.map((i) => ({ product_id: i.product_id, qty: i.qty, gift_qty: Number.isInteger(i.gift_qty) ? i.gift_qty : 0 })),
+}));
+
+let timer = null;
+let seq = 0;
+watch(body, (b) => {
+  clearTimeout(timer);
+  if (!b.customer_id || !b.items.length || !b.sale_date) {
+    quote.value = null;
+    return;
+  }
+  timer = setTimeout(async () => {
+    const mine = ++seq;
+    quoting.value = true;
+    quoteError.value = '';
+    try {
+      const q = await api('/sales/quote', { method: 'POST', body: b });
+      if (mine === seq) quote.value = q;
+    } catch (err) {
+      if (mine === seq) {
+        quote.value = null;
+        quoteError.value = toMessage(err);
+      }
+    } finally {
+      if (mine === seq) quoting.value = false;
+    }
+  }, 350);
+}, { deep: true });
+
+const canSave = computed(() => !!quote.value && !quoting.value && validItems.value.length === form.items.length
+  && (!payNow.value || (pay.money_account_id && Number.isInteger(pay.amount) && pay.amount > 0)));
+
+async function save() {
+  if (!canSave.value) return;
+  saving.value = true;
+  error.value = '';
+  try {
+    const payload = { ...body.value };
+    if (payNow.value) payload.payment = { method: pay.method, money_account_id: pay.money_account_id, amount: pay.amount };
+    const sale = await api('/sales', { method: 'POST', body: payload });
+    emit('saved', sale);
+    emit('update:modelValue', false);
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+function close() {
+  if (!saving.value) emit('update:modelValue', false);
+}
+</script>
+
+<style scoped>
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 var(--sp-3);
+}
+.span-2 {
+  grid-column: span 2;
+}
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.item-row {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-2);
+}
+.item-product {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.item-qty {
+  flex: 0 0 104px;
+}
+@media (max-width: 600px) {
+  .item-row {
+    flex-wrap: wrap;
+    padding-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--c-border);
+  }
+  .item-product {
+    flex-basis: 100%;
+  }
+  .item-qty {
+    flex: 1 1 0;
+  }
+}
+.quote {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-bg);
+  border-radius: var(--r-md);
+  min-height: 48px;
+}
+.quote-table {
+  background: transparent;
+}
+.bonus-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-primary);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-2);
+}
+.totals {
+  margin-top: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
+}
+.total-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.discount {
+  width: 140px;
+}
+.grand {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--c-navy);
+}
+</style>

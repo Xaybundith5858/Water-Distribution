@@ -1,0 +1,46 @@
+// Display helpers. Amounts arrive from the API as whole kip; nothing here does money arithmetic.
+const TZ = 'Asia/Vientiane';
+const num = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+export const kip = (n) => (n === null || n === undefined || n === '' ? '' : num.format(n));
+
+export const qty = (n) => (n === null || n === undefined ? '' : num.format(n));
+
+// 13400 -> "134", 14867 -> "148.67" (shares are stored x100)
+export const share = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : (x100 / 100).toFixed(2));
+
+export function todayISO(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(date);
+}
+
+export function monthISO(date = new Date()) {
+  return todayISO(date).slice(0, 7);
+}
+
+// YYYY-MM-DD -> DD/MM/YYYY (the order used in the shop's logbook)
+export function shortDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = String(iso).slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+// Server DATETIME strings are already Vientiane time ("2026-11-06 08:30:00")
+export function shortDateTime(value) {
+  if (!value) return '';
+  const s = String(value).replace('T', ' ');
+  return `${shortDate(s.slice(0, 10))} ${s.slice(11, 16)}`;
+}
+
+export function addDays(iso, days) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Datetime-local input value for "now" in Vientiane
+export function nowLocalInput(date = new Date()) {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(date)
+    .reduce((acc, x) => ({ ...acc, [x.type]: x.value }), {});
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}

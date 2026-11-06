@@ -1,0 +1,117 @@
+<template>
+  <div>
+    <PageHeader :title="t('nav.sales')" :subtitle="t('sales.subtitle')">
+      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('sales.new') }}</v-btn>
+    </PageHeader>
+
+    <v-card>
+      <v-tabs v-model="tab" color="primary" density="comfortable" class="tabs">
+        <v-tab value="list">{{ t('sales.tabList') }}</v-tab>
+        <v-tab value="bonus">{{ t('sales.tabBonus') }}</v-tab>
+      </v-tabs>
+      <v-divider />
+
+      <template v-if="tab === 'list'">
+        <div class="filter-bar">
+          <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
+          <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+          <v-autocomplete v-model="list.filters.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" density="compact" hide-details clearable class="grow" />
+          <v-select v-model="list.filters.channel" :items="channelItems" :label="t('sales.channel')" density="compact" hide-details clearable />
+          <v-select v-model="list.filters.payment_status" :items="payStatusItems" :label="t('sales.paymentStatus')" density="compact" hide-details clearable />
+        </div>
+        <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+
+        <v-data-table-server
+          v-model:page="list.page.value"
+          :items-per-page="list.limit"
+          :items-per-page-options="[list.limit]"
+          :headers="headers"
+          :items="list.rows.value"
+          :items-length="list.total.value"
+          :loading="list.loading.value"
+          class="row-click"
+          density="comfortable"
+          @click:row="(_, { item }) => (openId = item.id)"
+        >
+          <template #item.sale_date="{ item }">
+            <div>{{ shortDate(item.sale_date) }}</div>
+            <div class="text-muted sub">{{ t(`shift.${item.shift}`) }}</div>
+          </template>
+          <template #item.customer="{ item }">
+            <div>{{ item.customer.name }}</div>
+            <div class="text-muted sub">{{ item.sale_no }} · {{ t(`channel.${item.channel}`) }}</div>
+          </template>
+          <template #item.grand_total="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.grand_total) }}</span></template>
+          <template #item.balance_due="{ item }"><span v-if="item.status !== 'VOID' && item.balance_due" class="num">{{ kip(item.balance_due) }}</span></template>
+          <template #item.payment_status="{ item }"><StatusChip :value="item.status === 'VOID' ? 'VOID' : item.payment_status" /></template>
+          <template #no-data>
+            <EmptyState icon="mdi-truck-delivery-outline" :title="t('sales.emptyTitle')" :body="t('sales.emptyBody')" />
+          </template>
+        </v-data-table-server>
+      </template>
+
+      <BonusPanel v-else />
+    </v-card>
+
+    <SaleFormDialog v-model="formOpen" @saved="onSaved" />
+    <SaleDetailDialog :sale-id="openId" @close="openId = null" @changed="list.load()" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useLookup } from '@/composables/useLookups';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
+import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
+import BonusPanel from '@/components/sales/BonusPanel.vue';
+import { addDays, kip, shortDate, todayISO } from '@/utils/format';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const customers = useLookup('customers');
+
+const tab = ref('list');
+const formOpen = ref(false);
+const openId = ref(null);
+const today = todayISO();
+const list = useList('/sales', { date_from: addDays(today, -6), date_to: today, customer_id: null, channel: null, payment_status: null });
+onMounted(list.load);
+
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const channelItems = computed(() => ['AGENT', 'WEEKEND', 'VILLAGE'].map((v) => ({ value: v, title: t(`channel.${v}`) })));
+const payStatusItems = computed(() => ['UNPAID', 'PARTIAL', 'PAID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const headers = computed(() => [
+  { title: t('common.date'), key: 'sale_date', sortable: false },
+  { title: t('sales.customer'), key: 'customer', sortable: false },
+  { title: t('sales.grandTotal'), key: 'grand_total', align: 'end', sortable: false },
+  { title: t('sales.balance'), key: 'balance_due', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'payment_status', sortable: false },
+]);
+
+function onSaved(sale) {
+  notify.success(t('sales.saved', { no: sale.sale_no }));
+  list.load();
+}
+</script>
+
+<style scoped>
+.tabs {
+  padding: 0 var(--sp-2);
+}
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--c-text-muted);
+}
+</style>

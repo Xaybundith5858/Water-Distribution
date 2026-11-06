@@ -1,0 +1,357 @@
+<template>
+  <div>
+    <PageHeader :title="t('nav.money')" :subtitle="t('money.subtitle')">
+      <template v-if="auth.can('money.manage')">
+        <v-btn variant="text" prepend-icon="mdi-counter" @click="openAction('count')">{{ t('money.count') }}</v-btn>
+        <v-btn variant="text" prepend-icon="mdi-tune-variant" @click="openAction('adjust')">{{ t('money.adjust') }}</v-btn>
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-swap-horizontal" @click="openAction('transfer')">{{ t('money.transfer') }}</v-btn>
+      </template>
+    </PageHeader>
+
+    <v-alert v-if="summaryError" type="error" density="compact" class="mb-4">{{ summaryError }}</v-alert>
+    <v-card v-if="summary && !summary.accounts.length">
+      <EmptyState icon="mdi-wallet-outline" :title="t('money.emptyTitle')" :body="t('money.emptyBody')" />
+    </v-card>
+
+    <template v-else-if="summary">
+      <div class="totals">
+        <div class="total"><span class="text-muted">{{ t('money.totalCash') }}</span><span class="num big">{{ kip(summary.totals.cash) }}</span></div>
+        <div class="total"><span class="text-muted">{{ t('money.totalBank') }}</span><span class="num big">{{ kip(summary.totals.bank) }}</span></div>
+        <div class="total"><span class="text-muted">{{ t('money.totalAll') }}</span><span class="num big strong">{{ kip(summary.totals.all) }}</span></div>
+      </div>
+
+      <div class="accounts">
+        <button v-for="a in summary.accounts" :key="a.id" type="button" class="account" :class="{ selected: a.id === selectedId }" @click="selectedId = a.id">
+          <v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="20" class="acc-icon" />
+          <div class="acc-text">
+            <div class="acc-name">{{ a.name }}</div>
+            <div class="text-muted acc-sub">{{ a.holder?.nickname || t(`money.type.${a.type}`) }}</div>
+          </div>
+          <div class="num acc-bal">{{ kip(a.balance) }}</div>
+        </button>
+      </div>
+    </template>
+    <v-skeleton-loader v-else-if="!summaryError" type="card" />
+
+    <v-card v-if="selected" class="mt-4">
+      <v-tabs v-model="tab" color="primary" density="comfortable" class="px-2">
+        <v-tab value="moves">{{ t('money.movements') }}</v-tab>
+        <v-tab value="transfers">{{ t('money.transfers') }}</v-tab>
+        <v-tab v-if="selected.type === 'CASH'" value="counts">{{ t('money.counts') }}</v-tab>
+      </v-tabs>
+      <v-divider />
+
+      <v-data-table-server
+        v-if="tab === 'moves'"
+        v-model:page="moves.page.value"
+        :items-per-page="moves.limit"
+        :items-per-page-options="[moves.limit]"
+        :headers="moveHeaders"
+        :items="moves.rows.value"
+        :items-length="moves.total.value"
+        :loading="moves.loading.value"
+        density="comfortable"
+      >
+        <template #item.moved_at="{ value }">{{ shortDateTime(value) }}</template>
+        <template #item.source="{ value }">{{ t(`money.source.${value}`) }}</template>
+        <template #item.amount="{ value }"><span class="num" :class="value < 0 ? 'text-error' : 'text-success'">{{ value > 0 ? '+' : '' }}{{ kip(value) }}</span></template>
+        <template #no-data><EmptyState icon="mdi-swap-vertical" :title="t('money.noMoves')" /></template>
+      </v-data-table-server>
+
+      <v-data-table-server
+        v-else-if="tab === 'transfers'"
+        v-model:page="transfers.page.value"
+        :items-per-page="transfers.limit"
+        :items-per-page-options="[transfers.limit]"
+        :headers="transferHeaders"
+        :items="transfers.rows.value"
+        :items-length="transfers.total.value"
+        :loading="transfers.loading.value"
+        density="comfortable"
+      >
+        <template #item.transferred_at="{ item }">
+          <div>{{ shortDateTime(item.transferred_at) }}</div>
+          <div class="text-muted sub">{{ item.transfer_no }}</div>
+        </template>
+        <template #item.route="{ item }">{{ item.fromAccount.name }} → {{ item.toAccount.name }}</template>
+        <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
+        <template #item.status="{ value }"><StatusChip :value="value" /></template>
+        <template #item.actions="{ item }">
+          <v-btn v-if="item.status === 'ACTIVE' && auth.can('money.manage')" size="small" variant="text" color="error" @click="voidTarget = item">{{ t('common.void') }}</v-btn>
+        </template>
+        <template #no-data><EmptyState icon="mdi-swap-horizontal" :title="t('money.noTransfers')" /></template>
+      </v-data-table-server>
+
+      <v-data-table-server
+        v-else
+        v-model:page="counts.page.value"
+        :items-per-page="counts.limit"
+        :items-per-page-options="[counts.limit]"
+        :headers="countHeaders"
+        :items="counts.rows.value"
+        :items-length="counts.total.value"
+        :loading="counts.loading.value"
+        density="comfortable"
+      >
+        <template #item.counted_at="{ value }">{{ shortDateTime(value) }}</template>
+        <template #item.system_balance="{ value }"><span class="num">{{ kip(value) }}</span></template>
+        <template #item.counted_amount="{ value }"><span class="num">{{ kip(value) }}</span></template>
+        <template #item.diff="{ value }"><span class="num" :class="value === 0 ? 'text-success' : 'text-error'">{{ value > 0 ? '+' : '' }}{{ kip(value) }}</span></template>
+        <template #no-data><EmptyState icon="mdi-counter" :title="t('money.noCounts')" /></template>
+      </v-data-table-server>
+    </v-card>
+
+    <!-- Transfer / adjust / count -->
+    <v-dialog v-model="action.open" max-width="480" persistent>
+      <v-card>
+        <v-card-title class="dlg-title">{{ t(`money.${action.kind}`) }}</v-card-title>
+        <v-card-text class="pt-4">
+          <p class="text-muted mb-4 hint">{{ t(`money.${action.kind}Hint`) }}</p>
+          <v-alert v-if="action.error" type="error" density="compact" class="mb-3">{{ action.error }}</v-alert>
+          <template v-if="action.kind === 'transfer'">
+            <v-select v-model="action.from" :items="accountItems" item-title="label" item-value="id" :label="t('money.from')" />
+            <v-select v-model="action.to" :items="accountItems.filter((a) => a.id !== action.from)" item-title="label" item-value="id" :label="t('money.to')" />
+            <v-text-field v-model.number="action.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+          </template>
+          <template v-else-if="action.kind === 'adjust'">
+            <v-select v-model="action.account" :items="accountItems" item-title="label" item-value="id" :label="t('money.account')" />
+            <v-btn-toggle v-model="action.source" mandatory density="comfortable" variant="outlined" divided color="primary" class="mb-4">
+              <v-btn value="OPENING">{{ t('money.source.OPENING') }}</v-btn>
+              <v-btn value="ADJUST">{{ t('money.source.ADJUST') }}</v-btn>
+            </v-btn-toggle>
+            <v-text-field v-model.number="action.amount" type="number" :label="t('common.amount')" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint />
+          </template>
+          <template v-else>
+            <v-select v-model="action.account" :items="accountItems.filter((a) => a.type === 'CASH')" item-title="label" item-value="id" :label="t('money.account')" />
+            <v-text-field v-model.number="action.amount" type="number" min="0" :label="t('money.counted')" :suffix="t('common.kip')" />
+          </template>
+          <v-text-field v-model="action.note" :label="t('common.note')" class="mt-2" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" :disabled="action.saving" @click="action.open = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="action.saving" :disabled="!actionValid" @click="submitAction">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <VoidDialog :model-value="!!voidTarget" :title="t('money.voidTransfer', { no: voidTarget?.transfer_no })" :action="doVoid" @update:model-value="!$event && (voidTarget = null)" @done="afterChange(t('common.voided'))" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useApiError } from '@/composables/useApiError';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
+import { kip, shortDateTime } from '@/utils/format';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+
+const summary = ref(null);
+const summaryError = ref('');
+const selectedId = ref(null);
+const tab = ref('moves');
+const selected = computed(() => summary.value?.accounts.find((a) => a.id === selectedId.value));
+const accountItems = computed(() => (summary.value?.accounts || []).map((a) => ({ ...a, label: `${a.name} (${kip(a.balance)})` })));
+
+async function loadSummary() {
+  summaryError.value = '';
+  try {
+    summary.value = await api('/money/summary');
+    if (!selected.value) selectedId.value = summary.value.accounts[0]?.id ?? null;
+  } catch (err) {
+    summaryError.value = toMessage(err);
+  }
+}
+onMounted(loadSummary);
+
+const moves = useList(() => `/money/accounts/${selectedId.value}/movements`);
+const transfers = useList('/money/transfers', { account_id: null });
+const counts = useList('/money/cash-counts', { money_account_id: null });
+
+// A filter change also triggers a load; useList drops the stale response, so the extra call is harmless
+function loadTab() {
+  if (!selectedId.value) return;
+  if (tab.value === 'moves') moves.load();
+  if (tab.value === 'transfers') {
+    transfers.filters.account_id = selectedId.value;
+    transfers.load();
+  }
+  if (tab.value === 'counts') {
+    counts.filters.money_account_id = selectedId.value;
+    counts.load();
+  }
+}
+watch([selectedId, tab], () => {
+  if (tab.value === 'counts' && selected.value?.type !== 'CASH') tab.value = 'moves';
+  else loadTab();
+});
+
+const moveHeaders = computed(() => [
+  { title: t('common.date'), key: 'moved_at', sortable: false },
+  { title: t('money.sourceLabel'), key: 'source', sortable: false },
+  { title: t('common.note'), key: 'note', sortable: false },
+  { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
+]);
+const transferHeaders = computed(() => [
+  { title: t('common.date'), key: 'transferred_at', sortable: false },
+  { title: t('money.route'), key: 'route', sortable: false },
+  { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'status', sortable: false },
+  { title: '', key: 'actions', align: 'end', sortable: false },
+]);
+const countHeaders = computed(() => [
+  { title: t('common.date'), key: 'counted_at', sortable: false },
+  { title: t('money.system'), key: 'system_balance', align: 'end', sortable: false },
+  { title: t('money.counted'), key: 'counted_amount', align: 'end', sortable: false },
+  { title: t('money.diff'), key: 'diff', align: 'end', sortable: false },
+  { title: t('common.note'), key: 'note', sortable: false },
+]);
+
+const action = reactive({ open: false, kind: 'transfer', from: null, to: null, account: null, source: 'OPENING', amount: null, note: '', saving: false, error: '' });
+function openAction(kind) {
+  Object.assign(action, {
+    open: true, kind, from: selectedId.value, to: null, account: kind === 'count' && selected.value?.type !== 'CASH' ? null : selectedId.value,
+    source: 'OPENING', amount: null, note: '', saving: false, error: '',
+  });
+}
+const actionValid = computed(() => {
+  const n = action.amount;
+  if (action.kind === 'transfer') return action.from && action.to && Number.isInteger(n) && n > 0;
+  if (action.kind === 'adjust') return action.account && Number.isInteger(n) && n !== 0 && action.note.trim();
+  return action.account && Number.isInteger(n) && n >= 0;
+});
+
+async function submitAction() {
+  action.saving = true;
+  action.error = '';
+  try {
+    if (action.kind === 'transfer') {
+      await api('/money/transfers', { method: 'POST', body: { from_account_id: action.from, to_account_id: action.to, amount: action.amount, note: action.note } });
+    } else if (action.kind === 'adjust') {
+      await api('/money/adjustments', { method: 'POST', body: { source: action.source, money_account_id: action.account, amount: action.amount, note: action.note } });
+    } else {
+      const c = await api('/money/cash-counts', { method: 'POST', body: { money_account_id: action.account, counted_amount: action.amount, note: action.note } });
+      if (c.diff !== 0) notify.error(t('money.countDiff', { diff: kip(c.diff) }));
+    }
+    action.open = false;
+    afterChange(t('common.saved'));
+  } catch (err) {
+    action.error = toMessage(err);
+  } finally {
+    action.saving = false;
+  }
+}
+
+const voidTarget = ref(null);
+const doVoid = (reason) => api(`/money/transfers/${voidTarget.value.id}/void`, { method: 'POST', body: { reason } });
+
+async function afterChange(message) {
+  if (message && !notify.show) notify.success(message);
+  await loadSummary();
+  loadTab();
+}
+</script>
+
+<style scoped>
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.total {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+}
+.big {
+  font-size: var(--fs-xl);
+  text-align: left;
+  color: var(--c-text);
+}
+.strong {
+  color: var(--c-navy);
+  font-weight: 600;
+}
+.accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--sp-3);
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.account:hover {
+  border-color: var(--c-primary);
+}
+.account:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
+}
+.account.selected {
+  border-color: var(--c-primary);
+  background: var(--c-primary-soft);
+}
+.acc-icon {
+  color: var(--c-primary);
+}
+.acc-text {
+  flex: 1;
+  min-width: 0;
+}
+.acc-name {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acc-sub {
+  font-size: var(--fs-xs);
+}
+.acc-bal {
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--c-text-muted);
+}
+.hint {
+  font-size: var(--fs-sm);
+}
+@media (max-width: 600px) {
+  .totals {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

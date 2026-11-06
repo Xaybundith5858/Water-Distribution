@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { api, getToken, setToken } from '@/api/http';
+import { clearLookups } from '@/composables/useLookups';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({ user: null, loaded: false }),
@@ -30,6 +31,7 @@ export const useAuthStore = defineStore('auth', {
     },
     logout() {
       setToken(null);
+      clearLookups();
       this.user = null;
     },
   },

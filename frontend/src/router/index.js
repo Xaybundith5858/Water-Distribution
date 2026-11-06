@@ -2,10 +2,21 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { NAV_ITEMS } from './nav';
 
+// Screens built so far; the rest show the placeholder until their phase
+const VIEWS = {
+  sales: () => import('@/views/SalesView.vue'),
+  payments: () => import('@/views/PaymentsView.vue'),
+  customers: () => import('@/views/CustomersView.vue'),
+  production: () => import('@/views/ProductionView.vue'),
+  expenses: () => import('@/views/ExpensesView.vue'),
+  money: () => import('@/views/MoneyView.vue'),
+  settings: () => import('@/views/SettingsView.vue'),
+};
+
 const moduleRoutes = NAV_ITEMS.filter((n) => n.name !== 'dashboard').map((n) => ({
   path: n.path.slice(1),
   name: n.name,
-  component: () => import('@/views/PlaceholderView.vue'),
+  component: VIEWS[n.name] || (() => import('@/views/PlaceholderView.vue')),
   meta: { permission: n.permission, titleKey: n.titleKey },
 }));
 

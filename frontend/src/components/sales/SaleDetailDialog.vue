@@ -1,0 +1,136 @@
+<template>
+  <v-dialog :model-value="!!saleId" max-width="760" scrollable @update:model-value="!$event && $emit('close')">
+    <v-card>
+      <v-card-title class="dlg-title d-flex align-center">
+        <span>{{ sale ? sale.sale_no : t('common.loading') }}</span>
+        <StatusChip v-if="sale" :value="sale.status" class="ml-3" />
+        <StatusChip v-if="sale && sale.status !== 'VOID'" :value="sale.payment_status" class="ml-2" />
+        <v-spacer />
+        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="$emit('close')" />
+      </v-card-title>
+      <v-card-text>
+        <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
+        <v-skeleton-loader v-else-if="!sale" type="article" />
+        <template v-else>
+          <dl class="kv">
+            <dt>{{ t('sales.customer') }}</dt><dd>{{ sale.customer.code }} · {{ sale.customer.name }}</dd>
+            <dt>{{ t('common.date') }}</dt><dd>{{ shortDate(sale.sale_date) }} · {{ t(`shift.${sale.shift}`) }} · {{ t(`channel.${sale.channel}`) }}</dd>
+            <dt>{{ t('common.recordedBy') }}</dt><dd>{{ sale.creator?.username }} · {{ shortDateTime(sale.createdAt) }}</dd>
+            <template v-if="sale.note"><dt>{{ t('common.note') }}</dt><dd>{{ sale.note }}</dd></template>
+            <template v-if="sale.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ sale.void_reason }}</dd></template>
+          </dl>
+
+          <v-table density="compact" class="mt-4">
+            <thead>
+              <tr>
+                <th>{{ t('sales.product') }}</th>
+                <th class="num">{{ t('sales.qty') }}</th>
+                <th class="num">{{ t('sales.free') }}</th>
+                <th class="num">{{ t('sales.unitPrice') }}</th>
+                <th class="num">{{ t('common.amount') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="it in sale.items" :key="it.id">
+                <td>
+                  {{ it.product.name }}
+                  <v-chip v-if="it.free_reason" size="x-small" label variant="tonal" :color="it.free_reason === 'BONUS' ? 'primary' : 'success'" class="ml-1">{{ t(`sales.reason.${it.free_reason}`) }}</v-chip>
+                </td>
+                <td class="num">{{ qty(it.qty_total) }}</td>
+                <td class="num">{{ it.qty_free ? qty(it.qty_free) : '' }}</td>
+                <td class="num">{{ kip(it.unit_price) }}</td>
+                <td class="num">{{ kip(it.line_total) }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+
+          <dl class="kv totals-kv">
+            <template v-if="sale.discount"><dt>{{ t('sales.discount') }}</dt><dd class="num">-{{ kip(sale.discount) }}</dd></template>
+            <dt>{{ t('sales.grandTotal') }}</dt><dd class="num strong">{{ kip(sale.grand_total) }}</dd>
+            <dt>{{ t('sales.paid') }}</dt><dd class="num">{{ kip(sale.paid_amount) }}</dd>
+            <dt>{{ t('sales.balance') }}</dt><dd class="num" :class="{ 'text-error': sale.balance_due > 0 && sale.status !== 'VOID' }">{{ kip(sale.balance_due) }}</dd>
+          </dl>
+
+          <template v-if="sale.allocations.length">
+            <div class="section-title">{{ t('sales.payments') }}</div>
+            <v-table density="compact">
+              <tbody>
+                <tr v-for="a in sale.allocations" :key="a.id" :class="{ voided: a.Payment.status === 'VOID' }">
+                  <td>{{ a.Payment.payment_no }}</td>
+                  <td>{{ shortDateTime(a.Payment.paid_at) }}</td>
+                  <td>{{ t(`method.${a.Payment.method}`) }}</td>
+                  <td class="num">{{ kip(a.amount) }}</td>
+                  <td><StatusChip :value="a.Payment.status" /></td>
+                </tr>
+              </tbody>
+            </v-table>
+          </template>
+        </template>
+      </v-card-text>
+      <v-card-actions v-if="sale && sale.status !== 'VOID' && auth.can('sales.void')">
+        <v-btn color="error" variant="text" prepend-icon="mdi-cancel" :disabled="sale.paid_amount > 0" @click="voidOpen = true">{{ t('sales.void') }}</v-btn>
+        <span v-if="sale.paid_amount > 0" class="text-muted void-hint">{{ t('sales.voidNeedsPaymentVoid') }}</span>
+      </v-card-actions>
+    </v-card>
+    <VoidDialog v-model="voidOpen" :title="t('sales.voidTitle', { no: sale?.sale_no })" :action="doVoid" @done="onVoided" />
+  </v-dialog>
+</template>
+
+<script setup>
+import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useApiError } from '@/composables/useApiError';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
+import { kip, qty, shortDate, shortDateTime } from '@/utils/format';
+
+const props = defineProps({ saleId: { type: [Number, String], default: null } });
+const emit = defineEmits(['close', 'changed']);
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const sale = ref(null);
+const error = ref('');
+const voidOpen = ref(false);
+
+watch(() => props.saleId, async (id) => {
+  sale.value = null;
+  error.value = '';
+  if (!id) return;
+  try {
+    sale.value = await api(`/sales/${id}`);
+  } catch (err) {
+    error.value = toMessage(err);
+  }
+}, { immediate: true });
+
+const doVoid = (reason) => api(`/sales/${props.saleId}/void`, { method: 'POST', body: { reason } });
+
+function onVoided(updated) {
+  sale.value = updated;
+  notify.success(t('sales.voided'));
+  emit('changed');
+}
+</script>
+
+<style scoped>
+.totals-kv {
+  margin: var(--sp-3) 0 0 auto;
+  width: max-content;
+}
+.strong {
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.voided td {
+  color: var(--c-text-muted);
+  text-decoration: line-through;
+}
+.void-hint {
+  font-size: var(--fs-xs);
+}
+</style>

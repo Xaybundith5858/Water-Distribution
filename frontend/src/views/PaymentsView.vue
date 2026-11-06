@@ -1,0 +1,163 @@
+<template>
+  <div>
+    <PageHeader :title="t('nav.payments')" :subtitle="t('payments.subtitle')">
+      <v-btn v-if="auth.can('payments.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('payments.new') }}</v-btn>
+    </PageHeader>
+
+    <v-card>
+      <div class="filter-bar">
+        <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
+        <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        <v-autocomplete v-model="list.filters.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" density="compact" hide-details clearable class="grow" />
+        <v-select v-model="list.filters.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('payments.account')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
+      </div>
+      <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+
+      <v-data-table-server
+        v-model:page="list.page.value"
+        :items-per-page="list.limit"
+        :items-per-page-options="[list.limit]"
+        :headers="headers"
+        :items="list.rows.value"
+        :items-length="list.total.value"
+        :loading="list.loading.value"
+        class="row-click"
+        density="comfortable"
+        @click:row="(_, { item }) => (openId = item.id)"
+      >
+        <template #item.paid_at="{ item }">
+          <div>{{ shortDateTime(item.paid_at) }}</div>
+          <div class="text-muted sub">{{ item.payment_no }}</div>
+        </template>
+        <template #item.customer="{ item }">{{ item.customer.name }}</template>
+        <template #item.account="{ item }">
+          <div>{{ item.account.name }}</div>
+          <div class="text-muted sub">{{ t(`method.${item.method}`) }}</div>
+        </template>
+        <template #item.tank_count="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
+        <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
+        <template #item.status="{ value }"><StatusChip :value="value" /></template>
+        <template #no-data>
+          <EmptyState icon="mdi-cash-check" :title="t('payments.emptyTitle')" :body="t('payments.emptyBody')" />
+        </template>
+      </v-data-table-server>
+    </v-card>
+
+    <PaymentFormDialog v-model="formOpen" @saved="onSaved" />
+
+    <v-dialog :model-value="!!openId" max-width="620" @update:model-value="!$event && (openId = null)">
+      <v-card v-if="detail">
+        <v-card-title class="dlg-title d-flex align-center">
+          {{ detail.payment_no }} <StatusChip :value="detail.status" class="ml-3" />
+          <v-spacer />
+          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="openId = null" />
+        </v-card-title>
+        <v-card-text>
+          <dl class="kv">
+            <dt>{{ t('sales.customer') }}</dt><dd>{{ detail.customer.code }} · {{ detail.customer.name }}</dd>
+            <dt>{{ t('payments.paidAt') }}</dt><dd>{{ shortDateTime(detail.paid_at) }}</dd>
+            <dt>{{ t('common.amount') }}</dt><dd class="num-left">{{ kip(detail.amount) }} {{ t('common.kip') }}<span v-if="detail.tank_count"> ({{ qty(detail.tank_count) }} {{ t('common.tanks') }})</span></dd>
+            <dt>{{ t('payments.account') }}</dt><dd>{{ detail.account.name }} · {{ t(`method.${detail.method}`) }}</dd>
+            <template v-if="detail.transfer_ref"><dt>{{ t('payments.transferRef') }}</dt><dd>{{ detail.transfer_ref }}</dd></template>
+            <template v-if="detail.note"><dt>{{ t('common.note') }}</dt><dd>{{ detail.note }}</dd></template>
+            <template v-if="detail.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ detail.void_reason }}</dd></template>
+          </dl>
+          <div class="section-title">{{ t('payments.allocatedTo') }}</div>
+          <v-table density="compact">
+            <tbody>
+              <tr v-for="a in detail.allocations" :key="a.id">
+                <td>{{ a.sale.sale_no }}</td>
+                <td>{{ shortDate(a.sale.sale_date) }}</td>
+                <td class="num">{{ kip(a.amount) }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+        </v-card-text>
+        <v-card-actions v-if="detail.status === 'ACTIVE' && auth.can('payments.void')">
+          <v-btn color="error" variant="text" prepend-icon="mdi-cancel" @click="voidOpen = true">{{ t('payments.void') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+      <v-card v-else><v-card-text><v-alert v-if="detailError" type="error" density="compact">{{ detailError }}</v-alert><v-skeleton-loader v-else type="article" /></v-card-text></v-card>
+    </v-dialog>
+    <VoidDialog v-model="voidOpen" :title="t('payments.voidTitle', { no: detail?.payment_no })" :action="doVoid" @done="onVoided" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
+import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
+import { addDays, kip, qty, shortDate, shortDateTime, todayISO } from '@/utils/format';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const customers = useLookup('customers');
+const accounts = useLookup('money-accounts');
+
+const today = todayISO();
+const list = useList('/payments', { date_from: addDays(today, -6), date_to: today, customer_id: null, money_account_id: null, status: null });
+onMounted(list.load);
+
+const formOpen = ref(false);
+const openId = ref(null);
+const detail = ref(null);
+const detailError = ref('');
+const voidOpen = ref(false);
+
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const headers = computed(() => [
+  { title: t('payments.paidAt'), key: 'paid_at', sortable: false },
+  { title: t('sales.customer'), key: 'customer', sortable: false },
+  { title: t('payments.account'), key: 'account', sortable: false },
+  { title: t('common.tanks'), key: 'tank_count', align: 'end', sortable: false },
+  { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'status', sortable: false },
+]);
+
+watch(openId, async (id) => {
+  detail.value = null;
+  detailError.value = '';
+  if (!id) return;
+  try {
+    detail.value = await api(`/payments/${id}`);
+  } catch (err) {
+    detailError.value = toMessage(err);
+  }
+});
+
+const doVoid = (reason) => api(`/payments/${openId.value}/void`, { method: 'POST', body: { reason } });
+function onVoided(updated) {
+  detail.value = updated;
+  notify.success(t('payments.voided'));
+  list.load();
+}
+function onSaved(p) {
+  notify.success(t('payments.saved', { no: p.payment_no, amount: kip(p.amount) }));
+  list.load();
+}
+</script>
+
+<style scoped>
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--c-text-muted);
+}
+</style>

@@ -1,0 +1,167 @@
+<template>
+  <div>
+    <PageHeader :title="t('nav.expenses')" :subtitle="t('expenses.subtitle')">
+      <v-btn v-if="auth.can('expenses.manage')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('expenses.new') }}</v-btn>
+    </PageHeader>
+
+    <v-card>
+      <div class="filter-bar">
+        <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
+        <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        <v-select v-model="list.filters.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="t('expenses.category')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
+      </div>
+      <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+
+      <v-data-table-server
+        v-model:page="list.page.value"
+        :items-per-page="list.limit"
+        :items-per-page-options="[list.limit]"
+        :headers="headers"
+        :items="list.rows.value"
+        :items-length="list.total.value"
+        :loading="list.loading.value"
+        density="comfortable"
+      >
+        <template #item.expense_date="{ item }">
+          <div>{{ shortDate(item.expense_date) }}</div>
+          <div class="text-muted sub">{{ item.expense_no }}</div>
+        </template>
+        <template #item.description="{ item }">
+          <div>{{ item.description }}</div>
+          <div class="text-muted sub">{{ item.category.name }}</div>
+        </template>
+        <template #item.account="{ item }">{{ item.account.name }}</template>
+        <template #item.amount="{ item }">
+          <span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span>
+          <div v-if="item.currency !== 'LAK'" class="text-muted sub num">{{ item.foreign_amount }} {{ item.currency }}</div>
+        </template>
+        <template #item.status="{ value }"><StatusChip :value="value" /></template>
+        <template #item.actions="{ item }">
+          <v-btn v-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" size="small" variant="text" color="error" @click="voidTarget = item">{{ t('common.void') }}</v-btn>
+        </template>
+        <template #no-data>
+          <EmptyState icon="mdi-receipt-text-outline" :title="t('expenses.emptyTitle')" :body="t('expenses.emptyBody')" />
+        </template>
+      </v-data-table-server>
+    </v-card>
+
+    <v-dialog v-model="formOpen" max-width="560" persistent>
+      <v-card>
+        <v-card-title class="dlg-title">{{ t('expenses.new') }}</v-card-title>
+        <v-card-text class="pt-4">
+          <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
+          <div class="grid-2">
+            <v-text-field v-model="form.expense_date" type="date" :label="t('common.date')" :max="today" />
+            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="t('expenses.category')" />
+          </div>
+          <v-text-field v-model="form.description" :label="t('expenses.description')" autofocus />
+          <div class="grid-2">
+            <v-text-field v-model.number="form.amount" type="number" min="1" :label="t('expenses.amountLak')" :suffix="t('common.kip')" />
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" />
+            <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
+            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="t('expenses.foreignAmount')" :suffix="form.currency" />
+          </div>
+          <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <VoidDialog :model-value="!!voidTarget" :title="t('expenses.voidTitle', { no: voidTarget?.expense_no })" :action="doVoid" @update:model-value="!$event && (voidTarget = null)" @done="onVoided" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
+import { kip, shortDate, todayISO } from '@/utils/format';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const categories = useLookup('expense-categories');
+const accounts = useLookup('money-accounts');
+const vehicles = useLookup('vehicles');
+
+const today = todayISO();
+const list = useList('/expenses', { date_from: `${today.slice(0, 7)}-01`, date_to: today, category_id: null, money_account_id: null, status: null });
+onMounted(list.load);
+
+const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const headers = computed(() => [
+  { title: t('common.date'), key: 'expense_date', sortable: false },
+  { title: t('expenses.description'), key: 'description', sortable: false },
+  { title: t('expenses.paidFrom'), key: 'account', sortable: false },
+  { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'status', sortable: false },
+  { title: '', key: 'actions', align: 'end', sortable: false },
+]);
+
+const formOpen = ref(false);
+const saving = ref(false);
+const formError = ref('');
+const form = reactive({});
+watch(formOpen, (open) => {
+  if (!open) return;
+  Object.assign(form, { expense_date: today, category_id: null, description: '', amount: null, money_account_id: null, currency: 'LAK', foreign_amount: '', vehicle_id: null });
+  formError.value = '';
+});
+const canSave = computed(() => form.expense_date && form.category_id && form.description?.trim() && Number.isInteger(form.amount) && form.amount > 0
+  && form.money_account_id && (form.currency === 'LAK' || String(form.foreign_amount || '').trim()));
+
+async function save() {
+  saving.value = true;
+  formError.value = '';
+  try {
+    const body = { ...form, foreign_amount: form.currency === 'LAK' ? undefined : form.foreign_amount };
+    const exp = await api('/expenses', { method: 'POST', body });
+    formOpen.value = false;
+    notify.success(t('expenses.saved', { no: exp.expense_no }));
+    list.load();
+  } catch (err) {
+    formError.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+const voidTarget = ref(null);
+const doVoid = (reason) => api(`/expenses/${voidTarget.value.id}/void`, { method: 'POST', body: { reason } });
+function onVoided() {
+  notify.success(t('common.voided'));
+  list.load();
+}
+</script>
+
+<style scoped>
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--c-text-muted);
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sp-3);
+}
+</style>
