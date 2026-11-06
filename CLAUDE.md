@@ -1,7 +1,7 @@
 # ໂຮງງານນ້ຳດື່ມຈະເລີນຊັບ — ระบบบริหารโรงงานน้ำดื่ม
 
 โรงงานล้างถังและเติมน้ำ 20 ลิตร (ນາທົ່ມ) ขายให้ตัวแทน 3 ราย ขายปลีกเสาร์-อาทิตย์ และขายในหมู่บ้าน
-Requirement: `docs/REQUIREMENTS.md` · Schema: `docs/DB_DESIGN.md` · Design: `docs/DESIGN_SYSTEM.md`
+Requirement: `docs/REQUIREMENTS.md` · Schema: `docs/DB_DESIGN.md` · Design: `docs/DESIGN_SYSTEM.md` · Deploy: `docs/DEPLOYMENT.md` · คู่มือ: `docs/USER_GUIDE_LO.md`
 
 ## Stack และพอร์ต
 | ส่วน | เทคโนโลยี | ชุดจริง | ชุดทดสอบ |
@@ -19,7 +19,10 @@ cd backend && npm test          # สร้าง water_plant_test ใหม่�
 cd backend && npm run db:migrate # ฐานจริง: สำรองก่อนทุกครั้ง
 cd backend && npm run db:seed    # ข้อมูลระบบ (บทบาท, หมวดรายจ่าย, สินค้า, admin) idempotent
 cd frontend && npm run build
+cd backend && npm run db:backup       # backups/<db>-<เวลา>.sql.gz; กู้: node scripts/restore-db.js <file> --into <db>
+cd backend && npm run user -- list     # จัดการบัญชี (add/reset/disable) รหัสผ่านผ่าน USER_PASSWORD
 ```
+Production: `FRONTEND_DIST=../frontend/dist` ให้ backend เปิดหน้าเว็บด้วย ดู `docs/DEPLOYMENT.md`
 
 ## บัญชี
 - ฐานจริง: `ADMIN_USERNAME` / `ADMIN_PASSWORD` ใน `backend/.env`
@@ -57,4 +60,5 @@ cd frontend && npm run build
 - Phase 6 ภาษา/ฟอนต์: key ครบ 376 ทั้ง 3 ภาษา ไม่มีข้อความ hard-code; bundle Phetsarath OT (woff2) เลิกใช้ Google Fonts; ตัวลาว/ไทยเล็กขยาย 1px; ตรวจ 288 หน้า (16 หน้า x 3 ภาษา x 6 จอ) ไม่ล้น ไม่ตัดข้อความ
 - Phase 7 audit: รายงาน `docs/AUDIT_REPORT.md`; แก้ STAFF ให้ส่วนลด/ถังฟรีได้ (สิทธิ์ใหม่ `sales.discount`), ตัวเลขข้อความแบบ `1e3`, ล็อก login 10 ครั้ง/15 นาที; `npm run check:integrity` ตรวจยอด cache กับเอกสาร 9 ข้อ (อ่านอย่างเดียว ใช้กับฐานจริงได้); เทสต์ 65/65
 - seeder `records-viewall` และ `sales-discount` ยังไม่ได้รันบน `water_plant`; รอเจ้าของตัดสิน 4 ข้อใน AUDIT_REPORT
-- ถัดไป: Phase 8 ส่งมอบ (คู่มือ, สำรองข้อมูล, deploy ต้องให้เจ้าของอนุมัติ); หน้า สาง/เงินเดือน/ໜີ້ ยังเป็น placeholder
+- Phase 8 ส่งมอบ: สคริปต์สำรอง/กู้คืน (ทดสอบกู้ลงฐานทดสอบ checksum ตรง 36 ตาราง), backend เปิด frontend/dist + security headers + ปฏิเสธ JWT_SECRET อ่อนใน production, สคริปต์จัดการผู้ใช้, `docs/DEPLOYMENT.md` (checklist วันเริ่มใช้), `docs/USER_GUIDE_LO.md`
+- ถัดไป: รอเจ้าของยืนยัน + ตอบข้อค้าง แล้ว deploy ตาม checklist; ยังไม่มี: หน้าจัดการผู้ใช้, หน้าแก้ข้อมูลร้าน, หนี้ยกมาตัวแทน (B8), หน้า สาง/เงินเดือน/ໜີ້

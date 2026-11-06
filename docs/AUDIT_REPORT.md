@@ -29,6 +29,6 @@
 ## ยังไม่ได้ทำหรือข้อจำกัด
 - seeder `20261106000002-records-viewall` และ `20261106000003-sales-discount` ยังไม่ได้รันบน `water_plant` (ตอนนี้มีแค่ ADMIN ซึ่งมีทุกสิทธิ์อยู่แล้ว) ต้องสำรองก่อนรัน `npm run db:seed`
 - การล็อก login เก็บในหน่วยความจำ รีสตาร์ต server แล้วนับใหม่ ใช้ได้กับ server เครื่องเดียว
-- ไม่มี security headers (helmet) และ rate limit ของ route อื่น ควรตั้งที่ reverse proxy ตอน deploy (Phase 8)
+- Phase 8 เพิ่ม header `nosniff`/`SAMEORIGIN`/`Referrer-Policy` แล้ว; rate limit ของ route อื่นและ HTTPS ตั้งที่ reverse proxy (ดู `docs/DEPLOYMENT.md`)
 - หน้าสต็อก ซื้อเข้า เงินเดือน หนี้ ยังไม่มี จึงยังไม่ได้ตรวจโฟลว์เหล่านั้น
 - ตรวจสอบยอดบนฐานจริงได้ทุกเมื่อด้วย `cd backend && npm run check:integrity` (อ่านอย่างเดียว)
