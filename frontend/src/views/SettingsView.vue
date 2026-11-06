@@ -4,6 +4,7 @@
     <v-card>
       <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows class="px-2">
         <v-tab v-for="s in sections" :key="s.entity" :value="s.entity">{{ t(s.title) }}</v-tab>
+        <v-tab v-if="canUsers" value="users">{{ t('settings.users') }}</v-tab>
       </v-tabs>
       <v-divider />
       <MasterCrud
@@ -16,6 +17,7 @@
         :write-permission="s.write"
         :fields="s.fields"
       />
+      <UsersPanel v-if="canUsers" v-show="tab === 'users'" />
     </v-card>
   </div>
 </template>
@@ -27,6 +29,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import PageHeader from '@/components/PageHeader.vue';
 import MasterCrud from '@/components/MasterCrud.vue';
+import UsersPanel from '@/components/settings/UsersPanel.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -96,5 +99,6 @@ const ALL = [
   },
 ];
 const sections = computed(() => ALL.filter((s) => auth.can(s.write)));
-const tab = ref(sections.value[0]?.entity);
+const canUsers = computed(() => auth.can('users.manage'));
+const tab = ref(sections.value[0]?.entity ?? (canUsers.value ? 'users' : null));
 </script>

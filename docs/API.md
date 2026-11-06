@@ -91,6 +91,17 @@ Caps are taken from CAP stock.
 - Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.
 - Wash wages are shown for reference only. They become an expense once payroll is paid.
 
+## Users (`users.manage`, ADMIN only)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/users?q=&active=true|false|all` | role and employee included; never the password hash |
+| GET | `/roles` | id, code, name |
+| POST | `/users` | `{ username, password, role_id, employee_id? }`; username 3-60 `[A-Za-z0-9_.-]`, password 8+ chars and at most 72 bytes; 409 `USERNAME_TAKEN` |
+| PATCH | `/users/:id` | `{ role_id?, employee_id?, is_active? }`; 409 `SELF_CHANGE` (own role/status), 409 `LAST_ADMIN`; disabling ends open sessions at once |
+| POST | `/users/:id/password` | `{ password }`; audit log records the action, not the hash |
+
+Accounts are never deleted, only disabled, so audit logs keep their owner.
+
 ## Audit notes
 - `discount` or any `gift_qty` on `/sales` and `/sales/quote` needs `sales.discount` (403 without it).
 - `/auth/login`: 10 wrong passwords per username + IP gives 429 `TOO_MANY_ATTEMPTS` for 15 minutes.
