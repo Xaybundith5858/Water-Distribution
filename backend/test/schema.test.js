@@ -31,4 +31,8 @@ test('database CHECKs reject lines and sales whose numbers do not add up', async
   await assert.rejects(sequelize.query(`INSERT INTO sales
     (sale_no, sale_date, shift, channel, customer_id, subtotal, total, grand_total, balance_due, created_by)
     VALUES ('CHK-2', '2026-11-06', 'MORNING', 'AGENT', 1, 24000, 20000, 20000, 20000, 1)`), /ck_sale_total/);
+
+  // The raw row skipped the ledger; remove it so report totals in the test DB stay consistent
+  await sequelize.query('DELETE FROM sale_items WHERE sale_id = ?', { replacements: [saleId] });
+  await sequelize.query('DELETE FROM sales WHERE id = ?', { replacements: [saleId] });
 });

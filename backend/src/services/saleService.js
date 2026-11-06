@@ -166,7 +166,7 @@ async function get(id, user) {
   const sale = await Sale.findOne({
     where: { id: v.id(id, 'id'), ...ownScope(user) },
     include: [
-      { model: Customer, as: 'customer', attributes: ['id', 'code', 'name', 'category'] },
+      { model: Customer, as: 'customer', attributes: ['id', 'code', 'name', 'category', 'phone', 'balance_due'] },
       { model: SaleItem, as: 'items', include: [{ model: Product, as: 'product', attributes: ['id', 'code', 'name', 'unit'] }] },
       { model: m.PaymentAllocation, as: 'allocations', include: [{ model: m.Payment, attributes: ['id', 'payment_no', 'paid_at', 'method', 'status'] }] },
       { model: m.User, as: 'creator', attributes: ['id', 'username'] },

@@ -77,3 +77,16 @@ Caps are taken from CAP stock.
 
 - No account may go below 0. Enter the opening balance first; OPENING is allowed once, before any other movement.
 - A cash count only records the difference. The owner settles it with ADJUST.
+
+## Dashboard and reports (read-only)
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/company` (name, phone, address, logo, receipt footer for slips) | any signed-in user |
+| GET | `/reports/dashboard?date=` (tanks out/washed, per-agent pickups; `money` only with reports.view) | dashboard.view |
+| GET | `/reports/sales-summary?date_from=&date_to=` (by day, customer, channel) | reports.view |
+| GET | `/reports/receivables` (balance and oldest unpaid bill per customer) | reports.view |
+| GET | `/reports/agent-statement?customer_id=&period=YYYY-MM` (opening, pickups, payments, running balance) | reports.view |
+| GET | `/reports/profit?date_from=&date_to=` (sales minus ACTIVE expenses by category) | reports.profit |
+
+- Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.
+- Wash wages are shown for reference only. They become an expense once payroll is paid.

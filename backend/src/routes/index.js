@@ -5,6 +5,7 @@ const authController = require('../controllers/authController');
 const master = require('../controllers/masterController');
 const sales = require('../controllers/salesController');
 const ops = require('../controllers/operationsController');
+const reports = require('../controllers/reportController');
 
 const router = Router();
 
@@ -55,6 +56,14 @@ router.get('/expenses', can('expenses.view'), ops.listExpenses);
 router.post('/expenses', can('expenses.manage'), ops.createExpense);
 router.get('/expenses/:id', can('expenses.view'), ops.getExpense);
 router.post('/expenses/:id/void', can('expenses.manage'), ops.voidExpense);
+
+// Dashboard and reports (read-only)
+router.get('/company', reports.company);
+router.get('/reports/dashboard', can('dashboard.view'), reports.dashboard);
+router.get('/reports/sales-summary', can('reports.view'), reports.salesSummary);
+router.get('/reports/receivables', can('reports.view'), reports.receivables);
+router.get('/reports/agent-statement', can('reports.view'), reports.agentStatement);
+router.get('/reports/profit', can('reports.profit'), reports.profit);
 
 // Customer prices before the generic master routes so /customers/:id/prices is not taken as an entity
 router.get('/customers/:id/prices', can('customers.view'), master.listPrices);

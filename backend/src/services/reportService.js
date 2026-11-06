@@ -1,0 +1,237 @@
+// Read-only figures for the dashboard and reports. Every number is summed from documents
+// (COMPLETED sales, ACTIVE payments/expenses/batches) so it can be traced back to a bill.
+const { QueryTypes } = require('sequelize');
+const { sequelize, CompanySetting, Customer } = require('../models');
+const v = require('../utils/validate');
+const AppError = require('../utils/AppError');
+
+const q = (sql, replacements) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT });
+const n = (x) => Number(x || 0);
+const todayVientiane = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(new Date());
+
+function range(query, { maxDays = 1100 } = {}) {
+  const from = v.date(query.date_from, 'date_from');
+  const to = v.date(query.date_to, 'date_to');
+  if (to < from) throw AppError.badRequest('date_to: must not be before date_from');
+  if ((new Date(to) - new Date(from)) / 86400000 > maxDays) throw AppError.badRequest(`date range: at most ${maxDays} days`);
+  return { from, to };
+}
+
+// FILL tanks and money per day; the shared base of the dashboard and the sales summary
+async function salesByDay(from, to) {
+  const rows = await q(
+    `SELECT s.sale_date AS day,
+            COUNT(DISTINCT s.id) AS bills,
+            SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS fill_out,
+            SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_charged ELSE 0 END) AS fill_charged,
+            SUM(CASE WHEN p.kind = 'FILL' AND si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS fill_bonus,
+            SUM(CASE WHEN si.free_reason = 'GIFT' THEN si.qty_free ELSE 0 END) AS gift,
+            SUM(CASE WHEN p.kind <> 'FILL' THEN si.qty_total ELSE 0 END) AS other_qty
+       FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
+      WHERE s.status = 'COMPLETED' AND s.sale_date BETWEEN :from AND :to
+      GROUP BY s.sale_date`,
+    { from, to },
+  );
+  // Money from the sale header so discounts are counted once
+  const money = await q(
+    `SELECT sale_date AS day, SUM(total) AS revenue, SUM(paid_amount) AS paid, SUM(balance_due) AS owing
+       FROM sales WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to GROUP BY sale_date`,
+    { from, to },
+  );
+  const byDay = new Map(money.map((m) => [m.day, m]));
+  return rows.map((r) => {
+    const m = byDay.get(r.day) || {};
+    return {
+      date: r.day, bills: n(r.bills), fill_out: n(r.fill_out), fill_charged: n(r.fill_charged), fill_bonus: n(r.fill_bonus),
+      gift: n(r.gift), other_qty: n(r.other_qty), revenue: n(m.revenue), paid_on_bill: n(m.paid), owing: n(m.owing),
+    };
+  }).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+async function dashboard(query, user) {
+  const day = v.date(query.date, 'date', { optional: true }) || todayVientiane();
+  const seeMoney = user.permissions.includes('reports.view');
+
+  const [sales] = await salesByDay(day, day);
+  const [washed] = await q(`SELECT COALESCE(SUM(qty_washed), 0) AS qty FROM production_batches WHERE status = 'ACTIVE' AND batch_date = :day`, { day });
+  const agents = await q(
+    `SELECT c.id, c.code, c.name, s.shift,
+            SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS tanks,
+            SUM(CASE WHEN p.kind = 'FILL' AND si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS bonus
+       FROM sales s JOIN customers c ON c.id = s.customer_id
+       JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
+      WHERE s.status = 'COMPLETED' AND s.channel = 'AGENT' AND s.sale_date = :day
+      GROUP BY c.id, c.code, c.name, s.shift ORDER BY c.code, s.shift`,
+    { day },
+  );
+
+  const result = {
+    date: day,
+    tanks: {
+      out: sales?.fill_out ?? 0, charged: sales?.fill_charged ?? 0, bonus: sales?.fill_bonus ?? 0,
+      gift: sales?.gift ?? 0, washed: n(washed.qty), bills: sales?.bills ?? 0,
+    },
+    agents: agents.map((a) => ({ customer_id: a.id, code: a.code, name: a.name, shift: a.shift, tanks: n(a.tanks), bonus: n(a.bonus) })),
+  };
+  if (!seeMoney) return result;
+
+  // Money received today by method and holder (ACTIVE payments, by payment time in Vientiane)
+  const received = await q(
+    `SELECT ma.id, ma.name, ma.type, SUM(pm.amount) AS amount, COUNT(*) AS count
+       FROM payments pm JOIN money_accounts ma ON ma.id = pm.money_account_id
+      WHERE pm.status = 'ACTIVE' AND pm.paid_at BETWEEN :start AND :end
+      GROUP BY ma.id, ma.name, ma.type ORDER BY ma.type, ma.name`,
+    { start: `${day} 00:00:00`, end: `${day} 23:59:59` },
+  );
+  const [spent] = await q(`SELECT COALESCE(SUM(amount), 0) AS amount FROM expenses WHERE status = 'ACTIVE' AND expense_date = :day`, { day });
+  const [owing] = await q(`SELECT COALESCE(SUM(balance_due), 0) AS amount, COUNT(*) AS customers FROM customers WHERE balance_due > 0`);
+  result.money = {
+    revenue: sales?.revenue ?? 0,
+    received: received.map((r) => ({ account_id: r.id, name: r.name, type: r.type, amount: n(r.amount), count: n(r.count) })),
+    received_total: received.reduce((s, r) => s + n(r.amount), 0),
+    expenses: n(spent.amount),
+    owing_total: n(owing.amount),
+    owing_customers: n(owing.customers),
+  };
+  return result;
+}
+
+async function salesSummary(query) {
+  const { from, to } = range(query);
+  const days = await salesByDay(from, to);
+  const byCustomer = await q(
+    `SELECT c.id, c.code, c.name, c.category,
+            COUNT(DISTINCT s.id) AS bills,
+            SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS fill_out,
+            SUM(CASE WHEN p.kind = 'FILL' AND si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS fill_bonus,
+            SUM(si.qty_total) AS qty_all
+       FROM sales s JOIN customers c ON c.id = s.customer_id
+       JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
+      WHERE s.status = 'COMPLETED' AND s.sale_date BETWEEN :from AND :to
+      GROUP BY c.id, c.code, c.name, c.category`,
+    { from, to },
+  );
+  const custMoney = await q(
+    `SELECT customer_id, SUM(total) AS revenue, SUM(balance_due) AS owing
+       FROM sales WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to GROUP BY customer_id`,
+    { from, to },
+  );
+  const cm = new Map(custMoney.map((r) => [r.customer_id, r]));
+  const byChannel = await q(
+    `SELECT channel, COUNT(*) AS bills, SUM(total) AS revenue FROM sales
+      WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to GROUP BY channel ORDER BY channel`,
+    { from, to },
+  );
+  const sum = (k) => days.reduce((s, d) => s + d[k], 0);
+  return {
+    date_from: from,
+    date_to: to,
+    days,
+    customers: byCustomer
+      .map((c) => ({ customer_id: c.id, code: c.code, name: c.name, category: c.category, bills: n(c.bills), fill_out: n(c.fill_out), fill_bonus: n(c.fill_bonus), qty_all: n(c.qty_all), revenue: n(cm.get(c.id)?.revenue), owing: n(cm.get(c.id)?.owing) }))
+      .sort((a, b) => b.revenue - a.revenue),
+    channels: byChannel.map((c) => ({ channel: c.channel, bills: n(c.bills), revenue: n(c.revenue) })),
+    totals: { bills: sum('bills'), fill_out: sum('fill_out'), fill_charged: sum('fill_charged'), fill_bonus: sum('fill_bonus'), gift: sum('gift'), revenue: sum('revenue'), owing: sum('owing') },
+  };
+}
+
+// Who owes, how much, and since when (oldest unpaid bill)
+async function receivables() {
+  const settings = await CompanySetting.findOne({ order: [['id', 'ASC']] });
+  const today = todayVientiane();
+  const rows = await q(
+    `SELECT c.id, c.code, c.name, c.category, c.phone, c.balance_due,
+            COUNT(s.id) AS open_bills, MIN(s.sale_date) AS oldest
+       FROM customers c JOIN sales s ON s.customer_id = c.id AND s.status = 'COMPLETED' AND s.balance_due > 0
+      WHERE c.balance_due > 0
+      GROUP BY c.id, c.code, c.name, c.category, c.phone, c.balance_due
+      ORDER BY c.balance_due DESC`,
+  );
+  const alertDays = settings ? settings.debt_alert_days : 30;
+  const customers = rows.map((r) => {
+    const days = Math.round((new Date(`${today}T00:00:00Z`) - new Date(`${r.oldest}T00:00:00Z`)) / 86400000);
+    return { customer_id: r.id, code: r.code, name: r.name, category: r.category, phone: r.phone, owing: n(r.balance_due), open_bills: n(r.open_bills), oldest_bill: r.oldest, days_oldest: days, overdue: days > alertDays };
+  });
+  return { as_of: today, alert_days: alertDays, customers, total: customers.reduce((s, c) => s + c.owing, 0) };
+}
+
+// The agent's month as in the logbook: each pickup and payment, with a running balance
+async function agentStatement(query) {
+  const customerId = v.id(query.customer_id, 'customer_id');
+  const period = v.period(query.period, 'period');
+  const customer = await Customer.findByPk(customerId, { attributes: ['id', 'code', 'name', 'category', 'phone'] });
+  if (!customer) throw AppError.notFound('Customer not found');
+  const start = `${period}-01`;
+
+  const [opening] = await q(
+    `SELECT (SELECT COALESCE(SUM(grand_total), 0) FROM sales WHERE customer_id = :id AND status = 'COMPLETED' AND sale_date < :start)
+          - (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE customer_id = :id AND status = 'ACTIVE' AND paid_at < :start) AS balance`,
+    { id: customerId, start },
+  );
+  const sales = await q(
+    `SELECT s.id, s.sale_no AS doc_no, s.sale_date AS day, s.shift, s.grand_total,
+            SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS tanks,
+            SUM(CASE WHEN si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS bonus,
+            SUM(si.qty_charged) AS charged, MAX(si.unit_price) AS price
+       FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
+      WHERE s.customer_id = :id AND s.status = 'COMPLETED' AND s.sale_date BETWEEN :start AND LAST_DAY(:start)
+      GROUP BY s.id, s.sale_no, s.sale_date, s.shift, s.grand_total`,
+    { id: customerId, start },
+  );
+  const payments = await q(
+    `SELECT id, payment_no AS doc_no, DATE(paid_at) AS day, paid_at, amount, tank_count, method
+       FROM payments WHERE customer_id = :id AND status = 'ACTIVE' AND paid_at >= :start AND paid_at < DATE_ADD(LAST_DAY(:start), INTERVAL 1 DAY)`,
+    { id: customerId, start },
+  );
+  const lines = [
+    ...sales.map((s) => ({ type: 'SALE', id: s.id, doc_no: s.doc_no, date: s.day, shift: s.shift, tanks: n(s.tanks), bonus: n(s.bonus), charged: n(s.charged), price: n(s.price), debit: n(s.grand_total), credit: 0, sort: `${s.day} 0 ${s.doc_no}` })),
+    ...payments.map((p) => ({ type: 'PAYMENT', id: p.id, doc_no: p.doc_no, date: p.day, tank_count: p.tank_count, method: p.method, debit: 0, credit: n(p.amount), sort: `${p.day} 1 ${p.paid_at}` })),
+  ].sort((a, b) => (a.sort < b.sort ? -1 : 1));
+  let balance = n(opening.balance);
+  for (const l of lines) {
+    balance += l.debit - l.credit;
+    l.balance = balance;
+    delete l.sort;
+  }
+  const bonus = await q(`SELECT base_qty, entitled_qty, used_qty, status FROM bonus_periods WHERE customer_id = :id AND period = :period`, { id: customerId, period });
+  return {
+    customer, period, opening: n(opening.balance), closing: balance, lines,
+    totals: {
+      tanks: lines.reduce((s, l) => s + (l.tanks || 0), 0),
+      bonus: lines.reduce((s, l) => s + (l.bonus || 0), 0),
+      charged: lines.reduce((s, l) => s + (l.charged || 0), 0),
+      debit: lines.reduce((s, l) => s + l.debit, 0),
+      credit: lines.reduce((s, l) => s + l.credit, 0),
+    },
+    bonus_period: bonus[0] ? { base_qty: n(bonus[0].base_qty), entitled_qty: n(bonus[0].entitled_qty), used_qty: n(bonus[0].used_qty), status: bonus[0].status } : null,
+  };
+}
+
+// Profit = sales revenue (no VAT, lump-sum tax is an expense) minus expenses; wash wages count when paid as expenses
+async function profit(query) {
+  const { from, to } = range(query);
+  const [rev] = await q(`SELECT COALESCE(SUM(total), 0) AS revenue, COUNT(*) AS bills FROM sales WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to`, { from, to });
+  const cats = await q(
+    `SELECT c.id, c.code, c.name, SUM(e.amount) AS amount, COUNT(*) AS count
+       FROM expenses e JOIN expense_categories c ON c.id = e.category_id
+      WHERE e.status = 'ACTIVE' AND e.expense_date BETWEEN :from AND :to
+      GROUP BY c.id, c.code, c.name ORDER BY amount DESC`,
+    { from, to },
+  );
+  const expenses = cats.reduce((s, c) => s + n(c.amount), 0);
+  const [wages] = await q(`SELECT COALESCE(SUM(wage_total), 0) AS amount FROM production_batches WHERE status = 'ACTIVE' AND batch_date BETWEEN :from AND :to`, { from, to });
+  return {
+    date_from: from, date_to: to,
+    revenue: n(rev.revenue), bills: n(rev.bills),
+    expenses, categories: cats.map((c) => ({ category_id: c.id, code: c.code, name: c.name, amount: n(c.amount), count: n(c.count) })),
+    profit: n(rev.revenue) - expenses,
+    wash_wages_earned: n(wages.amount),
+  };
+}
+
+async function company() {
+  const s = await CompanySetting.findOne({ order: [['id', 'ASC']], attributes: ['name', 'phone', 'address', 'logo_path', 'receipt_footer'] });
+  return s || { name: '', phone: null, address: null, logo_path: null, receipt_footer: null };
+}
+
+module.exports = { dashboard, salesSummary, receivables, agentStatement, profit, company };

@@ -11,6 +11,7 @@ const VIEWS = {
   expenses: () => import('@/views/ExpensesView.vue'),
   money: () => import('@/views/MoneyView.vue'),
   settings: () => import('@/views/SettingsView.vue'),
+  reports: () => import('@/views/ReportsView.vue'),
 };
 
 const moduleRoutes = NAV_ITEMS.filter((n) => n.name !== 'dashboard').map((n) => ({
@@ -22,6 +23,8 @@ const moduleRoutes = NAV_ITEMS.filter((n) => n.name !== 'dashboard').map((n) => 
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
+  // 80mm slip, outside the app layout so only the slip prints
+  { path: '/print/sale/:id', name: 'print-sale', component: () => import('@/views/PrintSaleView.vue'), meta: { permission: 'sales.view' } },
   {
     path: '/',
     component: () => import('@/layouts/AppLayout.vue'),

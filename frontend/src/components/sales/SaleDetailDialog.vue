@@ -67,9 +67,13 @@
           </template>
         </template>
       </v-card-text>
-      <v-card-actions v-if="sale && sale.status !== 'VOID' && auth.can('sales.void')">
-        <v-btn color="error" variant="text" prepend-icon="mdi-cancel" :disabled="sale.paid_amount > 0" @click="voidOpen = true">{{ t('sales.void') }}</v-btn>
-        <span v-if="sale.paid_amount > 0" class="text-muted void-hint">{{ t('sales.voidNeedsPaymentVoid') }}</span>
+      <v-card-actions v-if="sale">
+        <template v-if="sale.status !== 'VOID' && auth.can('sales.void')">
+          <v-btn color="error" variant="text" prepend-icon="mdi-cancel" :disabled="sale.paid_amount > 0" @click="voidOpen = true">{{ t('sales.void') }}</v-btn>
+          <span v-if="sale.paid_amount > 0" class="text-muted void-hint">{{ t('sales.voidNeedsPaymentVoid') }}</span>
+        </template>
+        <v-spacer />
+        <v-btn variant="text" prepend-icon="mdi-printer-outline" :href="printHref" target="_blank">{{ t('reports.print') }}</v-btn>
       </v-card-actions>
     </v-card>
     <VoidDialog v-model="voidOpen" :title="t('sales.voidTitle', { no: sale?.sale_no })" :action="doVoid" @done="onVoided" />
@@ -77,7 +81,8 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -91,6 +96,7 @@ const props = defineProps({ saleId: { type: [Number, String], default: null } })
 const emit = defineEmits(['close', 'changed']);
 const { t } = useI18n();
 const auth = useAuthStore();
+const router = useRouter();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const sale = ref(null);
@@ -107,6 +113,8 @@ watch(() => props.saleId, async (id) => {
     error.value = toMessage(err);
   }
 }, { immediate: true });
+
+const printHref = computed(() => router.resolve({ name: 'print-sale', params: { id: props.saleId } }).href);
 
 const doVoid = (reason) => api(`/sales/${props.saleId}/void`, { method: 'POST', body: { reason } });
 

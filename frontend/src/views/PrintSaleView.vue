@@ -1,0 +1,168 @@
+<template>
+  <div class="print-page">
+    <div class="toolbar no-print">
+      <v-btn variant="text" prepend-icon="mdi-arrow-left" @click="back">{{ t('print.back') }}</v-btn>
+      <v-btn color="primary" variant="flat" prepend-icon="mdi-printer-outline" :disabled="!sale" @click="print">{{ t('print.again') }}</v-btn>
+    </div>
+
+    <v-alert v-if="error" type="error" density="compact" class="no-print slip-error">{{ error }}</v-alert>
+
+    <!-- 80mm thermal paper: about 72mm printable, monospace-free so Lao renders with Phetsarath OT -->
+    <article v-if="sale" class="slip">
+      <header class="center">
+        <div class="shop">{{ company?.name }}</div>
+        <div v-if="company?.address">{{ company.address }}</div>
+        <div v-if="company?.phone">{{ company.phone }}</div>
+      </header>
+      <div class="rule" />
+      <div class="center strong">{{ t('print.receipt') }} {{ sale.sale_no }}</div>
+      <div v-if="sale.status === 'VOID'" class="center void">{{ t('print.voided') }}</div>
+      <div class="row"><span>{{ t('print.date') }}</span><span>{{ shortDate(sale.sale_date) }} · {{ t(`shift.${sale.shift}`) }}</span></div>
+      <div class="row"><span>{{ t('print.customer') }}</span><span>{{ sale.customer.name }}</span></div>
+      <div class="rule" />
+
+      <div v-for="it in sale.items" :key="it.id" class="item">
+        <div>{{ it.product.name }}<template v-if="it.free_reason"> ({{ t(`sales.reason.${it.free_reason}`) }})</template></div>
+        <div class="row">
+          <span>{{ qty(it.qty_total) }} × {{ kip(it.unit_price) }}</span>
+          <span>{{ it.line_total ? kip(it.line_total) : '0' }}</span>
+        </div>
+      </div>
+      <div class="rule" />
+
+      <div v-if="sale.discount" class="row"><span>{{ t('sales.discount') }}</span><span>-{{ kip(sale.discount) }}</span></div>
+      <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }}</span></div>
+      <div class="row"><span>{{ t('sales.paid') }}</span><span>{{ kip(sale.paid_amount) }}</span></div>
+      <div class="row"><span>{{ t('sales.balance') }}</span><span>{{ kip(sale.balance_due) }}</span></div>
+      <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter') }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
+      <div class="rule" />
+
+      <div class="row small"><span>{{ t('print.cashier') }}</span><span>{{ sale.creator?.username }} · {{ shortDateTime(sale.createdAt) }}</span></div>
+      <footer class="center">
+        <div>{{ company?.receipt_footer || t('print.thanks') }}</div>
+      </footer>
+    </article>
+  </div>
+</template>
+
+<script setup>
+import { nextTick, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useApiError } from '@/composables/useApiError';
+import { kip, qty, shortDate, shortDateTime } from '@/utils/format';
+
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const toMessage = useApiError();
+const sale = ref(null);
+const company = ref(null);
+const error = ref('');
+
+const print = () => window.print();
+
+function back() {
+  if (window.history.length > 1) router.back();
+  else router.push({ name: 'sales' });
+}
+
+onMounted(async () => {
+  try {
+    [sale.value, company.value] = await Promise.all([api(`/sales/${route.params.id}`), api('/company')]);
+  } catch (err) {
+    error.value = toMessage(err);
+    return;
+  }
+  // ?preview=1 shows the slip without opening the print dialog
+  if (route.query.preview !== '1') {
+    await nextTick();
+    print();
+  }
+});
+</script>
+
+<style scoped>
+.print-page {
+  min-height: 100vh;
+  background: var(--c-bg);
+  padding: var(--sp-4);
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  max-width: 80mm;
+  margin: 0 auto var(--sp-3);
+}
+.slip-error {
+  max-width: 80mm;
+  margin: 0 auto;
+}
+.slip {
+  width: 80mm;
+  margin: 0 auto;
+  padding: 4mm;
+  background: #fff;
+  color: #000;
+  font-size: 12px;
+  line-height: 1.6;
+  border: 1px solid var(--c-border);
+}
+.center {
+  text-align: center;
+}
+.shop {
+  font-size: 15px;
+  font-weight: 700;
+}
+.strong {
+  font-weight: 700;
+}
+.void {
+  font-weight: 700;
+  border: 1px solid #000;
+  margin: 2mm 0;
+}
+.rule {
+  border-top: 1px dashed #000;
+  margin: 2mm 0;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.row span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.item + .item {
+  margin-top: 1mm;
+}
+.total {
+  font-size: 14px;
+  font-weight: 700;
+}
+.small {
+  font-size: 10px;
+}
+footer {
+  margin-top: 3mm;
+}
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+  .print-page {
+    padding: 0;
+    background: #fff;
+  }
+  .slip {
+    border: none;
+    width: 72mm;
+    padding: 0 2mm;
+  }
+}
+</style>
