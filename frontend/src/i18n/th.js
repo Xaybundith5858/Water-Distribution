@@ -337,7 +337,7 @@ export default {
     tankCount: 'จำนวนถังที่จ่าย', tankHint: 'จำนวนเงิน = ถัง × ราคาปัจจุบันของลูกค้า',
     paidAt: 'เวลารับเงิน', method: 'วิธีจ่าย', account: 'รับเข้า', noAccount: 'ยังไม่มีบัญชีประเภทนี้ เพิ่มได้ที่ตั้งค่า',
     transferRef: 'เลขอ้างอิงการโอน', openBills: 'บิลที่ค้าง', fifoHint: 'เงินจะตัดบิลเก่าสุดก่อน',
-    noBills: 'ไม่มีบิลค้าง', allocatedTo: 'ตัดบิล',
+    noBills: 'ไม่มีบิลค้าง', allocatedTo: 'ตัดบิล', bill: 'บิล', billTotal: 'ยอดบิล', thisPayment: 'ตัดครั้งนี้', owingNow: 'ยังค้างตอนนี้', paidUp: 'ครบแล้ว',
     saved: 'บันทึก {no} · {amount} กีบ', void: 'ยกเลิกการรับเงิน', voidTitle: 'ยกเลิก {no}', voided: 'ยกเลิกการรับเงินแล้ว',
     emptyTitle: 'ไม่มีการรับเงินในช่วงนี้', emptyBody: 'บันทึกเงินที่รับด้วยปุ่มรับเงิน',
   },

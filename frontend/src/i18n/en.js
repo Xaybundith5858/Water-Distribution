@@ -337,7 +337,7 @@ export default {
     tankCount: 'Tanks paid for', tankHint: 'Amount = tanks × the customer\'s current price',
     paidAt: 'Received at', method: 'Method', account: 'Account', noAccount: 'No account of this type. Add one in Settings.',
     transferRef: 'Transfer reference', openBills: 'Open bills', fifoHint: 'The money settles the oldest bills first.',
-    noBills: 'No open bills', allocatedTo: 'Applied to bills',
+    noBills: 'No open bills', allocatedTo: 'Applied to bills', bill: 'Bill', billTotal: 'Bill total', thisPayment: 'This payment', owingNow: 'Owing now', paidUp: 'Paid up',
     saved: 'Saved {no} · {amount} kip', void: 'Void payment', voidTitle: 'Void {no}', voided: 'Payment voided',
     emptyTitle: 'No payments in this period', emptyBody: 'Record money received with Receive money',
   },

@@ -64,12 +64,25 @@
             <template v-if="detail.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ detail.void_reason }}</dd></template>
           </dl>
           <div class="section-title">{{ t('payments.allocatedTo') }}</div>
-          <v-table density="compact">
+          <!-- The bill total and what it still owes now, so a part payment is not read as the bill amount -->
+          <v-table density="compact" class="alloc">
+            <thead>
+              <tr>
+                <th>{{ t('payments.bill') }}</th>
+                <th class="num wide-only">{{ t('payments.billTotal') }}</th>
+                <th class="num">{{ t('payments.thisPayment') }}</th>
+                <th class="num wide-only">{{ t('payments.owingNow') }}</th>
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="a in detail.allocations" :key="a.id">
-                <td>{{ a.sale.sale_no }}</td>
-                <td>{{ shortDate(a.sale.sale_date) }}</td>
-                <td class="num">{{ kip(a.amount) }}</td>
+                <td class="nowrap">
+                  {{ a.sale.sale_no }}<span class="cell-sub d-block">{{ shortDate(a.sale.sale_date) }}</span>
+                  <span class="cell-sub d-block narrow-only">{{ t('payments.billTotal') }} {{ kip(a.sale.grand_total) }} · <span :class="a.sale.balance_due ? 'text-error' : 'text-success'">{{ a.sale.balance_due ? `${t('payments.owingNow')} ${kip(a.sale.balance_due)}` : t('payments.paidUp') }}</span></span>
+                </td>
+                <td class="num wide-only">{{ kip(a.sale.grand_total) }}</td>
+                <td class="num strong">{{ kip(a.amount) }}</td>
+                <td class="num wide-only" :class="a.sale.balance_due ? 'text-error' : 'text-success'">{{ a.sale.balance_due ? kip(a.sale.balance_due) : t('payments.paidUp') }}</td>
               </tr>
             </tbody>
           </v-table>
@@ -159,5 +172,20 @@ function onSaved(p) {
 .struck {
   text-decoration: line-through;
   color: var(--c-text-muted);
+}
+.alloc .nowrap {
+  white-space: nowrap;
+}
+.alloc .narrow-only {
+  display: none;
+  white-space: normal;
+}
+@media (max-width: 599px) {
+  .alloc .wide-only {
+    display: none;
+  }
+  .alloc .narrow-only {
+    display: block;
+  }
 }
 </style>
