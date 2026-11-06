@@ -1,0 +1,247 @@
+<template>
+  <div>
+    <PageHeader :title="t('nav.stock')" :subtitle="t('stock.subtitle')">
+      <v-btn v-if="tab === 'purchases' && canBuy" color="primary" variant="flat" prepend-icon="mdi-plus" @click="purchases?.openForm()">{{ t('purchases.new') }}</v-btn>
+    </PageHeader>
+
+    <v-card>
+      <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows class="px-2">
+        <v-tab value="onhand">{{ t('stock.tabOnHand') }}</v-tab>
+        <v-tab value="movements">{{ t('stock.tabMovements') }}</v-tab>
+        <v-tab v-if="canBuy" value="purchases">{{ t('stock.tabPurchases') }}</v-tab>
+      </v-tabs>
+      <v-divider />
+
+      <!-- On hand -->
+      <template v-if="tab === 'onhand'">
+        <v-alert v-if="overview.error" type="error" density="compact" class="ma-4">{{ overview.error }}</v-alert>
+        <v-alert v-else-if="overview.low_count" type="warning" variant="tonal" density="compact" class="ma-4">{{ t('stock.lowAlert', { n: overview.low_count }) }}</v-alert>
+        <v-data-table
+          :headers="onHandHeaders"
+          :items="overview.rows"
+          :loading="overview.loading"
+          :items-per-page="-1"
+          hide-default-footer
+          density="comfortable"
+        >
+          <template #item.name="{ item }">
+            <div>{{ item.name }}</div>
+            <div class="text-muted sub">{{ item.code }} · {{ t(`settings.kinds.${item.kind}`) }}</div>
+          </template>
+          <template #item.stock_qty="{ item }">
+            <span class="num strong" :class="{ 'text-error': item.low }">{{ qty(item.stock_qty) }}</span>
+            <span class="text-muted sub"> {{ item.unit }}</span>
+          </template>
+          <template #item.min_stock="{ item }"><span class="num text-muted">{{ item.min_stock ? qty(item.min_stock) : '' }}</span></template>
+          <template #item.low="{ item }"><v-chip v-if="item.low" color="warning" size="small" variant="tonal" label>{{ t('stock.low') }}</v-chip></template>
+          <template #item.actions="{ item }">
+            <v-btn variant="text" size="small" prepend-icon="mdi-history" @click="showMoves(item)">{{ t('stock.history') }}</v-btn>
+            <v-btn v-if="canAdjust" variant="text" size="small" prepend-icon="mdi-clipboard-check-outline" @click="openAdjust(item)">{{ t('stock.adjust') }}</v-btn>
+          </template>
+          <template #no-data>
+            <EmptyState icon="mdi-package-variant-closed" :title="t('stock.emptyTitle')" :body="t('stock.emptyBody')" />
+          </template>
+        </v-data-table>
+      </template>
+
+      <!-- Movements -->
+      <template v-if="tab === 'movements'">
+        <div class="filter-bar">
+          <v-select v-model="moves.filters.product_id" :items="overview.rows" item-title="name" item-value="id" :label="t('sales.product')" density="compact" hide-details clearable class="grow" />
+          <v-select v-model="moves.filters.type" :items="typeItems" :label="t('stock.type')" density="compact" hide-details clearable />
+          <v-text-field v-model="moves.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
+          <v-text-field v-model="moves.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        </div>
+        <v-alert v-if="moves.error.value" type="error" density="compact" class="ma-4">{{ moves.error.value }}</v-alert>
+        <v-data-table-server
+          v-model:page="moves.page.value"
+          :items-per-page="moves.limit"
+          :items-per-page-options="[moves.limit]"
+          :headers="moveHeaders"
+          :items="moves.rows.value"
+          :items-length="moves.total.value"
+          :loading="moves.loading.value"
+          density="comfortable"
+        >
+          <template #item.moved_at="{ value }">{{ shortDate(value) }}</template>
+          <template #item.product="{ item }">{{ item.product.name }}</template>
+          <template #item.type="{ value }">{{ t(`stock.types.${value}`) }}</template>
+          <template #item.qty="{ item }">
+            <span class="num strong" :class="item.qty < 0 ? 'text-error' : 'text-success'">{{ item.qty > 0 ? '+' : '' }}{{ qty(item.qty) }}</span>
+            <span class="text-muted sub"> {{ item.product.unit }}</span>
+          </template>
+          <template #no-data>
+            <EmptyState icon="mdi-swap-vertical" :title="t('stock.noMoves')" />
+          </template>
+        </v-data-table-server>
+      </template>
+
+      <PurchasesTab v-if="canBuy" v-show="tab === 'purchases'" ref="purchases" @changed="loadOverview" />
+    </v-card>
+
+    <!-- Count / damage / opening -->
+    <v-dialog v-model="adjustOpen" max-width="480" persistent>
+      <v-card v-if="adjustItem">
+        <v-card-title class="dlg-title">{{ t('stock.adjust') }} · {{ adjustItem.name }}</v-card-title>
+        <v-card-text class="pt-4">
+          <v-alert v-if="adjustError" type="error" density="compact" class="mb-3">{{ adjustError }}</v-alert>
+          <v-btn-toggle v-model="adj.mode" mandatory color="primary" variant="outlined" density="comfortable" class="mb-4 mode-toggle">
+            <v-btn value="COUNT">{{ t('stock.modes.COUNT') }}</v-btn>
+            <v-btn value="DAMAGE">{{ t('stock.modes.DAMAGE') }}</v-btn>
+            <v-btn value="OPENING">{{ t('stock.modes.OPENING') }}</v-btn>
+          </v-btn-toggle>
+          <p class="text-muted hint">{{ t(`stock.modeHint.${adj.mode}`) }}</p>
+          <div class="grid-2">
+            <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" autofocus />
+            <v-text-field v-model="adj.date" type="date" :label="t('common.date')" :max="today" />
+          </div>
+          <v-text-field v-model="adj.note" :label="adj.mode === 'DAMAGE' ? `${t('stock.reason')} *` : t('common.note')" />
+          <p v-if="preview" class="preview">{{ preview }}</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" :disabled="adjusting" @click="adjustOpen = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="adjusting" :disabled="!canAdjustSave" @click="saveAdjust">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useApiError } from '@/composables/useApiError';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import PurchasesTab from '@/components/stock/PurchasesTab.vue';
+import { qty, shortDate, todayISO } from '@/utils/format';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const today = todayISO();
+
+const canAdjust = computed(() => auth.can('stock.manage'));
+const canBuy = computed(() => auth.can('purchases.manage'));
+const tab = ref('onhand');
+const purchases = ref(null);
+
+const overview = reactive({ rows: [], low_count: 0, loading: false, error: '' });
+async function loadOverview() {
+  overview.loading = true;
+  overview.error = '';
+  try {
+    const res = await api('/stock');
+    overview.rows = res.data;
+    overview.low_count = res.low_count;
+  } catch (err) {
+    overview.error = toMessage(err);
+  } finally {
+    overview.loading = false;
+  }
+}
+
+const moves = useList('/stock/movements', { product_id: null, type: null, date_from: null, date_to: null });
+onMounted(() => {
+  loadOverview();
+  moves.load();
+});
+
+function showMoves(item) {
+  moves.filters.product_id = item.id;
+  tab.value = 'movements';
+}
+
+const TYPES = ['OPENING', 'PURCHASE', 'SALE', 'PRODUCE_USE', 'ADJUST', 'DAMAGE', 'VOID'];
+const typeItems = computed(() => TYPES.map((v) => ({ value: v, title: t(`stock.types.${v}`) })));
+const onHandHeaders = computed(() => [
+  { title: t('sales.product'), key: 'name', sortable: false },
+  { title: t('stock.onHand'), key: 'stock_qty', align: 'end', sortable: false },
+  { title: t('settings.minStock'), key: 'min_stock', align: 'end', sortable: false },
+  { title: '', key: 'low', sortable: false },
+  { title: '', key: 'actions', align: 'end', sortable: false },
+]);
+const moveHeaders = computed(() => [
+  { title: t('common.date'), key: 'moved_at', sortable: false },
+  { title: t('sales.product'), key: 'product', sortable: false },
+  { title: t('stock.type'), key: 'type', sortable: false },
+  { title: t('sales.qty'), key: 'qty', align: 'end', sortable: false },
+  { title: t('common.note'), key: 'note', sortable: false },
+]);
+
+const adjustOpen = ref(false);
+const adjustItem = ref(null);
+const adjusting = ref(false);
+const adjustError = ref('');
+const adj = reactive({ mode: 'COUNT', qty: '', date: today, note: '' });
+
+function openAdjust(item) {
+  adjustItem.value = item;
+  adjustError.value = '';
+  Object.assign(adj, { mode: 'COUNT', qty: '', date: today, note: '' });
+  adjustOpen.value = true;
+}
+
+const qtyNum = computed(() => (/^\d+$/.test(String(adj.qty).trim()) ? Number(adj.qty) : null));
+const preview = computed(() => {
+  if (qtyNum.value === null || !adjustItem.value) return '';
+  const now = adjustItem.value.stock_qty;
+  const next = adj.mode === 'COUNT' ? qtyNum.value : adj.mode === 'DAMAGE' ? now - qtyNum.value : now + qtyNum.value;
+  return t('stock.preview', { from: qty(now), to: qty(next), diff: `${next - now > 0 ? '+' : ''}${qty(next - now)}` });
+});
+const canAdjustSave = computed(() => qtyNum.value !== null && (adj.mode === 'COUNT' || qtyNum.value > 0) && (adj.mode !== 'DAMAGE' || adj.note.trim()) && adj.date);
+
+async function saveAdjust() {
+  adjusting.value = true;
+  adjustError.value = '';
+  try {
+    const res = await api('/stock/adjustments', { method: 'POST', body: { mode: adj.mode, product_id: adjustItem.value.id, qty: qtyNum.value, date: adj.date, note: adj.note.trim() || undefined } });
+    adjustOpen.value = false;
+    notify.success(res.delta === 0 ? t('stock.countMatches') : t('common.saved'));
+    loadOverview();
+    moves.load();
+  } catch (err) {
+    adjustError.value = toMessage(err);
+  } finally {
+    adjusting.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sp-3);
+}
+.hint {
+  font-size: var(--fs-sm);
+  margin: 0 0 var(--sp-3);
+}
+.preview {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  margin: 0;
+}
+.mode-toggle {
+  width: 100%;
+}
+.mode-toggle .v-btn {
+  flex: 1;
+}
+@media (max-width: 600px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

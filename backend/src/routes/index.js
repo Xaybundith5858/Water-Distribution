@@ -8,6 +8,7 @@ const ops = require('../controllers/operationsController');
 const reports = require('../controllers/reportController');
 const users = require('../controllers/userController');
 const company = require('../controllers/companyController');
+const stock = require('../controllers/stockController');
 
 const router = Router();
 
@@ -53,6 +54,15 @@ router.post('/money/transfers', can('money.manage'), ops.createTransfer);
 router.post('/money/transfers/:id/void', can('money.manage'), ops.voidTransfer);
 router.get('/money/cash-counts', can('money.view'), ops.listCashCounts);
 router.post('/money/cash-counts', can('money.manage'), ops.createCashCount);
+
+// Stock on hand, counts and purchases (a purchase also books its expense)
+router.get('/stock', can('stock.view'), stock.overview);
+router.get('/stock/movements', can('stock.view'), stock.movements);
+router.post('/stock/adjustments', can('stock.manage'), stock.adjust);
+router.get('/purchases', can('purchases.manage'), stock.listPurchases);
+router.post('/purchases', can('purchases.manage'), stock.createPurchase);
+router.get('/purchases/:id', can('purchases.manage'), stock.getPurchase);
+router.post('/purchases/:id/void', can('purchases.manage'), stock.voidPurchase);
 
 router.get('/expenses', can('expenses.view'), ops.listExpenses);
 router.post('/expenses', can('expenses.manage'), ops.createExpense);

@@ -1,0 +1,296 @@
+<template>
+  <div>
+    <div class="filter-bar">
+      <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
+      <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+      <v-select v-model="list.filters.supplier_id" :items="suppliers.items.value" item-title="name" item-value="id" :label="t('purchases.supplier')" density="compact" hide-details clearable />
+      <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
+    </div>
+    <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+    <v-data-table-server
+      v-model:page="list.page.value"
+      :items-per-page="list.limit"
+      :items-per-page-options="[list.limit]"
+      :headers="headers"
+      :items="list.rows.value"
+      :items-length="list.total.value"
+      :loading="list.loading.value"
+      class="row-click"
+      density="comfortable"
+      @click:row="(_, { item }) => openDetail(item)"
+    >
+      <template #item.purchased_at="{ item }">
+        <div>{{ shortDate(item.purchased_at) }}</div>
+        <div class="text-muted sub">{{ item.purchase_no }}</div>
+      </template>
+      <template #item.supplier="{ item }">{{ item.supplier?.name }}</template>
+      <template #item.account="{ item }">{{ item.account.name }}</template>
+      <template #item.total="{ item }">
+        <span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.total) }}</span>
+        <div v-if="item.currency !== 'LAK'" class="text-muted sub num">{{ item.foreign_amount }} {{ item.currency }}</div>
+      </template>
+      <template #item.status="{ value }"><StatusChip :value="value" /></template>
+      <template #no-data>
+        <EmptyState icon="mdi-cart-outline" :title="t('purchases.emptyTitle')" :body="t('purchases.emptyBody')" />
+      </template>
+    </v-data-table-server>
+
+    <!-- New purchase -->
+    <v-dialog v-model="formOpen" max-width="720" persistent>
+      <v-card>
+        <v-card-title class="dlg-title">{{ t('purchases.new') }}</v-card-title>
+        <v-card-text class="pt-4">
+          <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
+          <div class="grid-3">
+            <v-text-field v-model="form.purchased_at" type="date" :label="`${t('common.date')} *`" :max="today" />
+            <v-select v-model="form.supplier_id" :items="suppliers.items.value" item-title="name" item-value="id" :label="t('purchases.supplier')" clearable />
+            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="`${t('purchases.category')} *`" />
+          </div>
+
+          <div class="items-head text-muted">{{ t('sales.items') }}</div>
+          <div v-for="(it, i) in form.items" :key="it.key" class="item-row">
+            <v-select v-model="it.product_id" :items="productItems" item-title="title" item-value="value" :label="t('sales.product')" density="compact" hide-details class="prod" />
+            <v-text-field v-model="it.qty" type="number" min="1" :label="t('sales.qty')" density="compact" hide-details class="small" />
+            <v-text-field v-model="it.unit_cost" type="number" min="0" :label="t('purchases.unitCost')" :suffix="t('common.kip')" density="compact" hide-details class="small" />
+            <span class="num line">{{ lineTotal(it) === null ? '' : kip(lineTotal(it)) }}</span>
+            <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
+          </div>
+          <v-btn variant="text" size="small" prepend-icon="mdi-plus" class="mb-3" @click="addItem">{{ t('sales.addItem') }}</v-btn>
+
+          <div class="grid-3">
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="`${t('expenses.paidFrom')} *`" />
+            <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
+            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="`${t('expenses.foreignAmount')} *`" :suffix="form.currency" />
+          </div>
+          <v-text-field v-model="form.note" :label="t('common.note')" />
+          <div class="total-row">
+            <span class="text-muted">{{ t('purchases.total') }}</span>
+            <span class="num strong big">{{ kip(total ?? 0) }} {{ t('common.kip') }}</span>
+          </div>
+          <p class="text-muted hint">{{ t('purchases.hint') }}</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Detail -->
+    <v-dialog v-model="detailOpen" max-width="560">
+      <v-card>
+        <v-card-title class="dlg-title">{{ detail?.purchase_no }}</v-card-title>
+        <v-card-text class="pt-2">
+          <v-alert v-if="detailError" type="error" density="compact">{{ detailError }}</v-alert>
+          <v-skeleton-loader v-else-if="!detail" type="table" />
+          <template v-else>
+            <div class="meta">
+              <div><span class="text-muted">{{ t('common.date') }}</span> {{ shortDate(detail.purchased_at) }}</div>
+              <div v-if="detail.supplier"><span class="text-muted">{{ t('purchases.supplier') }}</span> {{ detail.supplier.name }}</div>
+              <div><span class="text-muted">{{ t('expenses.paidFrom') }}</span> {{ detail.account.name }}</div>
+              <div v-if="detail.expense"><span class="text-muted">{{ t('purchases.expense') }}</span> {{ detail.expense.expense_no }}</div>
+              <div><StatusChip :value="detail.status" /> <span v-if="detail.void_reason" class="text-muted">{{ detail.void_reason }}</span></div>
+            </div>
+            <v-table density="compact">
+              <thead>
+                <tr><th>{{ t('sales.product') }}</th><th class="num">{{ t('sales.qty') }}</th><th class="num">{{ t('purchases.unitCost') }}</th><th class="num">{{ t('common.total') }}</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="it in detail.items" :key="it.id">
+                  <td>{{ it.product.name }}</td>
+                  <td class="num">{{ qty(it.qty) }} {{ it.product.unit }}</td>
+                  <td class="num">{{ kip(it.unit_cost) }}</td>
+                  <td class="num">{{ kip(it.line_total) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr><td colspan="3">{{ t('purchases.total') }}</td><td class="num strong">{{ kip(detail.total) }}</td></tr>
+              </tfoot>
+            </v-table>
+            <p v-if="detail.note" class="text-muted mt-2">{{ detail.note }}</p>
+          </template>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn v-if="detail?.status === 'ACTIVE'" color="error" variant="text" @click="voidTarget = detail">{{ t('purchases.void') }}</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="detailOpen = false">{{ t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <VoidDialog :model-value="!!voidTarget" :title="t('purchases.voidTitle', { no: voidTarget?.purchase_no })" :action="doVoid" @update:model-value="!$event && (voidTarget = null)" @done="onVoided" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
+import { kip, qty, shortDate, todayISO } from '@/utils/format';
+
+const emit = defineEmits(['changed']);
+const { t } = useI18n();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const today = todayISO();
+const suppliers = useLookup('suppliers');
+const categories = useLookup('expense-categories');
+const accounts = useLookup('money-accounts');
+const products = useLookup('products');
+
+const list = useList('/purchases', { date_from: `${today.slice(0, 7)}-01`, date_to: today, supplier_id: null, status: null });
+onMounted(list.load);
+
+const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const headers = computed(() => [
+  { title: t('common.date'), key: 'purchased_at', sortable: false },
+  { title: t('purchases.supplier'), key: 'supplier', sortable: false },
+  { title: t('expenses.paidFrom'), key: 'account', sortable: false },
+  { title: t('purchases.total'), key: 'total', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'status', sortable: false },
+]);
+const productItems = computed(() => products.items.value.filter((p) => p.is_active !== false).map((p) => ({ value: p.id, title: `${p.name} (${p.unit})` })));
+
+const formOpen = ref(false);
+const saving = ref(false);
+const formError = ref('');
+const form = reactive({ items: [] });
+let key = 0;
+const newItem = () => ({ key: ++key, product_id: null, qty: '', unit_cost: '' });
+const addItem = () => form.items.push(newItem());
+
+function openForm() {
+  const material = categories.items.value.find((c) => c.code === 'MATERIAL');
+  Object.assign(form, { purchased_at: today, supplier_id: null, category_id: material?.id ?? null, money_account_id: null, currency: 'LAK', foreign_amount: '', note: '', items: [newItem()] });
+  formError.value = '';
+  formOpen.value = true;
+}
+
+const whole = (v) => (/^\d+$/.test(String(v).trim()) ? Number(v) : null);
+const lineTotal = (it) => (whole(it.qty) !== null && whole(it.unit_cost) !== null ? whole(it.qty) * whole(it.unit_cost) : null);
+const total = computed(() => (form.items.every((it) => lineTotal(it) !== null) ? form.items.reduce((s, it) => s + lineTotal(it), 0) : null));
+const canSave = computed(() => form.purchased_at && form.category_id && form.money_account_id
+  && form.items.every((it) => it.product_id && whole(it.qty) > 0 && whole(it.unit_cost) !== null)
+  && new Set(form.items.map((it) => it.product_id)).size === form.items.length
+  && total.value > 0 && (form.currency === 'LAK' || String(form.foreign_amount || '').trim()));
+
+async function save() {
+  saving.value = true;
+  formError.value = '';
+  try {
+    const body = {
+      purchased_at: form.purchased_at, supplier_id: form.supplier_id || undefined, category_id: form.category_id,
+      money_account_id: form.money_account_id, currency: form.currency,
+      foreign_amount: form.currency === 'LAK' ? undefined : String(form.foreign_amount).trim(),
+      note: form.note.trim() || undefined,
+      items: form.items.map((it) => ({ product_id: it.product_id, qty: whole(it.qty), unit_cost: whole(it.unit_cost) })),
+    };
+    const p = await api('/purchases', { method: 'POST', body });
+    formOpen.value = false;
+    notify.success(t('purchases.saved', { no: p.purchase_no }));
+    list.load();
+    emit('changed');
+  } catch (err) {
+    formError.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+const detailOpen = ref(false);
+const detail = ref(null);
+const detailError = ref('');
+async function openDetail(row) {
+  detail.value = null;
+  detailError.value = '';
+  detailOpen.value = true;
+  try {
+    detail.value = await api(`/purchases/${row.id}`);
+  } catch (err) {
+    detailError.value = toMessage(err);
+  }
+}
+
+const voidTarget = ref(null);
+const doVoid = (reason) => api(`/purchases/${voidTarget.value.id}/void`, { method: 'POST', body: { reason } });
+async function onVoided() {
+  notify.success(t('common.voided'));
+  detailOpen.value = false;
+  list.load();
+  emit('changed');
+}
+
+defineExpose({ openForm });
+</script>
+
+<style scoped>
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--c-text-muted);
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 var(--sp-3);
+}
+.items-head {
+  font-size: var(--fs-sm);
+  margin: var(--sp-1) 0 var(--sp-2);
+}
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 140px 100px 36px;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-bottom: var(--sp-2);
+}
+.item-row .line {
+  text-align: right;
+}
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+.big {
+  font-size: var(--fs-lg);
+}
+.hint {
+  font-size: var(--fs-xs);
+  margin: var(--sp-2) 0 0;
+}
+.meta {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+@media (max-width: 600px) {
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .item-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .item-row .prod {
+    grid-column: span 2;
+  }
+  .item-row .line {
+    text-align: left;
+  }
+}
+</style>

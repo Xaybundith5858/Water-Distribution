@@ -8,6 +8,7 @@ const VIEWS = {
   payments: () => import('@/views/PaymentsView.vue'),
   customers: () => import('@/views/CustomersView.vue'),
   production: () => import('@/views/ProductionView.vue'),
+  stock: () => import('@/views/StockView.vue'),
   expenses: () => import('@/views/ExpensesView.vue'),
   money: () => import('@/views/MoneyView.vue'),
   settings: () => import('@/views/SettingsView.vue'),

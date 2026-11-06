@@ -62,6 +62,20 @@ List filters: `?q=` search, `?active=true|false|all`, plus `category`, `kind` or
 The wage is qty × `company_settings.wash_rate`, split equally. Leftover kip goes to the first workers listed (assumption B5).
 Caps are taken from CAP stock.
 
+## Stock and purchases
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/stock` (tracked active products, `low` when `min_stock > 0` and on hand ≤ min; `low_count`) | stock.view |
+| GET | `/stock/movements?product_id&type&date_from&date_to&page&limit` | stock.view |
+| POST | `/stock/adjustments` `{mode: OPENING\|COUNT\|DAMAGE, product_id, qty, date?, note?}` | stock.manage |
+| GET/POST | `/purchases` `{purchased_at, supplier_id?, category_id, money_account_id, items:[{product_id, qty, unit_cost}], currency?, foreign_amount?, note?}` | purchases.manage |
+| GET | `/purchases/:id` (items and the linked expense) | purchases.manage |
+| POST | `/purchases/:id/void` `{reason}` | purchases.manage |
+
+- OPENING is once per product (409 `STOCK_OPENING_EXISTS`). COUNT takes the counted quantity and records the difference as ADJUST; no difference writes nothing. DAMAGE needs a note.
+- A purchase computes line totals and the total itself, adds tracked items to stock, books one expense (EX number, `purchase_id`) and pays it from the account. The expense can only be voided through the purchase.
+- A void takes the stock back out (409 `INSUFFICIENT_STOCK` if it was already used), voids the expense and returns the money.
+
 ## Money and expenses
 | Method | Path | Permission |
 |---|---|---|
