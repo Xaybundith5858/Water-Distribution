@@ -12,7 +12,7 @@ module.exports = {
     res.json(await saleService.get(req.params.id, req.user));
   },
   async quoteSale(req, res) {
-    res.json(await saleService.quote(req.body));
+    res.json(await saleService.quote(req.body, req.user));
   },
   async createSale(req, res) {
     res.status(201).json(await saleService.create(req.body || {}, ctxOf(req)));

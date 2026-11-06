@@ -33,7 +33,7 @@
         <div v-for="(it, i) in form.items" :key="i" class="item-row">
           <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="t('sales.product')" class="item-product" hide-details />
           <v-text-field v-model.number="it.qty" type="number" min="1" :label="t('sales.qty')" class="item-qty" hide-details />
-          <v-text-field v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details />
+          <v-text-field v-if="canDiscount" v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details />
           <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
         </div>
         <v-btn variant="text" prepend-icon="mdi-plus" size="small" class="mt-1" @click="addItem">{{ t('sales.addItem') }}</v-btn>
@@ -72,7 +72,7 @@
               </tbody>
             </v-table>
             <div class="totals">
-              <div class="total-row">
+              <div v-if="canDiscount" class="total-row">
                 <span>{{ t('sales.discount') }}</span>
                 <v-text-field v-model.number="form.discount" type="number" min="0" density="compact" hide-details class="discount" />
               </div>
@@ -104,6 +104,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, todayISO, nowLocalInput } from '@/utils/format';
@@ -111,6 +112,8 @@ import { kip, qty, todayISO, nowLocalInput } from '@/utils/format';
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
+// Discounts and gift tanks lower the set price; only roles with sales.discount see them (the API enforces it too)
+const canDiscount = useAuthStore().can('sales.discount');
 const toMessage = useApiError();
 
 const customers = useLookup('customers');

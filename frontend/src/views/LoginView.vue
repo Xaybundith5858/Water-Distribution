@@ -80,7 +80,7 @@ async function submit() {
     const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/';
     router.replace(redirect);
   } catch (err) {
-    error.value = err.status === 401 ? t('login.invalid') : err.status === 0 ? t('login.network') : err.message;
+    error.value = err.status === 401 ? t('login.invalid') : err.status === 429 ? t('login.locked') : err.status === 0 ? t('login.network') : err.message;
   } finally {
     loading.value = false;
   }

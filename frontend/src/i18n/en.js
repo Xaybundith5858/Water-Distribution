@@ -8,6 +8,7 @@ export default {
     submit: 'Sign in',
     required: 'Required',
     invalid: 'Wrong username or password',
+    locked: 'Too many wrong passwords. Wait 15 minutes and try again.',
     network: 'Cannot reach the server, please try again',
   },
   nav: {

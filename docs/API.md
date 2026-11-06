@@ -90,3 +90,9 @@ Caps are taken from CAP stock.
 
 - Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.
 - Wash wages are shown for reference only. They become an expense once payroll is paid.
+
+## Audit notes
+- `discount` or any `gift_qty` on `/sales` and `/sales/quote` needs `sales.discount` (403 without it).
+- `/auth/login`: 10 wrong passwords per username + IP gives 429 `TOO_MANY_ATTEMPTS` for 15 minutes.
+- Integer fields sent as text must be plain digits (`"12"`); `"1e3"` or `"0x10"` is a 400.
+- `npm run check:integrity` (read-only) compares every cached balance with its documents; exit code 1 when any differ.

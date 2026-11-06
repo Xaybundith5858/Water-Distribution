@@ -32,6 +32,7 @@ cd frontend && npm run build
 - ทุกเทสต์ require `./helpers` ก่อน src (guard ชื่อฐานต้องเป็น `water_plant_test`)
 - ไม่ลบเอกสาร: `status='VOID'` + เหตุผล + movement กลับ; ยอด cache อัปเดตใน transaction เดียวกับ ledger
 - เลขเอกสารจาก `documentNumberService.next(prefix, transaction)` เท่านั้น
+- ส่วนลดและถังฟรี (`gift_qty`) ต้องมี `sales.discount`
 - สิทธิ์: รหัสใน `backend/src/utils/permissions.js` + `frontend/src/router/nav.js`; ADMIN มีทุกสิทธิ์; `users.manage` เฉพาะ ADMIN
 - ราคาขายมาจาก `customer_prices` / `products.sale_price` ห้ามรับราคาจาก request; พนักงานแก้ราคาตอนขายไม่ได้
 - ชำระเงินมีแค่ CASH / TRANSFER (QR = โอน); ไม่มี VAT (ภาษีเหมา ลงรายจ่าย TAX)
@@ -54,4 +55,6 @@ cd frontend && npm run build
 - ชิ้นกลาง frontend: `useList`, `useLookup`, `useApiError`, `MasterCrud`, `VoidDialog`, `utils/format.js`; เวลาจาก API เป็น `createdAt` (camelCase)
 - Phase 5 รายงาน: `reportService` (dashboard, สรุปขาย, ลูกหนี้, ใบแจ้งหนี้ตัวแทนรายเดือน, กำไร), หน้าภาพรวม, หน้ารายงาน 4 แท็บ, ใบบิล 80mm `/print/sale/:id` (`?preview=1` ไม่เปิดหน้าต่างพิมพ์); เทสต์ 50/50
 - Phase 6 ภาษา/ฟอนต์: key ครบ 376 ทั้ง 3 ภาษา ไม่มีข้อความ hard-code; bundle Phetsarath OT (woff2) เลิกใช้ Google Fonts; ตัวลาว/ไทยเล็กขยาย 1px; ตรวจ 288 หน้า (16 หน้า x 3 ภาษา x 6 จอ) ไม่ล้น ไม่ตัดข้อความ
-- ถัดไป: Phase 7 ตรวจทั้งระบบ (skill `auditing-business-system`); หน้า สาง/เงินเดือน/ໜີ້ ยังเป็น placeholder; รายงานที่ยังไม่มี: สต็อก, ซื้อเข้า, ถังค้าง, ตามพนักงาน
+- Phase 7 audit: รายงาน `docs/AUDIT_REPORT.md`; แก้ STAFF ให้ส่วนลด/ถังฟรีได้ (สิทธิ์ใหม่ `sales.discount`), ตัวเลขข้อความแบบ `1e3`, ล็อก login 10 ครั้ง/15 นาที; `npm run check:integrity` ตรวจยอด cache กับเอกสาร 9 ข้อ (อ่านอย่างเดียว ใช้กับฐานจริงได้); เทสต์ 65/65
+- seeder `records-viewall` และ `sales-discount` ยังไม่ได้รันบน `water_plant`; รอเจ้าของตัดสิน 4 ข้อใน AUDIT_REPORT
+- ถัดไป: Phase 8 ส่งมอบ (คู่มือ, สำรองข้อมูล, deploy ต้องให้เจ้าของอนุมัติ); หน้า สาง/เงินเดือน/ໜີ້ ยังเป็น placeholder

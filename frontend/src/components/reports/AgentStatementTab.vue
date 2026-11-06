@@ -7,6 +7,7 @@
       <v-btn v-if="data" variant="text" prepend-icon="mdi-printer-outline" @click="print">{{ t('reports.print') }}</v-btn>
     </div>
     <div class="report-body">
+      <v-alert v-if="companyError" type="warning" density="compact" class="mb-3 no-print">{{ companyError }}</v-alert>
       <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
       <EmptyState v-else-if="!customerId" icon="mdi-account-search-outline" :title="t('reports.pickAgent')" />
       <v-skeleton-loader v-else-if="!data" type="table" />
@@ -73,6 +74,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import EmptyState from '@/components/EmptyState.vue';
 import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
 import { useReport } from './useReport';
 import { kip, monthISO, qty, shortDate } from '@/utils/format';
 
@@ -82,7 +84,9 @@ const agents = useLookup('customers', '&category=AGENT');
 const customerId = ref(props.initialCustomer);
 const period = ref(monthISO());
 const company = ref(null);
-api('/company').then((c) => (company.value = c)).catch(() => {});
+const companyError = ref('');
+const toMessage = useApiError();
+api('/company').then((c) => (company.value = c)).catch((err) => (companyError.value = toMessage(err)));
 
 const periodLabel = computed(() => period.value.split('-').reverse().join('/'));
 const { data, error } = useReport(() => (customerId.value && period.value ? `/reports/agent-statement?customer_id=${customerId.value}&period=${period.value}` : null));

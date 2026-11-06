@@ -85,8 +85,15 @@ const view = (built) => ({
   lines: built.lines.map(({ product, ...l }) => ({ ...l, product_code: product.code, product_name: product.name })),
 });
 
-async function quote(body) {
+// Discounts and free gifts lower the set price, so they need sales.discount (staff cannot change prices)
+function checkDiscountRight(input, user) {
+  const lowers = input.discount > 0 || input.items.some((i) => i.gift_qty > 0);
+  if (lowers && !user.permissions.includes('sales.discount')) throw AppError.forbidden('No permission to give a discount or free tanks');
+}
+
+async function quote(body, user) {
   const input = parseInput(body || {});
+  checkDiscountRight(input, user);
   return view(await buildLines(input, undefined, { lock: false }));
 }
 
@@ -97,6 +104,7 @@ function paymentStatus(paid, grand) {
 
 async function create(body, ctx) {
   const input = parseInput(body || {});
+  checkDiscountRight(input, ctx.user);
   const paymentInput = body.payment || null;
   // Required lazily to avoid a require cycle (paymentService allocates against sales)
   const paymentService = require('./paymentService');

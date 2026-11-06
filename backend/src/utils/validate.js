@@ -17,7 +17,9 @@ function str(value, field, { optional = false, max = 255, min = 1 } = {}) {
 
 function int(value, field, { optional = false, min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER } = {}) {
   if (missing(value)) return optional ? null : fail(field, 'required');
-  const n = typeof value === 'string' ? Number(value) : value;
+  // Strings must be plain digits: Number('1e3') or Number('0x10') would turn a typo into 1000 or 16
+  if (typeof value === 'string' && !/^-?\d+$/.test(value.trim())) fail(field, 'must be a whole number');
+  const n = typeof value === 'string' ? Number(value.trim()) : value;
   if (!Number.isSafeInteger(n)) fail(field, 'must be a whole number');
   if (n < min) fail(field, `must be at least ${min}`);
   if (n > max) fail(field, `must be at most ${max}`);

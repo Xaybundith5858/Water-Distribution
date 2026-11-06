@@ -15,7 +15,8 @@
     "db:seed": "sequelize-cli db:seed:all",
     "db:status": "sequelize-cli db:migrate:status",
     "test:reset": "node test/reset-db.js",
-    "test": "node test/reset-db.js && node --test --test-concurrency=1 \"test/**/*.test.js\""
+    "test": "node test/reset-db.js && node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "check:integrity": "node scripts/check-integrity.js"
   },
   "author": "",
   "license": "ISC",

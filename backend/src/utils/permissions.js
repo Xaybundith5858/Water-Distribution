@@ -1,11 +1,12 @@
 // Permission codes live in code; roles get them through role_permissions.
 // records.viewAll: see sales and payments recorded by others (without it, only your own).
+// sales.discount: give a discount or free gift tanks on a bill (both lower the set price).
 // ADMIN always has every permission. users.manage stays ADMIN-only to block self-promotion.
 
 const PERMISSIONS = [
   'dashboard.view',
   'records.viewAll',
-  'sales.view', 'sales.create', 'sales.void',
+  'sales.view', 'sales.create', 'sales.discount', 'sales.void',
   'payments.view', 'payments.create', 'payments.void',
   'customers.view', 'customers.manage',
   'products.manage',
