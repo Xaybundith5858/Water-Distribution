@@ -260,4 +260,25 @@ describe('delivery queue', () => {
     const back = (await admin.get(`/delivery/runs/${run.id}`)).body.summary;
     assert.equal(back.tanks_left, 4);
   });
+
+  test('tanks a short stop still owes wait in the carry-over list and go on the next run', async () => {
+    const runA = (await admin.post('/delivery/runs', { run_date: '2026-12-01', shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 4, customer_ids: [c.first.id] })).body;
+    const stop = runA.stops[0];
+    assert.equal((await admin.post(`/delivery/runs/${runA.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 4 }], qty_owed: -1 })).status, 400);
+    const done = await admin.post(`/delivery/runs/${runA.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 4 }], qty_owed: 6 });
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.equal(done.body.stops[0].qty_owed, 6);
+    // Waiting while run A is still out, planned for just the 6 still owed
+    let wait = (await admin.get('/delivery/carryover')).body.data.find((x) => x.id === stop.id);
+    assert.deepEqual([wait.status, wait.qty_planned], ['DELIVERED', 6]);
+    const runB = (await admin.post('/delivery/runs', { run_date: '2026-12-01', shift: 'EVENING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 20, carry_ids: [stop.id] })).body;
+    assert.deepEqual([runB.stops[0].customer_id, runB.stops[0].qty_planned, runB.stops[0].carried_from_id], [c.first.id, 6, stop.id]);
+    wait = (await admin.get('/delivery/carryover')).body.data.find((x) => x.id === stop.id);
+    assert.equal(wait, undefined);
+    // Voiding the short bill clears what it owed
+    const saleId = (await admin.get(`/delivery/runs/${runA.id}`)).body.stops[0].sale_id;
+    assert.equal((await admin.post(`/sales/${saleId}/void`, { reason: 'ທົດສອບ' })).status, 200);
+    const back = (await admin.get(`/delivery/runs/${runA.id}`)).body.stops[0];
+    assert.deepEqual([back.status, back.qty_owed], ['PENDING', null]);
+  });
 });

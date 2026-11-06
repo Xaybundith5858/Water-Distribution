@@ -61,10 +61,11 @@ async function routeCustomers(query) {
   return { data: rows.map((r) => flattenPlace(r.get({ plain: true }))) };
 }
 
-// CARRIED stops that no later run has picked up yet
+// Stops waiting for a later run that none has picked up yet: CARRIED (not reached) and DELIVERED short
+// (qty_owed tanks still to bring; the new stop plans just those)
 async function carryover() {
   const stops = await DeliveryStop.findAll({
-    where: { status: 'CARRIED', id: { [Op.notIn]: sequelize.literal('(SELECT carried_from_id FROM delivery_stops WHERE carried_from_id IS NOT NULL)') } },
+    where: { [Op.or]: [{ status: 'CARRIED' }, { status: 'DELIVERED', qty_owed: { [Op.gt]: 0 } }], id: { [Op.notIn]: sequelize.literal('(SELECT carried_from_id FROM delivery_stops WHERE carried_from_id IS NOT NULL)') } },
     include: [
       customerInclude(),
       { model: DeliveryRun, as: 'run', attributes: ['id', 'run_no', 'run_date', 'shift'] },
@@ -74,6 +75,7 @@ async function carryover() {
   return { data: stops.map((st) => {
     const plain = st.get({ plain: true });
     flattenPlace(plain.customer);
+    if (plain.status === 'DELIVERED') plain.qty_planned = plain.qty_owed;
     return plain;
   }) };
 }
@@ -133,14 +135,15 @@ async function createRun(body, ctx) {
     let seq = 0;
     for (const carryId of carryIds) {
       const from = await DeliveryStop.findByPk(carryId, { transaction: t, lock: t.LOCK.UPDATE });
-      if (!from || from.status !== 'CARRIED') throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
+      const owed = from && from.status === 'DELIVERED' && from.qty_owed > 0;
+      if (!from || (from.status !== 'CARRIED' && !owed)) throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
       const taken = await DeliveryStop.count({ where: { carried_from_id: from.id }, transaction: t });
       if (taken) throw AppError.conflict(`carry_ids: stop ${carryId} is already on another run`);
       if (seen.has(from.customer_id)) throw AppError.badRequest(`carry_ids: customer ${from.customer_id} appears twice`);
       await retailCustomer(from.customer_id, t);
       seen.add(from.customer_id);
       seq += 1;
-      await DeliveryStop.create({ run_id: run.id, customer_id: from.customer_id, seq, qty_planned: from.qty_planned, carried_from_id: from.id, note: from.note, created_by: ctx.user.id }, { transaction: t });
+      await DeliveryStop.create({ run_id: run.id, customer_id: from.customer_id, seq, qty_planned: owed ? from.qty_owed : from.qty_planned, carried_from_id: from.id, note: from.note, created_by: ctx.user.id }, { transaction: t });
     }
     for (const customerId of customerIds) {
       if (seen.has(customerId)) continue; // already on the run as a carried stop
@@ -218,6 +221,8 @@ async function moveStop(runId, stopId, body) {
 async function deliver(runId, stopId, body, ctx) {
   body = body || {};
   const paymentBody = body.payment || null;
+  // Tanks the customer still wants but the truck could not give: they wait in the carry-over list
+  const owed = v.int(body.qty_owed, 'qty_owed', { optional: true, min: 0, max: 100000 }) || null;
   if (paymentBody && !ctx.user.permissions.includes('payments.create')) throw AppError.forbidden('No permission to take payments');
 
   await sequelize.transaction(async (t) => {
@@ -257,7 +262,7 @@ async function deliver(runId, stopId, body, ctx) {
         });
       }
     }
-    await stop.update({ status: 'DELIVERED', sale_id: saleId, done_at: new Date() }, { transaction: t });
+    await stop.update({ status: 'DELIVERED', sale_id: saleId, done_at: new Date(), qty_owed: owed }, { transaction: t });
     await audit.log(ctx, { action: 'DELIVER', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
   });
   return getRun(runId);

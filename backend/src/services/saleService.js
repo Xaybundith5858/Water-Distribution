@@ -243,7 +243,7 @@ async function voidSale(id, body, ctx) {
     const stop = await m.DeliveryStop.findOne({ where: { sale_id: sale.id }, transaction: t, lock: t.LOCK.UPDATE });
     if (stop) {
       const run = await m.DeliveryRun.findByPk(stop.run_id, { transaction: t });
-      await stop.update({ status: run.status === 'OPEN' ? 'PENDING' : 'CARRIED', sale_id: null, done_at: null }, { transaction: t });
+      await stop.update({ status: run.status === 'OPEN' ? 'PENDING' : 'CARRIED', sale_id: null, done_at: null, qty_owed: null }, { transaction: t });
     }
     await sale.update({ status: 'VOID', void_reason: reason, voided_at: new Date(), voided_by: ctx.user.id }, { transaction: t });
     await audit.log(ctx, { action: 'VOID', table: 'sales', recordId: sale.id, before, after: sale }, t);

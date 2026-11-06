@@ -77,6 +77,7 @@
               <div class="cell-sub">{{ [st.customer.village, st.customer.address].filter(Boolean).join(' · ') || '—' }}</div>
               <div class="meta">
                 <span v-if="st.qty_planned" class="tag info">{{ t('delivery.ordered', { n: st.qty_planned }) }}</span>
+                <span v-if="st.qty_owed" class="tag warn">{{ t('delivery.owedRest', { n: st.qty_owed }) }}</span>
                 <span v-if="st.status === 'PENDING' && st.customer.balance_due > 0" class="tag warn">{{ t('delivery.oldDebt', { amount: kip(st.customer.balance_due) }) }}</span>
                 <span v-if="st.note || st.customer.note" class="note">{{ st.note || st.customer.note }}</span>
               </div>

@@ -22,7 +22,7 @@
               <input v-model="carryIds" type="checkbox" :value="s.id" />
               <span class="pick-main">
                 <span class="pick-name">{{ s.customer.name }}</span>
-                <span class="cell-sub">{{ placeOf(s.customer) }} · {{ t('delivery.fromRun', { no: s.run.run_no }) }}<template v-if="s.qty_planned"> · {{ t('delivery.ordered', { n: s.qty_planned }) }}</template></span>
+                <span class="cell-sub">{{ placeOf(s.customer) }} · {{ t('delivery.fromRun', { no: s.run.run_no }) }}<template v-if="s.status === 'DELIVERED'"> · <span class="text-warning">{{ t('delivery.owedRest', { n: s.qty_planned }) }}</span></template><template v-else-if="s.qty_planned"> · {{ t('delivery.ordered', { n: s.qty_planned }) }}</template></span>
               </span>
             </label>
           </div>

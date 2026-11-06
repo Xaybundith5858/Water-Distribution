@@ -62,7 +62,9 @@ A run is one trip; its stops are in queue order. A delivered stop is a normal sa
 `amount` left out = whole bill). Closing or voiding a run marks waiting stops `CARRIED`; a later run takes them
 via `carry_ids`. Voiding the sale of a delivered stop puts the stop back (`PENDING`, or `CARRIED` on a closed run).
 A stop cannot take more full tanks (FILL/WATER) than are left on the truck (`qty_loaded` minus completed bills on the run):
-409 `TRUCK_SHORT` with `details.left`; the bill is rolled back. Deliver what is left and add the rest as a stop on a later run.
+409 `TRUCK_SHORT` with `details.left`; the bill is rolled back. Deliver what is left and send `qty_owed` (tanks still owed):
+the stop then waits in `/delivery/carryover` (status DELIVERED, `qty_planned` = owed) and `carry_ids` puts it on the next run.
+Voiding that bill clears `qty_owed`.
 | Method | Path | Permission |
 |---|---|---|
 | GET | `/delivery/route-options` (districts → villages, customer counts) | delivery.view |

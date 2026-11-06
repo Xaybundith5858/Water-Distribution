@@ -23,6 +23,7 @@ module.exports = (sequelize) => {
     customer_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     seq: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     qty_planned: DataTypes.INTEGER.UNSIGNED,
+    qty_owed: DataTypes.INTEGER.UNSIGNED,
     status: { ...enumOf('PENDING', 'DELIVERED', 'SKIPPED', 'CARRIED'), defaultValue: 'PENDING' },
     sale_id: DataTypes.BIGINT.UNSIGNED,
     skip_reason: DataTypes.STRING(255),

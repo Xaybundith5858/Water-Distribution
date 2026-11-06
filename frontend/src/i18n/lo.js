@@ -408,6 +408,7 @@ export default {
     voidRun: 'ຍົກເລີກຖ້ຽວ', voidTitle: 'ຍົກເລີກ {no}',
     stops: 'ຈຸດສົ່ງ', done: 'ສົ່ງແລ້ວ', tanksOut: 'ຕຸກທີ່ສົ່ງ', tanksLeft: 'ເຫຼືອເທິງລົດ',
     truckLeft: 'ເທິງລົດເຫຼືອ {n} ຕຸກ', truckShortTip: 'ສົ່ງເທົ່າທີ່ມີກ່ອນ ສ່ວນທີ່ຂາດເພີ່ມເປັນຈຸດສົ່ງໃນຖ້ຽວຕໍ່ໄປ',
+    owedRest: 'ຍັງຂາດ {n} ຕຸກ', owedField: 'ຍັງຂາດ (ສົ່ງຖ້ຽວຕໍ່ໄປ)', giveWhatLeft: 'ສົ່ງ {n} ຕຸກກ່ອນ, ຂາດ {rest} ໄປຖ້ຽວຕໍ່ໄປ',
     billed: 'ຍອດບິນ', collected: 'ຮັບເງິນແລ້ວ', unpaid: 'ຍັງຄ້າງ',
     filterAll: 'ທັງໝົດ', filterTodo: 'ຍັງບໍ່ສົ່ງ', filterDone: 'ບັນທຶກແລ້ວ',
     carryCount: 'ລູກຄ້າຄ້າງສົ່ງຈາກຖ້ຽວກ່ອນ {n} ຄົນ',

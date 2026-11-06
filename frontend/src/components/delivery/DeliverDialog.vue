@@ -19,8 +19,13 @@
           </div>
         </div>
         <div v-if="truckLeft != null && !truckMsg" class="truck">{{ t('delivery.truckLeft', { n: qty(Math.max(0, truckLeft)) }) }}</div>
-        <v-alert v-if="truckMsg" type="error" variant="tonal" density="compact" class="mt-2">{{ truckMsg }}<div class="tip">{{ t('delivery.truckShortTip') }}</div></v-alert>
-        <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details class="mt-3 gift" />
+        <v-alert v-if="truckMsg" type="error" variant="tonal" density="compact" class="mt-2">{{ truckMsg }}<div class="tip">{{ t('delivery.truckShortTip') }}</div>
+          <v-btn v-if="truckLeft > 0" variant="flat" color="error" size="small" class="mt-2" @click="giveWhatLeft">{{ t('delivery.giveWhatLeft', { n: qty(truckLeft), rest: qty(water.qty - truckLeft) }) }}</v-btn>
+        </v-alert>
+        <div class="minor">
+          <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details class="gift" />
+          <v-text-field v-model.number="owed" type="number" min="0" inputmode="numeric" :label="t('delivery.owedField')" :suffix="t('common.tanks')" density="compact" hide-details class="owed" @update:model-value="owedTouched = true" />
+        </div>
 
         <div v-for="(it, i) in extras" :key="i" class="extra-row">
           <v-select v-model="it.product_id" :items="extraProducts" item-title="name" item-value="id" :label="t('delivery.extras')" hide-details density="compact" class="extra-product" />
@@ -107,6 +112,9 @@ const water = reactive({ product_id: null, qty: 1, gift_qty: 0 });
 const extras = ref([]);
 const discount = ref(0);
 const tanksReturned = ref(null);
+// Tanks still owed after this stop; they wait for the next run. Follows the order until typed over.
+const owed = ref(0);
+const owedTouched = ref(false);
 const payMode = ref('CASH');
 const accountId = ref(null);
 const amount = ref(null);
@@ -140,6 +148,8 @@ watch(() => props.stop, (stop) => {
   extras.value = [];
   discount.value = 0;
   tanksReturned.value = null;
+  owed.value = 0;
+  owedTouched.value = false;
   accountId.value = null;
   payMode.value = canPay ? 'CASH' : 'LATER';
   quote.value = null;
@@ -151,6 +161,10 @@ watch(waterProducts, (list) => {
   if (!water.product_id && list.length) water.product_id = list[0].id;
 });
 watch(accountItems, pickAccount);
+watch(() => water.qty, (n) => {
+  const planned = props.stop?.qty_planned;
+  if (!owedTouched.value && planned && Number.isInteger(n)) owed.value = Math.max(0, planned - n);
+});
 
 const items = computed(() => {
   const out = [];
@@ -199,15 +213,24 @@ const truckLeft = computed(() => (props.run?.summary?.tanks_left ?? null));
 const truckMsg = computed(() => (truckLeft.value != null && Number.isInteger(water.qty) && water.qty > truckLeft.value
   ? t('errors.TRUCK_SHORT', { left: qty(Math.max(0, truckLeft.value)) }) : ''));
 
+// Truck short: hand over what is left and keep the rest owed for the next run
+function giveWhatLeft() {
+  const rest = water.qty - truckLeft.value;
+  owedTouched.value = true;
+  owed.value = (Number.isInteger(owed.value) ? owed.value : 0) + rest;
+  water.qty = truckLeft.value;
+}
+const owedOk = computed(() => owed.value === '' || owed.value == null || (Number.isInteger(owed.value) && owed.value >= 0));
+
 const paying = computed(() => canPay && payMode.value !== 'LATER' && quote.value && quote.value.totals.grand_total > 0);
-const canSave = computed(() => !!quote.value && !quoting.value && !saving.value && !truckMsg.value
+const canSave = computed(() => !!quote.value && !quoting.value && !saving.value && !truckMsg.value && owedOk.value
   && (!paying.value || (accountId.value && Number.isInteger(amount.value) && amount.value > 0 && amount.value <= quote.value.totals.grand_total)));
 
 async function save() {
   if (!canSave.value) return;
   saving.value = true;
   error.value = '';
-  const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0, tanks_returned: tanksReturned.value ?? undefined };
+  const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0, tanks_returned: tanksReturned.value ?? undefined, qty_owed: owed.value > 0 ? owed.value : undefined };
   if (paying.value) body.payment = { method: payMode.value, money_account_id: accountId.value, amount: amount.value };
   try {
     const run = await api(`/delivery/runs/${props.run.id}/stops/${props.stop.id}/deliver`, { method: 'POST', body });
@@ -284,8 +307,15 @@ function close() {
   font-size: var(--fs-xs);
   margin-top: 2px;
 }
-.gift {
-  max-width: 160px;
+.minor {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  flex-wrap: wrap;
+}
+.gift,
+.owed {
+  flex: 0 1 200px;
 }
 .extra-row {
   display: flex;

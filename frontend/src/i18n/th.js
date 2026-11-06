@@ -408,6 +408,7 @@ export default {
     voidRun: 'ยกเลิกเที่ยว', voidTitle: 'ยกเลิก {no}',
     stops: 'จุดส่ง', done: 'ส่งแล้ว', tanksOut: 'ถังที่ส่ง', tanksLeft: 'เหลือบนรถ',
     truckLeft: 'บนรถเหลือ {n} ถัง', truckShortTip: 'ส่งเท่าที่มีก่อน ส่วนที่ขาดเพิ่มเป็นจุดส่งในเที่ยวถัดไป',
+    owedRest: 'ยังขาด {n} ถัง', owedField: 'ยังขาด (ส่งเที่ยวถัดไป)', giveWhatLeft: 'ส่ง {n} ถังก่อน ขาด {rest} ไปเที่ยวถัดไป',
     billed: 'ยอดบิล', collected: 'รับเงินแล้ว', unpaid: 'ยังค้าง',
     filterAll: 'ทั้งหมด', filterTodo: 'ยังไม่ส่ง', filterDone: 'บันทึกแล้ว',
     carryCount: 'ลูกค้าค้างส่งจากเที่ยวก่อน {n} คน',
