@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ຕົວຢ່າງ UI: ຟອມ ຕາຕະລາງ ລາຍງານ</title>
+<link rel="stylesheet" href="../../frontend/node_modules/@mdi/font/css/materialdesignicons.min.css" />
+<style>
+@font-face { font-family: 'Phetsarath OT'; src: local('Phetsarath OT'), url('../../frontend/src/assets/fonts/PhetsarathOT.woff2') format('woff2'); }
+:root {
+  --c-primary: #0b6e85; --c-primary-soft: #e6f3f6; --c-navy: #0f1b2d; --c-bg: #f4f6f9; --c-surface: #fff; --c-surface-2: #f8f9fb;
+  --c-hover: #f0f3f7; --c-border: #e4e8ee; --c-border-strong: #d5dbe4; --c-divider: #eef1f5; --c-text: #0f1b2d; --c-muted: #5d6b82; --c-faint: #94a1b5;
+  --c-success: #15803d; --c-success-soft: #e8f5ec; --c-warning: #b45309; --c-warning-soft: #fdf3e4; --c-error: #c0392b; --c-error-soft: #fbeceb; --c-info: #1d4f91; --c-info-soft: #eaf1fb;
+  --r-sm: 8px; --r-md: 12px; --shadow: 0 12px 32px rgba(15,27,45,.14);
+  --font: 'Segoe UI', 'Phetsarath OT', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--c-bg); color: var(--c-text); font: 15px/1.65 var(--font); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.lead { color: var(--c-muted); margin: 0 0 32px; font-size: 14px; }
+.part { margin: 0 0 48px; }
+.part > h2 { font-size: 18px; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
+.part > h2 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 99px; background: var(--c-navy); color: #fff; font-size: 13px; }
+.part > p { margin: 0 0 16px; color: var(--c-muted); font-size: 14px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.cap { font-size: 13px; font-weight: 600; color: var(--c-muted); margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--c-primary-soft); color: var(--c-primary); font-weight: 600; }
+.pill.old { background: var(--c-error-soft); color: var(--c-error); }
+.note { font-size: 13px; color: var(--c-muted); margin: 8px 0 0; }
+.note li { margin: 2px 0; }
+.mdi { line-height: 1; }
+
+/* ---- dialog ---- */
+.dlg { background: var(--c-surface); border-radius: var(--r-md); box-shadow: var(--shadow); overflow: hidden; }
+.dlg-head { display: flex; gap: 12px; align-items: flex-start; padding: 18px 20px 14px; border-bottom: 1px solid var(--c-divider); }
+.dlg-ic { width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--c-primary-soft); color: var(--c-primary); display: grid; place-items: center; font-size: 20px; flex: none; }
+.dlg-title { font-size: 16px; font-weight: 600; }
+.dlg-sub { font-size: 13px; color: var(--c-muted); }
+.x { margin-left: auto; width: 32px; height: 32px; border: 0; background: none; border-radius: var(--r-sm); color: var(--c-muted); font-size: 20px; cursor: pointer; }
+.x:hover { background: var(--c-hover); }
+.dlg-body { padding: 18px 20px 6px; }
+.sec { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--c-muted); text-transform: uppercase; margin: 4px 0 10px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.grid .full { grid-column: 1 / -1; }
+.f { position: relative; }
+.f label { display: block; font-size: 13px; color: var(--c-muted); margin-bottom: 4px; }
+.f label b { color: var(--c-error); font-weight: 500; }
+.in { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); background: #fff; font-size: 15px; }
+.in .ph { color: var(--c-faint); }
+.in .suf { margin-left: auto; color: var(--c-muted); font-size: 13px; }
+.in .mdi { color: var(--c-muted); font-size: 18px; }
+.in.focus { border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-primary-soft); }
+.in.err { border-color: var(--c-error); }
+.msg { font-size: 12px; color: var(--c-error); margin-top: 4px; }
+.hint { font-size: 12px; color: var(--c-muted); margin-top: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--c-divider); background: var(--c-surface-2); }
+.btn { height: 36px; padding: 0 16px; border-radius: var(--r-sm); border: 1px solid transparent; font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: none; color: var(--c-text); white-space: nowrap; }
+.btn.primary { background: var(--c-primary); color: #fff; }
+.btn.outline { border-color: var(--c-border-strong); background: #fff; }
+.btn .mdi { font-size: 18px; }
+.old-dlg { background: #fff; border-radius: 4px; box-shadow: var(--shadow); padding: 18px 20px; }
+.old-dlg .t { font-weight: 600; margin-bottom: 14px; }
+.old-dlg .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.old-dlg .o { height: 40px; border: 1px solid var(--c-border-strong); border-radius: 4px; padding: 0 12px; display: flex; align-items: center; color: var(--c-faint); font-size: 14px; }
+.old-dlg .o.dark { color: var(--c-text); justify-content: space-between; }
+.old-dlg .acts { display: flex; justify-content: flex-end; gap: 16px; align-items: center; }
+.old-dlg .dis { background: #8bbac6; color: #fff; padding: 6px 14px; border-radius: 4px; font-size: 14px; }
+
+/* ---- tables ---- */
+.card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); overflow-x: auto; }
+.seg { flex-wrap: wrap; }
+.cols > *, .choose > *, .two > *, .kpis > * { min-width: 0; }
+.ph-acts { flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; font-size: 13px; color: var(--c-muted); background: var(--c-surface-2); padding: 10px 14px; border-bottom: 1px solid var(--c-border); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid var(--c-divider); }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--c-hover); }
+th.r, td.r { text-align: right; }
+.code { color: var(--c-faint); font-size: 12px; margin-left: 6px; }
+.acts-a { display: flex; gap: 2px; justify-content: flex-end; }
+.ib { width: 32px; height: 32px; border-radius: var(--r-sm); border: 0; background: none; color: var(--c-faint); display: grid; place-items: center; font-size: 18px; cursor: pointer; position: relative; }
+tbody tr:hover .ib { color: var(--c-muted); }
+.ib:hover { background: #e3e8ef; color: var(--c-primary) !important; }
+.ib.ghost { visibility: hidden; }
+.ib[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: 36px; right: 0; background: var(--c-navy); color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 6px; white-space: nowrap; z-index: 2; }
+.menu { position: absolute; right: 8px; top: 38px; background: #fff; border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 6px; min-width: 180px; z-index: 3; }
+.menu div { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 6px; font-size: 14px; }
+.menu div:hover { background: var(--c-hover); }
+.menu .mdi { color: var(--c-muted); font-size: 18px; }
+.rel { position: relative; }
+.card.rel { overflow: visible; }
+.chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--c-info-soft); color: var(--c-info); }
+.chip.agent { background: var(--c-primary-soft); color: var(--c-primary); }
+.debt { color: var(--c-error); }
+.old-row td { color: var(--c-text); }
+.old-act { color: var(--c-muted); font-size: 13px; display: inline-flex; gap: 4px; align-items: center; margin-left: 14px; }
+
+/* ---- reports ---- */
+.rpt { background: var(--c-bg); border: 1px dashed var(--c-border-strong); border-radius: var(--r-md); padding: 20px; }
+.ph-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.ph-row h3 { margin: 0; font-size: 22px; }
+.ph-row .sub { color: var(--c-muted); font-size: 13px; }
+.ph-acts { display: flex; gap: 8px; }
+.rnav { display: flex; gap: 4px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 4px; overflow-x: auto; }
+.rnav a { display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: var(--r-sm); color: var(--c-muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+.rnav a .mdi { font-size: 18px; }
+.rnav a.on { background: var(--c-primary-soft); color: var(--c-primary); font-weight: 600; }
+.rnav a:hover:not(.on) { background: var(--c-hover); color: var(--c-text); }
+.rdesc { font-size: 13px; color: var(--c-muted); margin: 10px 2px 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 10px 12px; margin-bottom: 16px; }
+.toolbar .in { height: 36px; min-width: 150px; }
+.seg { display: inline-flex; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); overflow: hidden; }
+.seg span { padding: 6px 12px; font-size: 13px; border-right: 1px solid var(--c-border-strong); cursor: pointer; }
+.seg span:last-child { border-right: 0; }
+.seg span.on { background: var(--c-primary-soft); color: var(--c-primary); font-weight: 600; }
+.sp { flex: 1; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 14px 16px; }
+.kpi-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--c-muted); }
+.kic { width: 30px; height: 30px; border-radius: var(--r-sm); display: grid; place-items: center; font-size: 17px; }
+.t-p { background: var(--c-primary-soft); color: var(--c-primary); } .t-i { background: var(--c-info-soft); color: var(--c-info); } .t-e { background: var(--c-error-soft); color: var(--c-error); } .t-s { background: var(--c-success-soft); color: var(--c-success); }
+.kval { font-size: 24px; font-weight: 600; color: var(--c-navy); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.kval small { font-size: 13px; color: var(--c-muted); font-weight: 400; margin-left: 4px; }
+.ksub { font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+.up { color: var(--c-success); font-weight: 600; } .down { color: var(--c-error); font-weight: 600; }
+.two { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px; }
+.panel { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 14px 16px; }
+.panel h4 { margin: 0 0 12px; font-size: 14px; display: flex; justify-content: space-between; }
+.panel h4 span { font-weight: 400; color: var(--c-muted); font-size: 13px; }
+.bars { display: flex; gap: 10px; align-items: flex-end; height: 160px; border-bottom: 1px solid var(--c-border); }
+.bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+.bar i { display: block; width: 100%; max-width: 40px; background: var(--c-primary); border-radius: 4px 4px 0 0; opacity: .85; }
+.bar b { font-size: 11px; font-weight: 500; color: var(--c-muted); }
+.blabels { display: flex; gap: 10px; }
+.blabels span { flex: 1; text-align: center; font-size: 11px; color: var(--c-muted); padding-top: 4px; }
+.share { margin-bottom: 12px; }
+.share .row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.track { height: 8px; background: var(--c-divider); border-radius: 99px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--c-primary); border-radius: 99px; }
+.tcard-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--c-border); }
+.tcard-head h4 { margin: 0; font-size: 14px; }
+.tcard-head .link { color: var(--c-primary); font-size: 13px; }
+tfoot td { font-weight: 600; background: var(--c-surface-2); border-top: 1px solid var(--c-border); }
+th .mdi { font-size: 14px; vertical-align: -2px; color: var(--c-faint); }
+.choose { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 900px) { .cols, .two, .choose { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ຕົວຢ່າງທາງແກ້: ຟອມ, ຕາຕະລາງ ແລະ ໜ້າລາຍງານ</h1>
+  <p class="lead">ໜ້ານີ້ເປັນຮູບຕົວຢ່າງ (ບໍ່ແມ່ນລະບົບຈິງ) ເພື່ອໃຫ້ເລືອກທິດທາງກ່ອນແກ້ທັງລະບົບ · ຕົວເລກເອົາມາຈາກຖານທົດສອບ · ລາຍລະອຽດໃນ docs/UI_UX_AUDIT.md</p>
+
+  <!-- 1. Form -->
+  <section class="part">
+    <h2><span class="n">1</span> ໜ້າຕ່າງບັນທຶກ (ຕົວຢ່າງ: ລາຍຈ່າຍ)</h2>
+    <p>ບໍ່ໃສ່ໄອຄອນທຸກຊ່ອງ (ລົກຕາ) · ໃສ່ໄອຄອນສະເພາະຫົວໜ້າຕ່າງ, ວັນທີ ແລະ ໜ່ວຍເງິນ · ບອກຊ່ອງບັງຄັບດ້ວຍ * · ວັນທີເປັນ ວັນ/ເດືອນ/ປີ</p>
+    <div class="cols">
+      <div>
+        <div class="cap"><span class="pill old">ດຽວນີ້</span></div>
+        <div class="old-dlg">
+          <div class="t">ບັນທຶກລາຍຈ່າຍ</div>
+          <div class="row"><div class="o dark">11/07/2026 <span class="mdi mdi-calendar"></span></div><div class="o">ໝວດ ▾</div></div>
+          <div class="row" style="grid-template-columns:1fr"><div class="o">ລາຍລະອຽດ</div></div>
+          <div class="row"><div class="o">ຈຳນວນເງິນກີບ</div><div class="o">ຈ່າຍຈາກ ▾</div></div>
+          <div class="row"><div class="o dark">LAK ▾</div><div></div></div>
+          <div class="row" style="grid-template-columns:1fr"><div class="o">ລົດ ▾</div></div>
+          <div class="acts"><span>ຍົກເລີກ</span><span class="dis">ບັນທຶກ</span></div>
+        </div>
+        <ul class="note">
+          <li>11/07 ອ່ານໄດ້ທັງ 11 ກໍລະກົດ ແລະ 7 ພະຈິກ</li>
+          <li>ບໍ່ຮູ້ວ່າຊ່ອງໃດຕ້ອງໃສ່ · ປຸ່ມຈາງໂດຍບໍ່ບອກເຫດຜົນ</li>
+          <li>ຊ່ອງ LAK ບໍ່ຈຳເປັນ · ໄລຍະຫ່າງບໍ່ເທົ່າກັນ</li>
+        </ul>
+      </div>
+      <div>
+        <div class="cap"><span class="pill">ແບບໃໝ່</span></div>
+        <div class="dlg">
+          <div class="dlg-head">
+            <span class="dlg-ic mdi mdi-cash-minus"></span>
+            <div><div class="dlg-title">ບັນທຶກລາຍຈ່າຍ</div><div class="dlg-sub">ເງິນອອກຈາກບັນຊີທີ່ເລືອກ ທັນທີທີ່ບັນທຶກ</div></div>
+            <button class="x mdi mdi-close" aria-label="ປິດ"></button>
+          </div>
+          <div class="dlg-body">
+            <div class="sec">ລາຍການ</div>
+            <div class="grid">
+              <div class="f"><label>ວັນທີ <b>*</b></label><div class="in num">07/11/2026<span class="suf mdi mdi-calendar-blank-outline"></span></div></div>
+              <div class="f"><label>ໝວດ <b>*</b></label><div class="in"><span class="ph">ເລືອກໝວດ</span><span class="suf mdi mdi-chevron-down"></span></div></div>
+              <div class="f full"><label>ລາຍລະອຽດ <b>*</b></label><div class="in focus"><span class="ph">ເຊັ່ນ ຄ່ານ້ຳມັນລົດ</span></div></div>
+            </div>
+            <div class="sec">ການຈ່າຍ</div>
+            <div class="grid">
+              <div class="f"><label>ຈຳນວນເງິນ <b>*</b></label><div class="in err num">350,000<span class="suf">ກີບ</span></div><div class="msg">ບັນຊີນີ້ມີ 286,000</div></div>
+              <div class="f"><label>ຈ່າຍຈາກ <b>*</b></label><div class="in">ເງິນສົດ ແມ່ຕິມ<span class="suf mdi mdi-chevron-down"></span></div></div>
+              <div class="f full"><label>ລົດ</label><div class="in"><span class="ph">ບໍ່ກ່ຽວກັບລົດ</span><span class="suf mdi mdi-chevron-down"></span></div><div class="hint">ໃສ່ເມື່ອເປັນຄ່ານ້ຳມັນ ຫຼື ສ້ອມລົດ</div></div>
+            </div>
+          </div>
+          <div class="dlg-foot"><button class="btn">ຍົກເລີກ</button><button class="btn primary"><span class="mdi mdi-check"></span>ບັນທຶກ</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Table row actions -->
+  <section class="part">
+    <h2><span class="n">2</span> ປຸ່ມໃນແຖວຕາຕະລາງ (ຕົວຢ່າງ: ລູກຄ້າ) <span class="pill">ໃຫ້ເລືອກ A ຫຼື B</span></h2>
+    <p>ດຽວນີ້ທຸກແຖວມີ "ລາຄາ" ແລະ "ຕຸກ" ເປັນຕົວໜັງສື ເຮັດໃຫ້ລົກ ແລະ ແຖວສາຂາປຸ່ມເຫຼື່ອມກັນ</p>
+    <div class="card" style="margin-bottom:16px">
+      <div class="cap" style="padding:10px 14px 0"><span class="pill old">ດຽວນີ້</span></div>
+      <table><tbody>
+        <tr class="old-row"><td>A001</td><td>ສາຂາ ແມ່ຕິມ</td><td>ສາຂາ</td><td class="r num">112,000</td><td class="r"><span class="old-act"><span class="mdi mdi-tag-outline"></span>ລາຄາ</span></td></tr>
+        <tr class="old-row"><td>C004</td><td>ນາງ ແກ້ວ</td><td>ລູກຄ້າ</td><td class="r num"></td><td class="r"><span class="old-act"><span class="mdi mdi-tag-outline"></span>ລາຄາ</span><span class="old-act"><span class="mdi mdi-water-outline"></span>ຕຸກ</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="choose">
+      <div>
+        <div class="cap"><span class="pill">A</span> ໄອຄອນຢ່າງດຽວ ໃນຊ່ອງຄົງທີ່ · ຊີ້ແລ້ວມີຊື່ປຸ່ມ · ເຂັ້ມຂຶ້ນເມື່ອຊີ້ແຖວ</div>
+        <div class="card"><table>
+          <thead><tr><th>ລະຫັດ</th><th>ຊື່</th><th>ປະເພດ</th><th class="r">ຕຸກຖື</th><th class="r">ຍອດຄ້າງ</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>A001</td><td>ສາຂາ ແມ່ຕິມ</td><td><span class="chip agent">ສາຂາ</span></td><td class="r num"></td><td class="r num debt">112,000</td><td><div class="acts-a"><button class="ib ghost mdi mdi-gas-cylinder"></button><button class="ib mdi mdi-tag-outline" data-tip="ລາຄາສະເພາະ"></button><button class="ib mdi mdi-pencil-outline" data-tip="ແກ້ໄຂ"></button></div></td></tr>
+            <tr><td>C004</td><td>ນາງ ແກ້ວ</td><td><span class="chip">ລູກຄ້າ</span></td><td class="r num">2</td><td class="r num"></td><td><div class="acts-a"><button class="ib mdi mdi-gas-cylinder" data-tip="ຕຸກ: ຄືນ / ຕັ້ງຍອດ"></button><button class="ib mdi mdi-tag-outline" data-tip="ລາຄາສະເພາະ"></button><button class="ib mdi mdi-pencil-outline" data-tip="ແກ້ໄຂ"></button></div></td></tr>
+            <tr><td>C006</td><td>ຮ້ານ ໃໝ່</td><td><span class="chip">ລູກຄ້າ</span></td><td class="r num">3</td><td class="r num debt">44,000</td><td><div class="acts-a"><button class="ib mdi mdi-gas-cylinder" data-tip="ຕຸກ: ຄືນ / ຕັ້ງຍອດ"></button><button class="ib mdi mdi-tag-outline" data-tip="ລາຄາສະເພາະ"></button><button class="ib mdi mdi-pencil-outline" data-tip="ແກ້ໄຂ"></button></div></td></tr>
+          </tbody></table></div>
+        <p class="note">ກົດໄດ້ທັນທີ ບໍ່ຕ້ອງເປີດເມນູ · ເໝາະກັບໜ້າທີ່ໃຊ້ທຸກມື້ · ໃນມືຖືແຕະຄ້າງເພື່ອເບິ່ງຊື່</p>
+      </div>
+      <div>
+        <div class="cap"><span class="pill">B</span> ປຸ່ມ ⋮ ດຽວ ເປີດເມນູທີ່ມີຊື່ຄົບ</div>
+        <div class="card rel"><table>
+          <thead><tr><th>ລະຫັດ</th><th>ຊື່</th><th>ປະເພດ</th><th class="r">ຕຸກຖື</th><th class="r">ຍອດຄ້າງ</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>A001</td><td>ສາຂາ ແມ່ຕິມ</td><td><span class="chip agent">ສາຂາ</span></td><td class="r num"></td><td class="r num debt">112,000</td><td class="r"><button class="ib mdi mdi-dots-vertical"></button></td></tr>
+            <tr style="background:var(--c-hover)"><td>C004</td><td>ນາງ ແກ້ວ</td><td><span class="chip">ລູກຄ້າ</span></td><td class="r num">2</td><td class="r num"></td><td class="r"><button class="ib mdi mdi-dots-vertical" style="color:var(--c-primary);background:#e3e8ef"></button></td></tr>
+            <tr><td>C006</td><td>ຮ້ານ ໃໝ່</td><td><span class="chip">ລູກຄ້າ</span></td><td class="r num">3</td><td class="r num debt">44,000</td><td class="r"><button class="ib mdi mdi-dots-vertical"></button></td></tr>
+          </tbody></table>
+          <div class="menu" style="top:118px"><div><span class="mdi mdi-pencil-outline"></span>ແກ້ໄຂ</div><div><span class="mdi mdi-tag-outline"></span>ລາຄາສະເພາະ</div><div><span class="mdi mdi-gas-cylinder"></span>ຕຸກ: ຄືນ / ຕັ້ງຍອດ</div></div>
+        </div>
+        <p class="note">ຕາຕະລາງສະອາດທີ່ສຸດ · ຊື່ຄຳສັ່ງອ່ານຊັດ · ແຕ່ຕ້ອງກົດ 2 ເທື່ອ</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Reports -->
+  <section class="part">
+    <h2><span class="n">3</span> ໜ້າລາຍງານ (ແທັບ ສະຫຼຸບການຂາຍ)</h2>
+    <p>API ແລະ ສູດເດີມ · ເທຽບຊ່ວງກ່ອນ ໃຊ້ API ເດີມກັບຊ່ວງວັນທີກ່ອນໜ້າ ຈຶ່ງເປັນຂໍ້ມູນຈິງ · ກຣາຟເປັນ CSS ແບບດຽວກັບໜ້າພາບລວມ</p>
+    <div class="rpt">
+      <div class="ph-row">
+        <div><h3>ລາຍງານ</h3><div class="sub">ສະຫຼຸບຈາກເອກະສານຈິງ ບໍ່ລວມບິນທີ່ຍົກເລີກ</div></div>
+        <div class="ph-acts"><button class="btn outline"><span class="mdi mdi-tray-arrow-down"></span>ດາວໂຫຼດ CSV</button><button class="btn outline"><span class="mdi mdi-printer-outline"></span>ພິມ</button></div>
+      </div>
+      <nav class="rnav">
+        <a class="on"><span class="mdi mdi-chart-box-outline"></span>ສະຫຼຸບການຂາຍ</a>
+        <a><span class="mdi mdi-account-cash-outline"></span>ລູກໜີ້</a>
+        <a><span class="mdi mdi-file-document-outline"></span>ໃບແຈ້ງໜີ້ສາຂາ</a>
+        <a><span class="mdi mdi-gas-cylinder"></span>ຕຸກໂຮງງານ</a>
+        <a><span class="mdi mdi-finance"></span>ກຳໄລ</a>
+      </nav>
+      <div class="rdesc">ຍອດຂາຍ, ຕຸກເຕີມອອກ ແລະ ເງິນທີ່ຍັງຄ້າງ ແຍກຕາມຊ່ອງທາງ ລູກຄ້າ ແລະ ວັນ</div>
+      <div class="toolbar">
+        <div class="in num">01/11/2026<span class="suf mdi mdi-calendar-blank-outline"></span></div>
+        <span style="color:var(--c-faint)">→</span>
+        <div class="in num">07/11/2026<span class="suf mdi mdi-calendar-blank-outline"></span></div>
+        <div class="seg"><span>ມື້ນີ້</span><span>ອາທິດນີ້</span><span class="on">ເດືອນນີ້</span><span>ເດືອນກ່ອນ</span></div>
+        <span class="sp"></span>
+        <button class="btn"><span class="mdi mdi-restore"></span>ລ້າງ</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-top">ຍອດຂາຍ<span class="kic t-p mdi mdi-cash-multiple"></span></div><div class="kval">219,000<small>ກີບ</small></div><div class="ksub">7 ບິນ · <span class="up">▲ xx%</span> ທຽບຊ່ວງກ່ອນ</div></div>
+        <div class="kpi"><div class="kpi-top">ຕຸກເຕີມອອກ<span class="kic t-i mdi mdi-water-sync"></span></div><div class="kval">10<small>ຕຸກ</small></div><div class="ksub">ຄິດເງິນ 8 · ແຖມ 0</div></div>
+        <div class="kpi"><div class="kpi-top">ຍັງຄ້າງຈາກບິນຊ່ວງນີ້<span class="kic t-e mdi mdi-account-clock-outline"></span></div><div class="kval" style="color:var(--c-error)">343,000<small>ກີບ</small></div><div class="ksub">5 ລູກຄ້າ</div></div>
+        <div class="kpi"><div class="kpi-top">ສະເລ່ຍຕໍ່ບິນ<span class="kic t-s mdi mdi-receipt-text-outline"></span></div><div class="kval">31,286<small>ກີບ</small></div><div class="ksub">ຍອດຂາຍ ÷ ຈຳນວນບິນ</div></div>
+      </div>
+      <div class="two">
+        <div class="panel"><h4>ຍອດຂາຍລາຍວັນ <span>ກີບ</span></h4>
+          <div class="bars">
+            <div class="bar"><b>91,000</b><i style="height:85%"></i></div>
+            <div class="bar"><b>28,000</b><i style="height:26%"></i></div>
+            <div class="bar"><b>30,000</b><i style="height:28%"></i></div>
+            <div class="bar"><b></b><i style="height:0"></i></div>
+            <div class="bar"><b></b><i style="height:0"></i></div>
+            <div class="bar"><b>70,000</b><i style="height:65%"></i></div>
+          </div>
+          <div class="blabels"><span>02/11</span><span>03/11</span><span>04/11</span><span>05/11</span><span>06/11</span><span>07/11</span></div>
+        </div>
+        <div class="panel"><h4>ແຍກຕາມຊ່ອງທາງ <span>ສ່ວນແບ່ງຍອດຂາຍ</span></h4>
+          <div class="share"><div class="row"><span>ຂາຍໃນບ້ານ</span><b class="num">121,000 · 55%</b></div><div class="track"><i style="width:55%"></i></div></div>
+          <div class="share"><div class="row"><span>ສົ່ງເສົາ-ທິດ</span><b class="num">70,000 · 32%</b></div><div class="track"><i style="width:32%"></i></div></div>
+          <div class="share"><div class="row"><span>ສາຂາຮັບນ້ຳ</span><b class="num">28,000 · 13%</b></div><div class="track"><i style="width:13%"></i></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tcard-head"><h4>ແຍກຕາມລູກຄ້າ</h4><span class="link">ເບິ່ງທັງໝົດ 6 ›</span></div>
+        <table>
+          <thead><tr><th>ລູກຄ້າ</th><th class="r">ບິນ</th><th class="r">ຕຸກເຕີມອອກ</th><th class="r">ຍອດຂາຍ <span class="mdi mdi-arrow-down"></span></th><th class="r">ຄ້າງ</th></tr></thead>
+          <tbody>
+            <tr><td>ບ້ານ ທຳມະດາ<span class="code">C010</span></td><td class="r num">2</td><td class="r num"></td><td class="r num">52,000</td><td class="r num debt">52,000</td></tr>
+            <tr><td>ຮ້ານ ໃໝ່<span class="code">C006</span></td><td class="r num">1</td><td class="r num"></td><td class="r num">44,000</td><td class="r num debt">44,000</td></tr>
+            <tr><td>ຫ້ອງເຊົ່າ ຍ້າຍອອກ<span class="code">C012</span></td><td class="r num">1</td><td class="r num"></td><td class="r num">39,000</td><td class="r num debt">189,000</td></tr>
+          </tbody>
+          <tfoot><tr><td>ລວມ</td><td class="r num">7</td><td class="r num">10</td><td class="r num">219,000</td><td class="r num">343,000</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
