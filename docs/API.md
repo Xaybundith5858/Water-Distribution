@@ -91,6 +91,14 @@ Caps are taken from CAP stock.
 - Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.
 - Wash wages are shown for reference only. They become an expense once payroll is paid.
 
+## Shop details (`settings.manage`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/settings/company` | name, phone, address, receipt_footer, wash_rate, debt_alert_days |
+| PATCH | `/settings/company` | any of those fields; name 1-160, wash_rate 0..1,000,000 kip, debt_alert_days 1..3650; blank text becomes null; audited |
+
+The wash rate is copied onto each batch when it is recorded, so a new rate never changes past wages. `GET /company` (slips) stays open to every signed-in user.
+
 ## Users (`users.manage`, ADMIN only)
 | Method | Path | Notes |
 |---|---|---|

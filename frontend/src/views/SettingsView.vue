@@ -3,11 +3,13 @@
     <PageHeader :title="t('nav.settings')" :subtitle="t('settings.subtitle')" />
     <v-card>
       <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows class="px-2">
+        <v-tab v-if="canCompany" value="company">{{ t('settings.company') }}</v-tab>
         <v-tab v-for="s in sections" :key="s.entity" :value="s.entity">{{ t(s.title) }}</v-tab>
         <v-tab v-if="canUsers" value="users">{{ t('settings.users') }}</v-tab>
         <v-tab v-if="canUsers" value="roles">{{ t('settings.roles') }}</v-tab>
       </v-tabs>
       <v-divider />
+      <CompanyPanel v-if="canCompany && tab === 'company'" />
       <MasterCrud
         v-for="s in sections"
         v-show="tab === s.entity"
@@ -32,6 +34,7 @@ import { useLookup } from '@/composables/useLookups';
 import PageHeader from '@/components/PageHeader.vue';
 import MasterCrud from '@/components/MasterCrud.vue';
 import UsersPanel from '@/components/settings/UsersPanel.vue';
+import CompanyPanel from '@/components/settings/CompanyPanel.vue';
 import RolesPanel from '@/components/settings/RolesPanel.vue';
 
 const { t } = useI18n();
@@ -103,5 +106,6 @@ const ALL = [
 ];
 const sections = computed(() => ALL.filter((s) => auth.can(s.write)));
 const canUsers = computed(() => auth.can('users.manage'));
-const tab = ref(sections.value[0]?.entity ?? (canUsers.value ? 'users' : null));
+const canCompany = computed(() => auth.can('settings.manage'));
+const tab = ref(canCompany.value ? 'company' : sections.value[0]?.entity ?? (canUsers.value ? 'users' : null));
 </script>

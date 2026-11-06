@@ -7,6 +7,7 @@ const sales = require('../controllers/salesController');
 const ops = require('../controllers/operationsController');
 const reports = require('../controllers/reportController');
 const users = require('../controllers/userController');
+const company = require('../controllers/companyController');
 
 const router = Router();
 
@@ -65,6 +66,10 @@ router.get('/reports/sales-summary', can('reports.view'), reports.salesSummary);
 router.get('/reports/receivables', can('reports.view'), reports.receivables);
 router.get('/reports/agent-statement', can('reports.view'), reports.agentStatement);
 router.get('/reports/profit', can('reports.profit'), reports.profit);
+
+// Shop details and plant-wide settings
+router.get('/settings/company', can('settings.manage'), company.get);
+router.patch('/settings/company', can('settings.manage'), company.update);
 
 // Login accounts: ADMIN only
 router.get('/users', can('users.manage'), users.list);
