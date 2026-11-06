@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ຕົວຢ່າງໜ້າຕາ A / B</title>
+<!-- Sample only: the real app would bundle Inter as woff2 next to Phetsarath OT, no CDN -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+<style>
+@font-face { font-family: 'Phetsarath OT'; src: local('Phetsarath OT'), url('../../frontend/src/assets/fonts/PhetsarathOT.woff2') format('woff2'); }
+:root {
+  --font: 'Inter', 'Phetsarath OT', system-ui, sans-serif;
+  --bg: #f4f6f9; --surface: #fff; --border: #e4e8ee; --border-strong: #d5dbe4;
+  --text: #0f1b2d; --muted: #5d6b82; --faint: #94a1b5;
+  --primary: #1d4f91; --primary-hover: #173f75; --primary-soft: #eaf1fb;
+  --success: #15803d; --success-soft: #e8f5ec; --warning: #b45309; --warning-soft: #fdf3e4; --error: #c0392b; --error-soft: #fbeceb;
+  --r-sm: 6px; --r-md: 10px;
+}
+/* Look A: navy sidebar, product feel */
+body.a { --side-bg: #0f2340; --side-text: #c4d0e3; --side-muted: #7f90ab; --side-hover: rgba(255,255,255,.06); --side-active: rgba(255,255,255,.10); --side-active-text: #fff; --side-border: transparent; --accent: #1d4f91; --accent-soft: #eaf1fb; }
+/* Look B: light sidebar, aqua accent */
+body.b { --side-bg: #fbfcfd; --side-text: #33415a; --side-muted: #8a97ab; --side-hover: #f0f3f7; --side-active: #e6f3f6; --side-active-text: #0b5f73; --side-border: var(--border); --accent: #0b6e85; --accent-soft: #e6f3f6; --primary: #0b6e85; --primary-hover: #095a6d; --primary-soft: #e6f3f6; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); font-size: 14px; line-height: 1.6; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* switcher (not part of the design) */
+.switch { position: fixed; z-index: 10; right: 16px; bottom: 16px; display: flex; gap: 6px; background: #111827; padding: 6px; border-radius: 10px; }
+.switch button { font: inherit; font-size: 12px; border: 0; padding: 6px 10px; border-radius: 6px; background: transparent; color: #cbd5e1; cursor: pointer; }
+.switch button.on { background: #fff; color: #111827; }
+
+.shell { display: grid; grid-template-columns: 244px 1fr; min-height: 100vh; }
+.side { background: var(--side-bg); border-right: 1px solid var(--side-border); color: var(--side-text); padding: 0 12px 24px; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 6px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-size: 20px; background: linear-gradient(160deg, #3b82c4, #1d4f91); }
+body.b .brand-mark { background: linear-gradient(160deg, #1aa3b8, #0b6e85); }
+.brand-name { font-weight: 600; color: var(--side-active-text); line-height: 1.25; }
+body.b .brand-name { color: var(--text); }
+.brand-sub { font-size: 12px; color: var(--side-muted); line-height: 1.3; }
+.nav-group { font-size: 11.5px; letter-spacing: .02em; color: var(--side-muted); padding: 18px 10px 6px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; font-size: 14px; color: var(--side-text); position: relative; cursor: pointer; }
+.nav-item i { font-size: 19px; color: var(--side-muted); }
+.nav-item:hover { background: var(--side-hover); }
+.nav-item.on { background: var(--side-active); color: var(--side-active-text); font-weight: 500; }
+.nav-item.on i { color: var(--side-active-text); }
+body.b .nav-item.on::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.nav-badge { margin-left: auto; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 99px; background: #e25c4b; color: #fff; line-height: 18px; }
+
+.top { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 28px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; }
+.crumb { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.crumb b { color: var(--text); font-weight: 500; }
+.top .sp { flex: 1; }
+.search { display: flex; align-items: center; gap: 8px; width: 300px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--faint); font-size: 13px; background: var(--bg); }
+.search kbd { margin-left: auto; font-family: var(--font); font-size: 11px; border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 5px; color: var(--muted); background: #fff; }
+.lang { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 12.5px; }
+.lang span { padding: 5px 10px; color: var(--muted); }
+.lang span.on { background: var(--bg); color: var(--text); font-weight: 500; }
+.user { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-weight: 600; }
+.user small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.2; }
+
+.page { padding: 24px 28px 40px; }
+.ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.ph h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; }
+.ph p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.actions { display: flex; gap: 8px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 13.5px; font-weight: 500; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
+.btn i { font-size: 18px; }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(15,27,45,.15), inset 0 1px 0 rgba(255,255,255,.12); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.seg { display: inline-flex; padding: 3px; background: #eceff4; border-radius: 9px; }
+.seg span { padding: 4px 12px; border-radius: 7px; font-size: 13px; color: var(--muted); }
+.seg span.on { background: #fff; color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(15,27,45,.08); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.card-h h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.card-h a { font-size: 13px; color: var(--primary); text-decoration: none; }
+.card-b { padding: 16px 18px; }
+
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.kpi { padding: 16px 18px; }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
+.kpi-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; }
+.ic-blue { background: #eaf1fb; color: #1d4f91; } .ic-teal { background: #e6f3f6; color: #0b6e85; } .ic-green { background: var(--success-soft); color: var(--success); } .ic-amber { background: var(--warning-soft); color: var(--warning); } .ic-red { background: var(--error-soft); color: var(--error); }
+.kpi-val { font-size: 26px; font-weight: 600; letter-spacing: -.02em; margin-top: 8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi-val small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.kpi-val.zero { color: var(--faint); }
+.kpi-sub { font-size: 12.5px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+.delta-up { color: var(--success); font-weight: 500; } .delta-down { color: var(--error); font-weight: 500; }
+.kpi.alert { border-color: #f1d3cf; }
+.kpi.alert .kpi-val { color: var(--error); }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.chart { display: grid; grid-template-columns: 42px 1fr; gap: 8px; height: 220px; }
+.yaxis { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--faint); text-align: right; padding-bottom: 22px; }
+.plot { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 14px; padding-bottom: 22px; background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), #eef1f5 calc(25% - 1px), #eef1f5 25%); background-size: 100% calc(100% - 22px); background-repeat: no-repeat; }
+.bar { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.bar span { display: block; border-radius: 5px 5px 0 0; background: var(--accent); min-height: 2px; }
+.bar.empty span { background: #e5e9ef; }
+.bar label { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; font-size: 11.5px; color: var(--muted); }
+.bar.today label { color: var(--text); font-weight: 600; }
+.bar em { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; color: var(--text); font-weight: 600; white-space: nowrap; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.todo { list-style: none; margin: 0; padding: 4px 0; }
+.todo li { display: flex; align-items: center; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--border); }
+.todo li:last-child { border-bottom: 0; }
+.todo .t { flex: 1; min-width: 0; }
+.todo .t div { font-weight: 500; font-size: 13.5px; }
+.todo .t small { color: var(--muted); font-size: 12.5px; }
+.todo .go { color: var(--faint); font-size: 18px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 12px; font-weight: 500; color: var(--muted); text-align: left; padding: 9px 18px; background: #f8f9fb; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px 18px; border-bottom: 1px solid #eef1f5; font-size: 13.5px; vertical-align: middle; }
+tbody tr:hover td { background: #fafbfc; }
+tbody tr:last-child td { border-bottom: 0; }
+td .sub { display: block; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.mono { font-family: 'Inter', monospace; font-size: 12.5px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 2px 9px 2px 8px; border-radius: 99px; white-space: nowrap; }
+.chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.ok { background: var(--success-soft); color: var(--success); } .chip.due { background: var(--warning-soft); color: var(--warning); } .chip.void { background: #eef0f3; color: #6b7280; }
+.void-row td { color: var(--faint); } .void-row .amt { text-decoration: line-through; }
+.row-act { opacity: 0; color: var(--muted); font-size: 18px; } tr:hover .row-act { opacity: 1; }
+
+.filters { display: flex; gap: 10px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.field { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; font-size: 13px; color: var(--text); background: #fff; }
+.field.ph-only { color: var(--faint); }
+.field i { color: var(--faint); font-size: 17px; }
+.field .caret { margin-left: auto; }
+.tabs { display: flex; gap: 22px; padding: 0 18px; border-bottom: 1px solid var(--border); }
+.tabs span { padding: 12px 0; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs span.on { color: var(--text); font-weight: 500; border-color: var(--primary); }
+.tabs .count { font-size: 11.5px; background: #eef0f3; color: var(--muted); border-radius: 99px; padding: 0 7px; margin-left: 6px; }
+.summary { display: flex; gap: 28px; padding: 12px 18px; border-bottom: 1px solid var(--border); background: #fbfcfd; font-size: 13px; color: var(--muted); }
+.summary b { color: var(--text); font-weight: 600; font-size: 15px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.pager { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); }
+.note { font-size: 12px; color: var(--faint); margin-top: 18px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body class="a">
+<div class="switch">
+  <button data-look="a" class="on">ແບບ A · ກົມທ່າເຂັ້ມ</button>
+  <button data-look="b">ແບບ B · ສະອາດ ຟ້າໃສ</button>
+  <span style="width:1px;background:#374151"></span>
+  <button data-page="dash" class="on">ພາບລວມ</button>
+  <button data-page="sales">ການຂາຍ</button>
+</div>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><div class="brand-mark"><i class="mdi mdi-water"></i></div><div><div class="brand-name">ຈະເລີນຊັບ</div><div class="brand-sub">ລະບົບໂຮງງານນ້ຳດື່ມ</div></div></div>
+    <div class="nav-group">ວຽກປະຈຳວັນ</div>
+    <div class="nav-item" data-nav="dash"><i class="mdi mdi-view-dashboard-outline"></i>ພາບລວມ</div>
+    <div class="nav-item" data-nav="sales"><i class="mdi mdi-truck-delivery-outline"></i>ການຂາຍ</div>
+    <div class="nav-item"><i class="mdi mdi-cash-check"></i>ຮັບເງິນ</div>
+    <div class="nav-item"><i class="mdi mdi-account-group-outline"></i>ສາຂາ ແລະ ລູກຄ້າ</div>
+    <div class="nav-item"><i class="mdi mdi-water-sync"></i>ລ້າງ ແລະ ບັນຈຸ</div>
+    <div class="nav-item"><i class="mdi mdi-package-variant-closed"></i>ສາງ<span class="nav-badge">1</span></div>
+    <div class="nav-group">ການເງິນ</div>
+    <div class="nav-item"><i class="mdi mdi-receipt-text-outline"></i>ລາຍຈ່າຍ</div>
+    <div class="nav-item"><i class="mdi mdi-wallet-outline"></i>ເງິນສົດ ແລະ ບັນຊີ</div>
+    <div class="nav-item"><i class="mdi mdi-chart-box-outline"></i>ລາຍງານ</div>
+    <div class="nav-group">ລະບົບ</div>
+    <div class="nav-item"><i class="mdi mdi-cog-outline"></i>ຕັ້ງຄ່າ</div>
+  </aside>
+
+  <div>
+    <header class="top">
+      <div class="crumb"><span>ຈະເລີນຊັບ</span><i class="mdi mdi-chevron-right"></i><b id="crumb">ພາບລວມ</b></div>
+      <div class="sp"></div>
+      <div class="search"><i class="mdi mdi-magnify"></i>ຄົ້ນຫາບິນ, ລູກຄ້າ...<kbd>Ctrl K</kbd></div>
+      <div class="lang"><span class="on">ລາວ</span><span>ไทย</span><span>EN</span></div>
+      <div class="user"><div class="avatar">Q</div><div>qa_owner<small>ເຈົ້າຂອງ</small></div></div>
+    </header>
+
+    <!-- Dashboard -->
+    <main class="page" id="p-dash">
+      <div class="ph">
+        <div><h1>ສະບາຍດີ, qa_owner</h1><p>ວັນພຸດ 4 ພະຈິກ 2026 · ຂໍ້ມູນຂອງມື້ນີ້</p></div>
+        <div class="actions">
+          <div class="seg"><span class="on">ມື້ນີ້</span><span>7 ວັນ</span><span>ເດືອນນີ້</span></div>
+          <button class="btn"><i class="mdi mdi-water-sync"></i>ບັນທຶກການລ້າງ</button>
+          <button class="btn primary"><i class="mdi mdi-plus"></i>ບັນທຶກການຂາຍ</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="card kpi"><div class="kpi-top">ຕຸກອອກ<span class="kpi-ic ic-blue"><i class="mdi mdi-truck-outline"></i></span></div><div class="kpi-val zero">—</div><div class="kpi-sub">ມື້ນີ້ບໍ່ມີສາຂາຮັບນ້ຳ</div></div>
+        <div class="card kpi"><div class="kpi-top">ລ້າງແລ້ວ<span class="kpi-ic ic-teal"><i class="mdi mdi-water-sync"></i></span></div><div class="kpi-val zero">—</div><div class="kpi-sub">ຍັງບໍ່ມີການລ້າງມື້ນີ້</div></div>
+        <div class="card kpi"><div class="kpi-top">ຍອດຂາຍ<span class="kpi-ic ic-green"><i class="mdi mdi-cash-register"></i></span></div><div class="kpi-val">30,000<small>ກີບ</small></div><div class="kpi-sub"><span class="delta-up"><i class="mdi mdi-arrow-up"></i>7%</span> ທຽບມື້ວານ 28,000</div></div>
+        <div class="card kpi"><div class="kpi-top">ຮັບເງິນ<span class="kpi-ic ic-amber"><i class="mdi mdi-cash-check"></i></span></div><div class="kpi-val">598,000<small>ກີບ</small></div><div class="kpi-sub">2 ບັນຊີ · ບໍ່ມີລາຍຈ່າຍ</div></div>
+        <div class="card kpi alert"><div class="kpi-top">ລູກໜີ້ທັງໝົດ<span class="kpi-ic ic-red"><i class="mdi mdi-alert-circle-outline"></i></span></div><div class="kpi-val">1,055,000<small>ກີບ</small></div><div class="kpi-sub">5 ລູກຄ້າ</div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-h"><h3>ຍອດຂາຍ 7 ວັນ</h3><div class="legend"><span><i style="background:var(--accent)"></i>ຍອດຂາຍ (ກີບ)</span></div></div>
+          <div class="card-b">
+            <div class="chart">
+              <div class="yaxis"><span>40k</span><span>30k</span><span>20k</span><span>10k</span><span>0</span></div>
+              <div class="plot">
+                <div class="bar empty"><span style="height:0"></span><label>29/10</label></div>
+                <div class="bar empty"><span style="height:0"></span><label>30/10</label></div>
+                <div class="bar empty"><span style="height:0"></span><label>31/10</label></div>
+                <div class="bar empty"><span style="height:0"></span><label>01/11</label></div>
+                <div class="bar empty"><span style="height:0"></span><label>02/11</label></div>
+                <div class="bar"><em style="bottom:calc(70% + 4px)">28,000</em><span style="height:70%"></span><label>03/11</label></div>
+                <div class="bar today"><em style="bottom:calc(75% + 4px)">30,000</em><span style="height:75%"></span><label>ມື້ນີ້</label></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>ຕ້ອງຈັດການ</h3><span class="chip due">3 ລາຍການ</span></div>
+          <ul class="todo">
+            <li><span class="kpi-ic ic-red"><i class="mdi mdi-clock-alert-outline"></i></span><div class="t"><div>ໜີ້ສູງສຸດ · ອ້າຍລັດ (reports)</div><small>ຄ້າງ 505,000 ກີບ</small></div><i class="mdi mdi-chevron-right go"></i></li>
+            <li><span class="kpi-ic ic-amber"><i class="mdi mdi-package-variant"></i></span><div class="t"><div>ສິນຄ້າໃກ້ໝົດ · ST-PIPE</div><small>ເຫຼືອ 0 ອັນ · ຂັ້ນຕ່ຳ 20</small></div><i class="mdi mdi-chevron-right go"></i></li>
+            <li><span class="kpi-ic ic-blue"><i class="mdi mdi-scale-balance"></i></span><div class="t"><div>ຕຸກລ້າງບໍ່ຕົງຕຸກອອກ · 03/11</div><small>ອອກ 10 ຕຸກ · ລ້າງ 0</small></div><i class="mdi mdi-chevron-right go"></i></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-h"><h3>ບິນລ່າສຸດ</h3><a href="#">ເບິ່ງທັງໝົດ</a></div>
+          <table>
+            <thead><tr><th>ເລກບິນ</th><th>ລູກຄ້າ</th><th class="num">ຍອດລວມ</th><th>ສະຖານະ</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">SL-2026-00007</td><td>ບ້ານທົ່ງ (sales)<span class="sub">ຂາຍໃນບ້ານ · 04/11</span></td><td class="num">30,000</td><td><span class="chip due">ຄ້າງຈ່າຍ</span></td></tr>
+              <tr><td class="mono">SL-2026-00006</td><td>ອ້າຍລັດ (sales)<span class="sub">ສາຂາຮັບນ້ຳ · 03/11</span></td><td class="num">28,000</td><td><span class="chip due">ຄ້າງຈ່າຍ</span></td></tr>
+              <tr class="void-row"><td class="mono">SL-2026-00005</td><td>ອ້າຍລັດ (sales)<span class="sub">ສາຂາຮັບນ້ຳ · 02/11</span></td><td class="num amt">315,000</td><td><span class="chip void">ຍົກເລີກ</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>ເງິນທີ່ຮັບ ແຍກຕາມຄົນຖື</h3><a href="#">ເງິນສົດ ແລະ ບັນຊີ</a></div>
+          <table>
+            <tbody>
+              <tr><td><i class="mdi mdi-cash" style="color:var(--success)"></i> ເງິນສົດ ຂຽວ (sales)<span class="sub">1 ລາຍການ</span></td><td class="num"><b>525,000</b></td></tr>
+              <tr><td><i class="mdi mdi-cash" style="color:var(--success)"></i> ເງິນສົດ (audit)<span class="sub">1 ລາຍການ</span></td><td class="num"><b>73,000</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note">ຕົວເລກໃນຕົວຢ່າງນີ້ມາຈາກຖານທົດສອບ water_plant_test · ບໍ່ແມ່ນຂໍ້ມູນຈິງ</p>
+    </main>
+
+    <!-- Sales list -->
+    <main class="page hidden" id="p-sales">
+      <div class="ph">
+        <div><h1>ການຂາຍ</h1><p>ສາຂາຮັບນ້ຳ, ສົ່ງເສົາ-ທິດ ແລະ ຂາຍໃນບ້ານ</p></div>
+        <div class="actions"><button class="btn ghost"><i class="mdi mdi-printer-outline"></i>ພິມ</button><button class="btn primary"><i class="mdi mdi-plus"></i>ບັນທຶກການຂາຍ</button></div>
+      </div>
+      <div class="card">
+        <div class="tabs"><span class="on">ລາຍການຂາຍ<span class="count">3</span></span><span>ຕຸກແຖມ</span></div>
+        <div class="filters">
+          <div class="field" style="width:260px"><i class="mdi mdi-magnify"></i><span style="color:var(--faint)">ຄົ້ນຫາເລກບິນ ຫຼື ລູກຄ້າ</span></div>
+          <div class="field"><i class="mdi mdi-calendar-blank-outline"></i>31/10/2026 – 06/11/2026</div>
+          <div class="field ph-only">ຊ່ອງທາງ<i class="mdi mdi-chevron-down caret"></i></div>
+          <div class="field ph-only">ການຈ່າຍ<i class="mdi mdi-chevron-down caret"></i></div>
+        </div>
+        <div class="summary"><span>ບິນ<b>2</b></span><span>ຍອດຂາຍ<b>58,000</b></span><span>ຍັງຄ້າງ<b style="color:var(--error)">58,000</b></span></div>
+        <table>
+          <thead><tr><th>ວັນທີ</th><th>ເລກບິນ</th><th>ລູກຄ້າ</th><th>ຊ່ອງທາງ</th><th class="num">ຍອດລວມ</th><th class="num">ຄ້າງ</th><th>ສະຖານະ</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>04/11/2026<span class="sub">ຮອບເຊົ້າ</span></td><td class="mono">SL-2026-00007</td><td>ບ້ານທົ່ງ (sales)</td><td>ຂາຍໃນບ້ານ</td><td class="num">30,000</td><td class="num" style="color:var(--error)">30,000</td><td><span class="chip due">ຄ້າງຈ່າຍ</span></td><td><i class="mdi mdi-dots-horizontal row-act"></i></td></tr>
+            <tr><td>03/11/2026<span class="sub">ຮອບເຊົ້າ</span></td><td class="mono">SL-2026-00006</td><td>ອ້າຍລັດ (sales)</td><td>ສາຂາຮັບນ້ຳ</td><td class="num">28,000</td><td class="num" style="color:var(--error)">28,000</td><td><span class="chip due">ຄ້າງຈ່າຍ</span></td><td><i class="mdi mdi-dots-horizontal row-act"></i></td></tr>
+            <tr class="void-row"><td>02/11/2026<span class="sub">ຮອບເຊົ້າ</span></td><td class="mono">SL-2026-00005</td><td>ອ້າຍລັດ (sales)</td><td>ສາຂາຮັບນ້ຳ</td><td class="num amt">315,000</td><td class="num"></td><td><span class="chip void">ຍົກເລີກ</span></td><td><i class="mdi mdi-dots-horizontal row-act"></i></td></tr>
+          </tbody>
+        </table>
+        <div class="pager"><span>1–3 ຈາກ 3</span><span><i class="mdi mdi-chevron-left"></i> <i class="mdi mdi-chevron-right"></i></span></div>
+      </div>
+      <p class="note">ຕົວເລກໃນຕົວຢ່າງນີ້ມາຈາກຖານທົດສອບ water_plant_test · ບໍ່ແມ່ນຂໍ້ມູນຈິງ</p>
+    </main>
+  </div>
+</div>
+<script>
+const set = (attr, val) => {
+  document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.classList.toggle('on', b.dataset[attr] === val));
+};
+document.querySelectorAll('[data-look]').forEach((b) => b.onclick = () => { document.body.className = b.dataset.look; set('look', b.dataset.look); });
+const page = (p) => {
+  document.getElementById('p-dash').classList.toggle('hidden', p !== 'dash');
+  document.getElementById('p-sales').classList.toggle('hidden', p !== 'sales');
+  document.getElementById('crumb').textContent = p === 'dash' ? 'ພາບລວມ' : 'ການຂາຍ';
+  set('page', p);
+  document.querySelectorAll('[data-nav]').forEach((n) => n.classList.toggle('on', n.dataset.nav === p));
+};
+document.querySelectorAll('[data-page]').forEach((b) => b.onclick = () => page(b.dataset.page));
+page('dash');
+</script>
+</body>
+</html>
