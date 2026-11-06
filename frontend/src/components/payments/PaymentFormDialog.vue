@@ -22,7 +22,7 @@
 
         <div class="form-grid">
           <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="t('payments.tankHint')" persistent-hint class="has-hint" />
-          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" :class="{ 'has-hint': overOwed }" />
           <v-text-field v-model="form.paid_at" type="datetime-local" :label="t('payments.paidAt')" />
           <v-select v-model="form.method" :items="methodItems" :label="t('payments.method')" />
           <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
@@ -121,7 +121,9 @@ async function loadBills() {
   }
 }
 
-const canSave = computed(() => form.customer_id && form.money_account_id && form.paid_at
+// Money beyond the open bills is refused by the API (no prepayment); say so while typing, not after Save
+const overOwed = computed(() => mode.value === 'amount' && !!customer.value && !billsLoading.value && Number.isInteger(form.amount) && form.amount > owed.value);
+const canSave = computed(() => form.customer_id && form.money_account_id && form.paid_at && !overOwed.value
   && (mode.value === 'tanks' ? Number.isInteger(form.tank_count) && form.tank_count > 0 : Number.isInteger(form.amount) && form.amount > 0));
 
 async function save() {
