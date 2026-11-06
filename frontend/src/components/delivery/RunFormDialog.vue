@@ -42,7 +42,7 @@
           <div v-if="district" class="villages">
             <span class="field-label">{{ t('delivery.villages') }}</span>
             <v-chip-group v-model="villageKeys" multiple column selected-class="village-on">
-              <v-chip v-for="vl in district.villages" :key="vl.village ?? ''" :value="vl.village ?? ''" variant="outlined" size="small" filter>
+              <v-chip v-for="vl in district.villages" :key="vl.village_id ?? 'none'" :value="vl.village_id ?? 'none'" variant="outlined" size="small" filter>
                 {{ vl.village || t('delivery.noVillage') }} <span class="chip-count">{{ vl.customers }}</span>
               </v-chip>
             </v-chip-group>
@@ -119,12 +119,14 @@ const carryIds = ref([]);
 const saving = ref(false);
 const error = ref('');
 
-// A district without a name is keyed '' so it can still be picked
-const districtItems = computed(() => routes.value.map((d) => ({
-  value: d.district ?? '',
-  title: `${d.district || t('delivery.noDistrict')} · ${t('delivery.people', { n: d.customers })}`,
-})));
-const district = computed(() => routes.value.find((d) => (d.district ?? '') === districtKey.value));
+// Customers with no village are grouped under the key 'none' so they can still be picked
+// Two districts may share a name in different provinces: then the province is shown too
+const districtItems = computed(() => routes.value.map((d) => {
+  const twin = d.district && routes.value.some((o) => o !== d && o.district === d.district);
+  const name = d.district ? (twin ? `${d.district} (${d.province})` : d.district) : t('delivery.noDistrict');
+  return { value: d.district_id ?? 'none', title: `${name} · ${t('delivery.people', { n: d.customers })}` };
+}));
+const district = computed(() => routes.value.find((d) => (d.district_id ?? 'none') === districtKey.value));
 const placeOf = (c) => [c.village, c.district].filter(Boolean).join(', ') || '—';
 
 watch(() => props.modelValue, async (open) => {
@@ -154,7 +156,7 @@ watch(vehicleItems, (items) => {
 });
 
 watch(districtKey, () => {
-  villageKeys.value = district.value ? district.value.villages.map((v) => v.village ?? '') : [];
+  villageKeys.value = district.value ? district.value.villages.map((v) => v.village_id ?? 'none') : [];
 });
 
 let seq = 0;
@@ -166,8 +168,8 @@ watch(villageKeys, async (keys) => {
     return;
   }
   queueLoading.value = true;
-  const params = new URLSearchParams({ district: districtKey.value ?? '' });
-  keys.forEach((k) => params.append('villages', k));
+  const params = new URLSearchParams();
+  keys.forEach((k) => params.append('village_ids', k));
   try {
     const res = await api(`/delivery/route-customers?${params}`);
     if (mine !== seq) return;

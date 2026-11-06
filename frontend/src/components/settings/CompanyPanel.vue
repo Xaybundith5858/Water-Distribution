@@ -17,6 +17,7 @@
         <div class="grid-2">
           <v-text-field v-model="form.wash_rate" type="number" min="0" :label="`${t('company.washRate')} *`" :suffix="t('common.kip')" :hint="t('company.washRateHint')" persistent-hint />
           <v-text-field v-model="form.debt_alert_days" type="number" min="1" :label="`${t('company.alertDays')} *`" :suffix="t('company.days')" :hint="t('company.alertDaysHint')" persistent-hint />
+          <v-text-field v-model="form.tank_deposit_amount" type="number" min="0" :label="`${t('company.tankDeposit')} *`" :suffix="t('common.kip')" :hint="t('company.tankDepositHint')" persistent-hint class="mt-4" />
         </div>
         <v-alert v-if="rateChanged" type="info" variant="tonal" density="compact" class="mt-4">
           {{ t('company.rateChange', { from: kip(saved.wash_rate), to: kip(Number(form.wash_rate) || 0) }) }}
@@ -78,7 +79,7 @@ function reset() {
 }
 
 const isWhole = (v, min) => /^\d+$/.test(String(v).trim()) && Number(v) >= min;
-const valid = computed(() => !!form.value?.name?.trim() && isWhole(form.value.wash_rate, 0) && isWhole(form.value.debt_alert_days, 1));
+const valid = computed(() => !!form.value?.name?.trim() && isWhole(form.value.wash_rate, 0) && isWhole(form.value.debt_alert_days, 1) && isWhole(form.value.tank_deposit_amount, 0));
 const payload = computed(() => ({
   name: form.value.name.trim(),
   phone: form.value.phone?.trim() || null,
@@ -86,6 +87,7 @@ const payload = computed(() => ({
   receipt_footer: form.value.receipt_footer?.trim() || null,
   wash_rate: Number(form.value.wash_rate),
   debt_alert_days: Number(form.value.debt_alert_days),
+  tank_deposit_amount: Number(form.value.tank_deposit_amount),
 }));
 const dirty = computed(() => !!form.value && Object.entries(payload.value).some(([k, v]) => v !== saved.value[k]));
 const rateChanged = computed(() => valid.value && payload.value.wash_rate !== saved.value.wash_rate);

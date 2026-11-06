@@ -7,8 +7,7 @@ module.exports = (sequelize) => {
     category: enumOf('AGENT', 'RETAIL'),
     phone: DataTypes.STRING(40),
     address: DataTypes.STRING(255),
-    village: DataTypes.STRING(120),
-    district: DataTypes.STRING(120),
+    village_id: DataTypes.INTEGER.UNSIGNED,
     delivery_seq: DataTypes.INTEGER.UNSIGNED,
     lat: DataTypes.DECIMAL(10, 7),
     lng: DataTypes.DECIMAL(10, 7),
@@ -16,9 +15,27 @@ module.exports = (sequelize) => {
     credit_limit: { type: DataTypes.BIGINT, allowNull: true },
     balance_due: money(),
     tanks_held: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    deposit_required: flag(),
+    deposit_balance: money(),
     note: DataTypes.STRING(255),
     is_active: flag(true),
   }, { tableName: 'customers' });
+
+  // Places in three levels: a province holds districts, a district holds villages
+  const Area = sequelize.define('Area', {
+    level: enumOf('PROVINCE', 'DISTRICT', 'VILLAGE'),
+    parent_id: DataTypes.INTEGER.UNSIGNED,
+    name: { type: DataTypes.STRING(120), allowNull: false },
+    is_active: flag(true),
+  }, { tableName: 'areas' });
+
+  // Short editable lists for dropdowns (staff position, delivery skip reasons)
+  const ListItem = sequelize.define('ListItem', {
+    list_key: { type: DataTypes.STRING(30), allowNull: false },
+    name: { type: DataTypes.STRING(120), allowNull: false },
+    sort_order: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    is_active: flag(true),
+  }, { tableName: 'list_items' });
 
   const Product = sequelize.define('Product', {
     code: { type: DataTypes.STRING(20), allowNull: false, unique: true },
@@ -76,6 +93,11 @@ module.exports = (sequelize) => {
     Customer.hasMany(m.CustomerPrice, { foreignKey: 'customer_id', as: 'prices' });
     Customer.hasMany(m.Sale, { foreignKey: 'customer_id' });
     Customer.hasMany(m.BonusPeriod, { foreignKey: 'customer_id', as: 'bonusPeriods' });
+    Customer.belongsTo(m.Area, { foreignKey: 'village_id', as: 'villageArea' });
+  };
+  Area.associate = (m) => {
+    Area.belongsTo(m.Area, { foreignKey: 'parent_id', as: 'parent' });
+    Area.hasMany(m.Area, { foreignKey: 'parent_id', as: 'children' });
   };
   CustomerPrice.associate = (m) => {
     CustomerPrice.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
@@ -86,5 +108,5 @@ module.exports = (sequelize) => {
     MoneyAccount.hasMany(m.MoneyMovement, { foreignKey: 'money_account_id', as: 'movements' });
   };
 
-  return { Customer, Product, CustomerPrice, Vehicle, Supplier, ExpenseCategory, MoneyAccount };
+  return { Customer, Area, ListItem, Product, CustomerPrice, Vehicle, Supplier, ExpenseCategory, MoneyAccount };
 };

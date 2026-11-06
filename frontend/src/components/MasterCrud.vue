@@ -26,6 +26,8 @@
         <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
         <v-icon v-else-if="c.type === 'bool'" :icon="item[c.key] ? 'mdi-check' : ''" size="18" color="success" />
         <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
+        <span v-else-if="c.format">{{ c.format(item, t) }}</span>
+        <span v-else-if="c.type === 'int'" class="num">{{ c.blankZero && !item[c.key] ? '' : item[c.key] }}</span>
         <span v-else>{{ item[c.key] }}</span>
       </template>
       <template #item.is_active="{ value }">
@@ -39,14 +41,27 @@
       </template>
     </v-data-table-server>
 
-    <v-dialog v-model="dialog" max-width="560" persistent>
+    <v-dialog v-model="dialog" :max-width="dialogWidth" persistent>
       <v-card>
         <v-card-title class="dlg-title">{{ editing ? t('common.edit') : t('common.add') }} · {{ title }}</v-card-title>
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
-          <div class="grid-2">
+          <div :key="formKey" class="grid-2">
             <template v-for="f in formFields" :key="f.key">
-              <v-switch v-if="f.type === 'bool'" v-model="form[f.key]" :label="t(f.label)" color="primary" hide-details density="compact" class="span-2" />
+              <div v-if="f.type === 'slot'" class="span-2">
+                <slot :name="`field-${f.key}`" :form="form" :editing="editing" />
+              </div>
+              <v-text-field
+                v-else-if="f.readonly"
+                :model-value="form[f.key]"
+                :label="t(f.label)"
+                :placeholder="t('master.autoCode')"
+                persistent-placeholder
+                readonly
+                prepend-inner-icon="mdi-lock-outline"
+                :class="['readonly-field', { 'span-2': f.wide }]"
+              />
+              <v-switch v-else-if="f.type === 'bool'" v-model="form[f.key]" :label="t(f.label)" :hint="f.hint ? t(f.hint) : ''" :persistent-hint="!!f.hint" :hide-details="!f.hint" color="primary" density="compact" class="span-2 mb-2" />
               <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :class="{ 'span-2': f.wide }" />
               <v-text-field
                 v-else
@@ -56,7 +71,7 @@
                 :suffix="f.type === 'lak' ? t('common.kip') : f.type === 'bp' ? '%' : ''"
                 :hint="f.hint ? t(f.hint) : ''"
                 :persistent-hint="!!f.hint"
-                :class="{ 'span-2': f.wide }"
+                :class="{ 'span-2': f.wide, 'has-hint': f.hint }"
               />
             </template>
           </div>
@@ -86,7 +101,9 @@ import StatusChip from '@/components/StatusChip.vue';
 import { kip } from '@/utils/format';
 
 // fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
-//           createOnly?, wide?, hint?, display? (table only, never sent), blankZero? }]
+//           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?,
+//           readonly? (shown in the form, never sent: system codes), format?(item, t) for the table cell,
+//           type 'slot': the form shows the parent's #field-<key> slot with { form, editing } }]
 const props = defineProps({
   entity: { type: String, required: true },
   title: { type: String, required: true },
@@ -94,6 +111,8 @@ const props = defineProps({
   fields: { type: Array, required: true },
   writePermission: { type: String, required: true },
   extraHeaders: { type: Array, default: () => [] },
+  formExtras: { type: Array, default: () => [] },
+  dialogWidth: { type: [Number, String], default: 560 },
 });
 const emit = defineEmits(['saved']);
 const { t } = useI18n();
@@ -105,6 +124,7 @@ const canWrite = computed(() => auth.can(props.writePermission));
 const filterFields = computed(() => props.fields.filter((f) => f.filter));
 const columns = computed(() => props.fields.filter((f) => f.column));
 const formFields = computed(() => props.fields.filter((f) => !f.display));
+const formKey = ref(0);
 const list = useList(`/master/${props.entity}`, { q: '', active: 'true', ...Object.fromEntries(props.fields.filter((f) => f.filter).map((f) => [f.key, null])) });
 onMounted(list.load);
 
@@ -146,7 +166,10 @@ function edit(row) {
     next[f.key] = f.type === 'bp' && v !== null && v !== undefined ? v / 100 : v ?? (f.type === 'bool' ? false : null);
   }
   next.is_active = row ? row.is_active : true;
+  // Extra row values a slot field may need (e.g. a customer's district for the place picker)
+  for (const k of props.formExtras) next[k] = row ? row[k] ?? null : null;
   form.value = next;
+  formKey.value += 1;
   dialog.value = true;
 }
 
@@ -154,7 +177,7 @@ function edit(row) {
 function payload() {
   const out = {};
   for (const f of formFields.value) {
-    if (f.createOnly && editing.value) continue;
+    if ((f.createOnly && editing.value) || f.readonly) continue;
     let v = form.value[f.key];
     if (v === '' || v === undefined) v = null;
     if (v !== null && ['lak', 'int'].includes(f.type)) v = Number(v);
@@ -197,6 +220,12 @@ defineExpose({ reload: list.load });
 }
 .span-2 {
   grid-column: span 2;
+}
+.has-hint {
+  margin-bottom: var(--sp-2);
+}
+.readonly-field :deep(.v-field) {
+  background: var(--c-bg);
 }
 @media (max-width: 600px) {
   .grid-2 {

@@ -33,6 +33,12 @@ const CHECKS = {
       FROM sales s LEFT JOIN sale_items si ON si.sale_id = s.id
      GROUP BY s.id, s.sale_no, s.subtotal, s.discount, s.total, s.grand_total, s.deposit_amount
     HAVING s.subtotal <> line_sum OR s.total <> s.subtotal - s.discount OR s.grand_total <> s.total + s.deposit_amount`,
+  // Plant tanks and deposit a customer holds = their tank ledger
+  customer_tanks: `
+    SELECT c.id, c.code, c.tanks_held, c.deposit_balance, COALESCE(SUM(t.qty), 0) AS ledger_qty, COALESCE(SUM(t.deposit_amount), 0) AS ledger_deposit
+      FROM customers c LEFT JOIN tank_movements t ON t.customer_id = c.id
+     GROUP BY c.id, c.code, c.tanks_held, c.deposit_balance
+    HAVING c.tanks_held <> ledger_qty OR c.deposit_balance <> ledger_deposit`,
   // Money held = its ledger
   money_balance: `
     SELECT a.id, a.name, a.balance AS cached, COALESCE(SUM(m.amount), 0) AS ledger

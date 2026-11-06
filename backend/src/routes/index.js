@@ -109,6 +109,10 @@ router.post('/users/:id/password', can('users.manage'), users.setPassword);
 // Customer prices before the generic master routes so /customers/:id/prices is not taken as an entity
 router.get('/customers/:id/prices', can('customers.view'), master.listPrices);
 router.post('/customers/:id/prices', can('customers.manage'), master.setPrice);
+// Plant tanks a customer holds, and the tank deposit
+router.get('/customers/:id/tanks', can('customers.view'), master.tanks);
+router.post('/customers/:id/tanks/return', can('customers.manage'), master.returnTanks);
+router.post('/customers/:id/tanks/adjust', can('customers.manage'), master.adjustTanks);
 
 // Reference data; permission depends on the entity, checked in the controller
 router.get('/master/:entity', master.list);

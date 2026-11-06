@@ -4,8 +4,10 @@ const m = require('../models');
 const v = require('../utils/validate');
 const AppError = require('../utils/AppError');
 const audit = require('./auditService');
+const { placeInclude, flattenPlace } = require('../utils/place');
 
 const { sequelize } = m;
+const LIST_KEYS = ['POSITION', 'SKIP_REASON'];
 
 // Each entity: model, who may read/write, how to validate input, which fields are hidden without a permission
 const ENTITIES = {
@@ -16,12 +18,19 @@ const ENTITIES = {
     codePrefix: 'E',
     search: ['code', 'nickname', 'full_name', 'phone'],
     hidden: { monthly_salary: 'payroll.manage' },
+    include: (mm) => [{ model: mm.ListItem, as: 'position', attributes: ['id', 'name'] }],
+    decorate: (d) => {
+      d.position_name = d.position?.name ?? null;
+      delete d.position;
+    },
+    async check(data, t) {
+      if (data.position_id) await listItem(data.position_id, 'POSITION', t);
+    },
     fields: (b, partial) => ({
-      code: v.str(b.code, 'code', { optional: true, max: 20 }),
       nickname: v.str(b.nickname, 'nickname', { optional: partial, max: 60 }),
       full_name: v.str(b.full_name, 'full_name', { optional: true, max: 160 }),
       phone: v.str(b.phone, 'phone', { optional: true, max: 40 }),
-      position: v.str(b.position, 'position', { optional: true, max: 60 }),
+      position_id: v.id(b.position_id, 'position_id', { optional: true }),
       monthly_salary: v.lak(b.monthly_salary, 'monthly_salary', { optional: true }),
       is_washer: v.bool(b.is_washer, 'is_washer', { optional: true }),
       is_active: v.bool(b.is_active, 'is_active', { optional: true }),
@@ -33,21 +42,29 @@ const ENTITIES = {
     read: 'customers.view',
     write: 'customers.manage',
     codePrefix: (data) => (data.category === 'AGENT' ? 'A' : 'C'),
-    search: ['code', 'name', 'phone', 'village', 'district'],
+    search: ['code', 'name', 'phone', 'address'],
     filters: { category: ['AGENT', 'RETAIL'] },
+    idFilters: ['village_id'],
+    include: (mm) => [placeInclude(mm)],
+    decorate: flattenPlace,
+    async check(data, t) {
+      if (data.village_id) {
+        const village = await m.Area.findByPk(data.village_id, { transaction: t });
+        if (!village || village.level !== 'VILLAGE') throw AppError.badRequest('village_id: not a village');
+      }
+    },
     fields: (b, partial) => ({
-      code: v.str(b.code, 'code', { optional: true, max: 20 }),
       name: v.str(b.name, 'name', { optional: partial, max: 160 }),
       category: v.oneOf(b.category, 'category', ['AGENT', 'RETAIL'], { optional: partial }),
       phone: v.str(b.phone, 'phone', { optional: true, max: 40 }),
       address: v.str(b.address, 'address', { optional: true }),
-      village: v.str(b.village, 'village', { optional: true, max: 120 }),
-      district: v.str(b.district, 'district', { optional: true, max: 120 }),
+      village_id: v.id(b.village_id, 'village_id', { optional: true }),
       delivery_seq: v.int(b.delivery_seq, 'delivery_seq', { optional: true, min: 1, max: 99999 }),
       lat: v.decimal(b.lat, 'lat', { optional: true }),
       lng: v.decimal(b.lng, 'lng', { optional: true }),
       bonus_bp: v.int(b.bonus_bp, 'bonus_bp', { optional: true, min: 0, max: 10000 }),
       credit_limit: v.lak(b.credit_limit, 'credit_limit', { optional: true }),
+      deposit_required: v.bool(b.deposit_required, 'deposit_required', { optional: true }),
       note: v.str(b.note, 'note', { optional: true }),
       is_active: v.bool(b.is_active, 'is_active', { optional: true }),
     }),
@@ -143,7 +160,64 @@ const ENTITIES = {
       if (data.is_active === false && row.balance !== 0) throw AppError.conflict('Move the balance out before deactivating this account');
     },
   },
+  // Province > district > village. Who manages customers may add the places they need.
+  areas: {
+    model: m.Area,
+    read: null,
+    write: 'customers.manage',
+    search: ['name'],
+    filters: { level: ['PROVINCE', 'DISTRICT', 'VILLAGE'] },
+    idFilters: ['parent_id'],
+    order: [['name', 'ASC']],
+    fields: (b, partial) => ({
+      level: partial ? null : v.oneOf(b.level, 'level', ['PROVINCE', 'DISTRICT', 'VILLAGE']),
+      parent_id: partial ? null : v.id(b.parent_id, 'parent_id', { optional: true }),
+      name: v.str(b.name, 'name', { optional: partial, max: 120 }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+    fixed: ['level', 'parent_id'],
+    async check(data, t, row) {
+      const level = row ? row.level : data.level;
+      const parentId = row ? row.parent_id : data.parent_id ?? null;
+      if (!row) {
+        const parentLevel = { PROVINCE: null, DISTRICT: 'PROVINCE', VILLAGE: 'DISTRICT' }[level];
+        if (!parentLevel && parentId) throw AppError.badRequest('parent_id: a province has no parent');
+        if (parentLevel) {
+          const parent = parentId ? await m.Area.findByPk(parentId, { transaction: t }) : null;
+          if (!parent || parent.level !== parentLevel) throw AppError.badRequest(`parent_id: a ${level.toLowerCase()} belongs to a ${parentLevel.toLowerCase()}`);
+        }
+      }
+      // The same name twice under one parent (MySQL lets NULL parents repeat, so provinces are checked here)
+      if (data.name) {
+        const where = { parent_id: parentId, name: data.name };
+        if (row) where.id = { [Op.ne]: row.id };
+        if (await m.Area.findOne({ where, transaction: t })) throw AppError.conflict('This name already exists here', { code: 'DUPLICATE' });
+      }
+    },
+  },
+  // Short lists behind dropdowns; the list keys themselves live in code
+  'list-items': {
+    model: m.ListItem,
+    read: null,
+    write: 'settings.manage',
+    search: ['name'],
+    filters: { list_key: LIST_KEYS },
+    order: [['sort_order', 'ASC'], ['name', 'ASC']],
+    fields: (b, partial) => ({
+      list_key: partial ? null : v.oneOf(b.list_key, 'list_key', LIST_KEYS),
+      name: v.str(b.name, 'name', { optional: partial, max: 120 }),
+      sort_order: v.int(b.sort_order, 'sort_order', { optional: true, min: 0, max: 9999 }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+    fixed: ['list_key'],
+  },
 };
+
+async function listItem(id, key, t) {
+  const item = await m.ListItem.findByPk(id, { transaction: t });
+  if (!item || item.list_key !== key) throw AppError.badRequest(`${key.toLowerCase()}: not in the list`);
+  return item;
+}
 
 function entity(name) {
   const e = ENTITIES[name];
@@ -155,6 +229,7 @@ const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, val]) =
 
 function present(e, row, user) {
   const data = row.get({ plain: true });
+  if (e.decorate) e.decorate(data);
   for (const [field, perm] of Object.entries(e.hidden || {})) {
     if (!user.permissions.includes(perm)) delete data[field];
   }
@@ -175,17 +250,21 @@ async function list(name, query, user, { limit, offset }) {
   for (const [field, allowed] of Object.entries(e.filters || {})) {
     if (query[field] !== undefined) where[field] = v.oneOf(query[field], field, allowed);
   }
+  for (const field of e.idFilters || []) {
+    if (query[field] === 'none') where[field] = null;
+    else if (query[field] !== undefined && query[field] !== '') where[field] = v.id(query[field], field);
+  }
   if (query.q) {
     const q = v.str(query.q, 'q', { max: 60 });
     where[Op.or] = e.search.map((f) => ({ [f]: { [Op.like]: `%${q}%` } }));
   }
-  const result = await e.model.findAndCountAll({ where, limit, offset, order: [[e.search[0], 'ASC']] });
+  const result = await e.model.findAndCountAll({ where, limit, offset, order: e.order || [[e.search[0], 'ASC']], include: e.include ? e.include(m) : undefined, distinct: true });
   return { rows: result.rows.map((r) => present(e, r, user)), count: result.count };
 }
 
 async function get(name, id, user) {
   const e = entity(name);
-  const row = await e.model.findByPk(v.id(id, 'id'));
+  const row = await e.model.findByPk(v.id(id, 'id'), { include: e.include ? e.include(m) : undefined });
   if (!row) throw AppError.notFound();
   return present(e, row, user);
 }
@@ -194,26 +273,33 @@ async function create(name, body, ctx) {
   const e = entity(name);
   const data = clean(e.fields(body || {}, false));
   return sequelize.transaction(async (t) => {
-    if (e.codePrefix && !data.code) data.code = await nextCode(e, data, t);
+    if (e.check) await e.check(data, t, null);
+    // Codes belong to the system: always the next number, never typed (C001, C002 ... A001 ... E001)
+    if (e.codePrefix) data.code = await nextCode(e, data, t);
     const row = await e.model.create(data, { transaction: t });
     await audit.log(ctx, { action: 'CREATE', table: e.model.tableName, recordId: row.id, after: row }, t);
-    return present(e, row, ctx.user);
-  });
+    return row.id;
+  }).then((id) => get(name, id, ctx.user));
 }
 
 async function update(name, id, body, ctx) {
   const e = entity(name);
-  const data = clean(e.fields(body || {}, true));
+  body = body || {};
+  // Only the fields sent change. null clears an optional field; required columns ignore an empty value.
+  const attrs = e.model.rawAttributes;
+  const data = Object.fromEntries(Object.entries(e.fields(body, true))
+    .filter(([k, val]) => k in body && !(e.fixed || []).includes(k) && !(val === null && attrs[k] && attrs[k].allowNull === false)));
   if (!Object.keys(data).length) throw AppError.badRequest('Nothing to update');
-  return sequelize.transaction(async (t) => {
+  await sequelize.transaction(async (t) => {
     const row = await e.model.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!row) throw AppError.notFound();
     if (e.beforeUpdate) await e.beforeUpdate(row, data, t);
+    if (e.check) await e.check(data, t, row);
     const before = row.get({ plain: true });
     await row.update(data, { transaction: t });
     await audit.log(ctx, { action: 'UPDATE', table: e.model.tableName, recordId: row.id, before, after: row }, t);
-    return present(e, row, ctx.user);
   });
+  return get(name, id, ctx.user);
 }
 
 module.exports = { ENTITIES, entity, list, get, create, update };

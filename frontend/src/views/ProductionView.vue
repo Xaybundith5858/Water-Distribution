@@ -99,9 +99,13 @@
           <div class="grid-2">
             <v-text-field v-model="form.batch_date" type="date" :label="t('common.date')" :max="today" />
             <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" clearable />
-            <v-text-field v-model.number="form.qty_washed" type="number" min="1" :label="t('production.qtyWashed')" autofocus />
-            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" />
           </div>
+          <span class="field-label">{{ t('production.howCounted') }}</span>
+          <v-btn-toggle v-model="countMode" mandatory divided variant="outlined" color="primary" density="comfortable" class="count-toggle">
+            <v-btn value="each" prepend-icon="mdi-account-outline">{{ t('production.countEach') }}</v-btn>
+            <v-btn value="together" prepend-icon="mdi-account-group-outline">{{ t('production.countTogether') }}</v-btn>
+          </v-btn-toggle>
+          <p class="text-muted mode-hint">{{ t(countMode === 'each' ? 'production.countEachHint' : 'production.countTogetherHint') }}</p>
           <v-autocomplete
             v-model="form.worker_ids"
             :items="washers"
@@ -111,10 +115,23 @@
             multiple
             chips
             closable-chips
-            :hint="t('production.workersHint')"
-            persistent-hint
             :no-data-text="t('production.noWashers')"
+            hide-details="auto"
           />
+          <div v-if="countMode === 'each' && form.worker_ids.length" class="counts">
+            <div v-for="id in form.worker_ids" :key="id" class="count-row">
+              <span class="count-name">{{ washers.find((w) => w.id === id)?.nickname }}</span>
+              <v-text-field v-model.number="counts[id]" type="number" min="1" inputmode="numeric" :label="t('production.tanksDone')" density="compact" hide-details class="count-qty" />
+            </div>
+            <div class="count-row total">
+              <span>{{ t('production.qtyWashed') }}</span>
+              <span class="num">{{ qty(eachTotal) }}</span>
+            </div>
+          </div>
+          <div class="grid-2 mt-3">
+            <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="t('production.qtyWashed')" :hint="splitHint" persistent-hint />
+            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" />
+          </div>
           <v-text-field v-model="form.note" :label="t('common.note')" class="mt-3" />
         </v-card-text>
         <v-card-actions>
@@ -256,13 +273,25 @@ watch(() => wages.period, loadWages);
 const formOpen = ref(false);
 const saving = ref(false);
 const formError = ref('');
-const form = reactive({});
+const form = reactive({ worker_ids: [] });
+// Wash pay is counted per person (each paid for their own tanks) or, when a team worked together,
+// as one total split equally
+const countMode = ref('each');
+const counts = reactive({});
 watch(formOpen, (open) => {
   if (!open) return;
   Object.assign(form, { batch_date: today, shift: null, qty_washed: null, caps_used: 0, worker_ids: [], note: '' });
+  for (const k of Object.keys(counts)) delete counts[k];
+  countMode.value = 'each';
   formError.value = '';
 });
-const canSave = computed(() => form.batch_date && Number.isInteger(form.qty_washed) && form.qty_washed > 0 && form.worker_ids?.length > 0);
+const okQty = (n) => Number.isInteger(n) && n > 0;
+const eachTotal = computed(() => form.worker_ids.reduce((s, id) => s + (okQty(counts[id]) ? counts[id] : 0), 0));
+const splitHint = computed(() => (form.worker_ids.length > 1 && okQty(form.qty_washed)
+  ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((form.qty_washed * 100) / form.worker_ids.length)) })
+  : ''));
+const canSave = computed(() => form.batch_date && form.worker_ids.length > 0
+  && (countMode.value === 'each' ? form.worker_ids.every((id) => okQty(counts[id])) : okQty(form.qty_washed)));
 
 async function save() {
   saving.value = true;
@@ -270,7 +299,15 @@ async function save() {
   try {
     const batch = await api('/production/batches', {
       method: 'POST',
-      body: { ...form, caps_used: Number.isInteger(form.caps_used) ? form.caps_used : 0 },
+      body: {
+        batch_date: form.batch_date,
+        shift: form.shift,
+        caps_used: Number.isInteger(form.caps_used) ? form.caps_used : 0,
+        note: form.note,
+        ...(countMode.value === 'each'
+          ? { workers: form.worker_ids.map((id) => ({ employee_id: id, qty: counts[id] })) }
+          : { worker_ids: form.worker_ids, qty_washed: form.qty_washed }),
+      },
     });
     formOpen.value = false;
     notify.success(t('production.saved', { no: batch.batch_no, wage: kip(batch.wage_total) }));
@@ -316,5 +353,42 @@ function onVoided(updated) {
 .foot td {
   font-weight: 600;
   border-top: 1px solid var(--c-border);
+}
+.count-toggle {
+  width: 100%;
+}
+.count-toggle .v-btn {
+  flex: 1 1 0;
+}
+.mode-hint {
+  font-size: var(--fs-xs);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+.counts {
+  margin-top: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+}
+.count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+}
+.count-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.count-qty {
+  flex: 0 0 140px;
+}
+.count-row.total {
+  border-top: 1px solid var(--c-border);
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-2);
+  font-weight: 600;
+  color: var(--c-navy);
 }
 </style>

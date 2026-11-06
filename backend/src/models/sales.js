@@ -151,7 +151,10 @@ module.exports = (sequelize) => {
     PaymentAllocation.belongsTo(m.Payment, { foreignKey: 'payment_id' });
     PaymentAllocation.belongsTo(m.Sale, { foreignKey: 'sale_id', as: 'sale' });
   };
-  TankMovement.associate = (m) => TankMovement.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
+  TankMovement.associate = (m) => {
+    TankMovement.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
+    TankMovement.belongsTo(m.Sale, { foreignKey: 'sale_id', as: 'sale' });
+  };
 
   return { DeliveryRun, DeliveryStop, BonusPeriod, Sale, SaleItem, Payment, PaymentAllocation, TankMovement };
 };

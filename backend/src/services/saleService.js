@@ -1,5 +1,7 @@
 // One sale = one pickup, delivery or counter sale. Agents' FILL tanks draw from the month's free
 // entitlement first; only the rest is charged. Prices come from priceService, never the request.
+// Water (kind WATER) goes out in the plant's tanks: the customer hands back empties (tanks_returned,
+// default = swap up to the tanks they hold). Customers marked deposit_required pay the deposit for each extra tank they keep.
 const { Op } = require('sequelize');
 const m = require('../models');
 const v = require('../utils/validate');
@@ -10,7 +12,7 @@ const docNo = require('./documentNumberService');
 const { priceFor } = require('./priceService');
 const bonus = require('./bonusService');
 
-const { sequelize, Sale, SaleItem, Customer, Product, BonusPeriod } = m;
+const { sequelize, Sale, SaleItem, Customer, Product, BonusPeriod, TankMovement, CompanySetting } = m;
 const SHIFTS = ['MORNING', 'EVENING', 'EXTRA'];
 const CHANNELS = ['AGENT', 'WEEKEND', 'VILLAGE'];
 
@@ -31,6 +33,7 @@ function parseInput(body) {
     channel: v.oneOf(body.channel, 'channel', CHANNELS),
     customer_id: v.id(body.customer_id, 'customer_id'),
     discount: v.lak(body.discount, 'discount', { optional: true }) ?? 0,
+    tanks_returned: v.int(body.tanks_returned, 'tanks_returned', { optional: true, min: 0, max: 100000 }),
     note: v.str(body.note, 'note', { optional: true }),
     items,
   };
@@ -38,7 +41,7 @@ function parseInput(body) {
 
 // Works out lines and totals. With lock=true it locks the bonus period row for the caller's transaction.
 async function buildLines(input, t, { lock }) {
-  const customer = await Customer.findByPk(input.customer_id, { transaction: t });
+  const customer = await Customer.findByPk(input.customer_id, { transaction: t, ...(lock && t && { lock: t.LOCK.UPDATE }) });
   if (!customer || !customer.is_active) throw AppError.badRequest('customer_id: not found or inactive');
   if ((input.channel === 'AGENT') !== (customer.category === 'AGENT')) {
     throw AppError.badRequest('channel: AGENT sales are for agents only, and agents buy through the AGENT channel');
@@ -71,15 +74,39 @@ async function buildLines(input, t, { lock }) {
   const subtotal = lines.reduce((s, l) => s + l.line_total, 0);
   if (input.discount > subtotal) throw AppError.badRequest('discount: cannot exceed the subtotal');
   const total = subtotal - input.discount;
+  const tanks = await tankSwap(customer, lines, input.tanks_returned, t);
   return {
-    customer, period, lines, bonusUsed,
+    customer, period, lines, bonusUsed, tanks,
     bonus: period ? { period: period.period, entitled_qty: period.entitled_qty, used_before: period.used_qty, used_now: bonusUsed, left_after: bonusLeft } : null,
-    totals: { subtotal, discount: input.discount, total, deposit_amount: 0, grand_total: total },
+    totals: { subtotal, discount: input.discount, total, deposit_amount: tanks ? tanks.deposit : 0, grand_total: total + (tanks ? tanks.deposit : 0) },
   };
+}
+
+// Plant tanks going out with water and empties coming back. null when the bill has no water and no empties.
+async function tankSwap(customer, lines, returnedInput, t) {
+  const out = lines.filter((l) => l.product.kind === 'WATER').reduce((s, l) => s + l.qty_total, 0);
+  if (!out && !returnedInput) return null;
+  if (customer.category === 'AGENT') throw AppError.badRequest('tanks_returned: agents use their own tanks');
+  // Default: swap as many empties as the customer holds; tanks beyond that are new tanks left with them
+  const returned = returnedInput ?? Math.min(out, customer.tanks_held);
+  const net = out - returned;
+  const heldAfter = customer.tanks_held + net;
+  if (heldAfter < 0) throw AppError.conflict(`The customer holds only ${customer.tanks_held} of our tanks`, { code: 'TANKS_NOT_HELD', held: customer.tanks_held });
+  let rate = 0;
+  let deposit = 0;
+  if (customer.deposit_required) {
+    // Extra tanks given back by a deposit customer are a refund, done from the customer's tanks
+    if (net < 0) throw AppError.conflict('Take back extra tanks with a deposit refund', { code: 'USE_TANK_RETURN' });
+    const settings = await CompanySetting.findOne({ order: [['id', 'ASC']], transaction: t });
+    rate = settings ? settings.tank_deposit_amount : 0;
+    deposit = net * rate;
+  }
+  return { out, returned, net, held_before: customer.tanks_held, held_after: heldAfter, deposit_rate: rate, deposit };
 }
 
 const view = (built) => ({
   bonus: built.bonus,
+  tanks: built.tanks,
   bonus_missing: built.customer.category === 'AGENT' && !built.period,
   totals: built.totals,
   lines: built.lines.map(({ product, ...l }) => ({ ...l, product_code: product.code, product_name: product.name })),
@@ -130,6 +157,7 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
     }
   }
   if (built.bonusUsed > 0) await built.period.increment('used_qty', { by: built.bonusUsed, transaction: t });
+  if (built.tanks) await recordTanks(t, ctx, built.customer, sale, built.tanks);
   await ledger.adjustCustomerBalance(t, input.customer_id, built.totals.grand_total);
   await audit.log(ctx, { action: 'CREATE', table: 'sales', recordId: sale.id, after: { ...sale.get({ plain: true }), lines: view(built).lines } }, t);
 
@@ -142,6 +170,28 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
     });
   }
   return sale.id;
+}
+
+async function recordTanks(t, ctx, customer, sale, tanks) {
+  const base = { moved_at: new Date(), customer_id: customer.id, sale_id: sale.id, note: sale.sale_no, created_by: ctx.user.id };
+  if (tanks.out) await TankMovement.create({ ...base, type: 'OUT', qty: tanks.out, deposit_amount: tanks.deposit }, { transaction: t });
+  if (tanks.returned) await TankMovement.create({ ...base, type: 'RETURN', qty: -tanks.returned, deposit_amount: 0 }, { transaction: t });
+  await customer.update({ tanks_held: tanks.held_after, deposit_balance: customer.deposit_balance + tanks.deposit }, { transaction: t });
+}
+
+// Undo a voided bill's tanks; refused when those tanks or that deposit were already handed back
+async function reverseTanks(t, ctx, sale) {
+  const moves = await TankMovement.findAll({ where: { sale_id: sale.id }, transaction: t });
+  if (!moves.length) return;
+  const qty = moves.reduce((s, x) => s + x.qty, 0);
+  const deposit = moves.reduce((s, x) => s + x.deposit_amount, 0);
+  if (!qty && !deposit) return;
+  const customer = await Customer.findByPk(sale.customer_id, { transaction: t, lock: t.LOCK.UPDATE });
+  if (customer.tanks_held - qty < 0 || customer.deposit_balance - deposit < 0) {
+    throw AppError.conflict('The tanks or deposit of this bill were already returned', { code: 'TANKS_ALREADY_RETURNED' });
+  }
+  await TankMovement.create({ moved_at: new Date(), customer_id: customer.id, sale_id: sale.id, type: 'ADJUST', qty: -qty, deposit_amount: -deposit, note: `void ${sale.sale_no}`, created_by: ctx.user.id }, { transaction: t });
+  await customer.update({ tanks_held: customer.tanks_held - qty, deposit_balance: customer.deposit_balance - deposit }, { transaction: t });
 }
 
 async function voidSale(id, body, ctx) {
@@ -163,6 +213,7 @@ async function voidSale(id, body, ctx) {
         await period.decrement('used_qty', { by: item.qty_free, transaction: t });
       }
     }
+    await reverseTanks(t, ctx, sale);
     await ledger.adjustCustomerBalance(t, sale.customer_id, -sale.balance_due);
     // A delivered stop goes back to the queue: still to visit on an open run, carried on a closed one
     const stop = await m.DeliveryStop.findOne({ where: { sale_id: sale.id }, transaction: t, lock: t.LOCK.UPDATE });

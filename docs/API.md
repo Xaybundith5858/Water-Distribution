@@ -12,11 +12,26 @@ Lists take `?page=&limit=` (max 200) and return `{ data, page, limit, total }`.
 | GET/PATCH | `/master/:entity/:id` | read / write per entity |
 | GET | `/customers/:id/prices` | customers.view |
 | POST | `/customers/:id/prices` `{product_id, price, effective_from}` | customers.manage |
+| GET | `/customers/:id/tanks` → `{customer, deposit_rate, movements}` | customers.view |
+| POST | `/customers/:id/tanks/return` `{qty, money_account_id?, note?}` | customers.manage |
+| POST | `/customers/:id/tanks/adjust` `{tanks_held, deposit_balance?, note}` | customers.manage |
 
 Entities: `employees` (write settings.manage; salary hidden without payroll.manage), `customers` (customers.view / customers.manage),
 `products` (products.manage), `vehicles`, `expense-categories` (settings.manage), `suppliers` (purchases.manage),
-`money-accounts` (money.manage; balance hidden without money.view). Rows are deactivated (`is_active:false`), never deleted.
-List filters: `?q=` search, `?active=true|false|all`, plus `category`, `kind` or `type` per entity.
+`money-accounts` (money.manage; balance hidden without money.view),
+`areas` (customers.manage; `level` PROVINCE/DISTRICT/VILLAGE + `parent_id`, name unique per parent, level/parent fixed after create),
+`list-items` (settings.manage; `list_key` POSITION / SKIP_REASON). Rows are deactivated (`is_active:false`), never deleted.
+List filters: `?q=` search, `?active=true|false|all`, plus `category`, `kind`, `type`, `level`, `list_key` per entity;
+id filters `?village_id=` (customers), `?parent_id=` (areas), `none` = empty.
+
+- `code` of customers (A001 agents, C001 others) and employees (E001) is always made by the system, in order, never reused; a code in the request is ignored.
+- PATCH changes only the fields sent; `null` clears an optional field (a required field sent as null is ignored).
+- Customers return `village_id` plus `village, district_id, district, province_id, province`; employees return `position_id, position_name`.
+- Plant tanks: a bill with WATER sends tanks out; `tanks_returned` (default: as many as the customer holds, up to the qty) comes back.
+  Customers with `deposit_required` pay `company.tank_deposit_amount` per extra tank kept: `sales.deposit_amount`, inside `grand_total`
+  but not in revenue (`total`). Giving back more than going out on a bill is refused (`USE_TANK_RETURN`): use `/tanks/return`,
+  which pays the deposit back from a money account (`DEPOSIT` movement). Voiding a bill reverses its tanks (`TANKS_ALREADY_RETURNED` if gone).
+- Payments: any active money account, whatever the method (cash and transfers may land in the same account).
 
 ## Sales and free tanks
 | Method | Path | Permission |
@@ -128,7 +143,7 @@ Caps are taken from CAP stock.
 ## Shop details (`settings.manage`)
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/settings/company` | name, phone, address, receipt_footer, wash_rate, debt_alert_days |
+| GET | `/settings/company` | name, phone, address, receipt_footer, wash_rate, debt_alert_days, tank_deposit_amount |
 | PATCH | `/settings/company` | any of those fields; name 1-160, wash_rate 0..1,000,000 kip, debt_alert_days 1..3650; blank text becomes null; audited |
 
 The wash rate is copied onto each batch when it is recorded, so a new rate never changes past wages. `GET /company` (slips) stays open to every signed-in user.

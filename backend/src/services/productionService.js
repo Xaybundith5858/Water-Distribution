@@ -1,4 +1,6 @@
-// Washing/filling batches. Wage = tanks x wash rate, split equally among the workers present (B5).
+// Washing/filling batches. Wage = tanks x wash rate. Two ways to record (owner, 2026-11-06):
+// - per person: workers [{ employee_id, qty }], each paid for their own count
+// - counted together: worker_ids + qty_washed, the total split equally among them
 // Caps used come out of CAP stock. The daily reconcile compares tanks washed with tanks sold.
 const { Op, QueryTypes } = require('sequelize');
 const m = require('../models');
@@ -12,13 +14,21 @@ const { splitEvenly } = require('../utils/money');
 const { sequelize, ProductionBatch, ProductionWorker, Employee, Product, CompanySetting } = m;
 
 function parseInput(body) {
-  const workers = v.arr(body.worker_ids, 'worker_ids', { max: 30 }).map((w, i) => v.id(w, `worker_ids[${i}]`));
+  const perPerson = body.workers != null;
+  const counts = perPerson
+    ? v.arr(body.workers, 'workers', { max: 30 }).map((w, i) => ({
+      employee_id: v.id(w && w.employee_id, `workers[${i}].employee_id`),
+      qty: v.int(w && w.qty, `workers[${i}].qty`, { min: 1, max: 100000 }),
+    }))
+    : null;
+  const workers = perPerson ? counts.map((c) => c.employee_id) : v.arr(body.worker_ids, 'worker_ids', { max: 30 }).map((w, i) => v.id(w, `worker_ids[${i}]`));
   if (new Set(workers).size !== workers.length) throw AppError.badRequest('worker_ids: each worker may appear only once');
   return {
+    counts,
     batch_date: v.date(body.batch_date, 'batch_date'),
     shift: v.oneOf(body.shift, 'shift', ['MORNING', 'EVENING', 'EXTRA'], { optional: true }),
     team_name: v.str(body.team_name, 'team_name', { optional: true, max: 60 }),
-    qty_washed: v.int(body.qty_washed, 'qty_washed', { min: 1, max: 100000 }),
+    qty_washed: perPerson ? counts.reduce((sum, c) => sum + c.qty, 0) : v.int(body.qty_washed, 'qty_washed', { min: 1, max: 100000 }),
     caps_used: v.int(body.caps_used, 'caps_used', { optional: true, min: 0, max: 100000 }) ?? 0,
     note: v.str(body.note, 'note', { optional: true }),
     workers,
@@ -42,8 +52,8 @@ async function create(body, ctx) {
     const settings = await CompanySetting.findOne({ order: [['id', 'ASC']], transaction: t });
     const rate = settings ? settings.wash_rate : 0;
     const wageTotal = input.qty_washed * rate;
-    const wages = splitEvenly(wageTotal, ordered.length);
-    const shares = splitEvenly(input.qty_washed * 100, ordered.length);
+    const wages = input.counts ? input.counts.map((c) => c.qty * rate) : splitEvenly(wageTotal, ordered.length);
+    const shares = input.counts ? input.counts.map((c) => c.qty * 100) : splitEvenly(input.qty_washed * 100, ordered.length);
 
     const batchNo = await docNo.next('PD', t, new Date(`${input.batch_date}T12:00:00+07:00`));
     const batch = await ProductionBatch.create({

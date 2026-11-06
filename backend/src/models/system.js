@@ -30,7 +30,7 @@ module.exports = (sequelize) => {
     nickname: { type: DataTypes.STRING(60), allowNull: false },
     full_name: DataTypes.STRING(160),
     phone: DataTypes.STRING(40),
-    position: DataTypes.STRING(60),
+    position_id: DataTypes.INTEGER.UNSIGNED,
     monthly_salary: money(),
     is_washer: flag(),
     is_active: flag(true),
@@ -76,6 +76,8 @@ module.exports = (sequelize) => {
     User.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
   };
   AuditLog.associate = (m) => AuditLog.belongsTo(m.User, { foreignKey: 'user_id', as: 'user' });
+
+  Employee.associate = (m) => Employee.belongsTo(m.ListItem, { foreignKey: 'position_id', as: 'position' });
 
   return { CompanySetting, Role, RolePermission, Employee, User, AuditLog, DocumentSequence };
 };

@@ -3,16 +3,23 @@
     <PageHeader :title="t('nav.customers')" :subtitle="t('customers.subtitle')" />
     <v-card>
       <MasterCrud
+        ref="crud"
         entity="customers"
         :title="t('customers.one')"
         icon="mdi-account-group-outline"
         write-permission="customers.manage"
         :fields="fields"
         :extra-headers="[{ title: '', key: 'actions', align: 'end', sortable: false }]"
+        :form-extras="['province_id', 'district_id']"
+        :dialog-width="760"
       >
+        <template #field-village_id="{ form }">
+          <AreaPicker v-model="form.village_id" :province-id="form.province_id" :district-id="form.district_id" />
+        </template>
         <template #row-actions="{ item }">
           <span class="row-actions">
             <v-btn size="small" variant="text" prepend-icon="mdi-tag-outline" @click.stop="priceFor = item">{{ t('customers.prices') }}</v-btn>
+            <v-btn v-if="item.category === 'RETAIL'" size="small" variant="text" prepend-icon="mdi-water-outline" @click.stop="tankFor = item">{{ t('tanks.button') }}</v-btn>
           </span>
         </template>
       </MasterCrud>
@@ -50,6 +57,8 @@
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <TankDialog :customer="tankFor" @close="tankFor = null" @changed="crud?.reload()" />
   </div>
 </template>
 
@@ -63,6 +72,8 @@ import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
 import MasterCrud from '@/components/MasterCrud.vue';
+import AreaPicker from '@/components/AreaPicker.vue';
+import TankDialog from '@/components/customers/TankDialog.vue';
 import { kip, shortDate, todayISO } from '@/utils/format';
 
 const { t } = useI18n();
@@ -76,12 +87,14 @@ const categoryOptions = (tt) => [
   { value: 'RETAIL', title: tt('customers.retail') },
 ];
 const fields = [
-  { key: 'code', label: 'master.code', column: true, hint: 'master.codeHint' },
+  { key: 'code', label: 'master.code', column: true, readonly: true },
   { key: 'name', label: 'master.name', column: true, required: true },
   { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL' },
   { key: 'phone', label: 'master.phone', column: true },
-  { key: 'district', label: 'customers.district', column: true },
-  { key: 'village', label: 'customers.village', column: true },
+  { key: 'village_id', type: 'slot', label: 'places.village' },
+  { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', ') },
+  { key: 'deposit_required', label: 'tanks.depositRequired', type: 'bool', hint: 'tanks.depositRequiredHint' },
+  { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
   { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int', hint: 'customers.deliverySeqHint' },
   { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', hint: 'customers.bonusHint', default: 0 },
   { key: 'address', label: 'customers.address', wide: true },
@@ -92,6 +105,8 @@ const fields = [
 ];
 
 const priceFor = ref(null);
+const tankFor = ref(null);
+const crud = ref(null);
 const prices = ref([]);
 const pricesLoading = ref(false);
 const priceError = ref('');

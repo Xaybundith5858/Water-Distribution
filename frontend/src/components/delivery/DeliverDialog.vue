@@ -40,12 +40,18 @@
               <span>{{ t('sales.discount') }}</span>
               <v-text-field v-model.number="discount" type="number" min="0" density="compact" hide-details class="discount" />
             </div>
+            <div v-if="quote.totals.deposit_amount" class="q-line">
+              <span>{{ t('tanks.depositLine', { n: quote.tanks.net, rate: kip(quote.tanks.deposit_rate) }) }}</span>
+              <span class="num">{{ kip(quote.totals.deposit_amount) }}</span>
+            </div>
             <div class="q-line grand">
               <span>{{ t('sales.grandTotal') }}</span>
               <span class="num">{{ kip(quote.totals.grand_total) }} {{ t('common.kip') }}</span>
             </div>
           </template>
         </div>
+
+        <TankSwap v-if="quote" v-model="tanksReturned" :tanks="quote.tanks" />
 
         <template v-if="canPay && quote && quote.totals.grand_total > 0">
           <span class="field-label">{{ t('payments.method') }}</span>
@@ -54,8 +60,8 @@
             <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
             <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
           </v-btn-toggle>
-          <div v-if="payMode !== 'LATER'" class="pay-grid">
-            <v-select v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+          <div v-if="payMode !== 'LATER'" class="pay-grid" :class="{ single: accountItems.length === 1 }">
+            <v-select v-if="accountItems.length !== 1" v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
             <v-text-field v-model.number="amount" type="number" min="1" inputmode="numeric" :label="t('common.amount')" :suffix="t('common.kip')" />
           </div>
         </template>
@@ -78,6 +84,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty } from '@/utils/format';
+import TankSwap from '@/components/sales/TankSwap.vue';
 
 // stop: the stop being delivered (null = closed); run: its run, for date and shift
 const props = defineProps({ run: { type: Object, default: null }, stop: { type: Object, default: null } });
@@ -97,6 +104,7 @@ const extraProducts = computed(() => products.items.value.filter((p) => p.is_sel
 const water = reactive({ product_id: null, qty: 1, gift_qty: 0 });
 const extras = ref([]);
 const discount = ref(0);
+const tanksReturned = ref(null);
 const payMode = ref('CASH');
 const accountId = ref(null);
 const amount = ref(null);
@@ -106,19 +114,21 @@ const quoteError = ref('');
 const saving = ref(false);
 const error = ref('');
 
-// The account last used for each method is remembered on this device only
-const ACC_KEY = 'delivery.account.';
-const remembered = (method) => {
+// The account last used is remembered on this device only. Cash and transfers may land in the same
+// account, so every active account is offered whatever the method.
+const ACC_KEY = 'delivery.account';
+const remembered = () => {
   try {
-    return Number(localStorage.getItem(ACC_KEY + method)) || null;
+    return Number(localStorage.getItem(ACC_KEY)) || null;
   } catch {
     return null;
   }
 };
-const accountItems = computed(() => accounts.items.value.filter((a) => a.type === (payMode.value === 'TRANSFER' ? 'BANK' : 'CASH')));
+const accountItems = computed(() => accounts.items.value);
 function pickAccount() {
   const list = accountItems.value;
-  const last = remembered(payMode.value);
+  if (list.some((a) => a.id === accountId.value)) return;
+  const last = remembered();
   accountId.value = list.find((a) => a.id === last)?.id ?? list[0]?.id ?? null;
 }
 
@@ -127,6 +137,8 @@ watch(() => props.stop, (stop) => {
   Object.assign(water, { product_id: waterProducts.value[0]?.id ?? null, qty: stop.qty_planned || 1, gift_qty: 0 });
   extras.value = [];
   discount.value = 0;
+  tanksReturned.value = null;
+  accountId.value = null;
   payMode.value = canPay ? 'CASH' : 'LATER';
   quote.value = null;
   error.value = '';
@@ -136,7 +148,7 @@ watch(() => props.stop, (stop) => {
 watch(waterProducts, (list) => {
   if (!water.product_id && list.length) water.product_id = list[0].id;
 });
-watch([payMode, accountItems], pickAccount);
+watch(accountItems, pickAccount);
 
 const items = computed(() => {
   const out = [];
@@ -151,7 +163,7 @@ const items = computed(() => {
 
 let timer = null;
 let seq = 0;
-watch([items, discount, () => props.stop], () => {
+watch([items, discount, tanksReturned, () => props.stop], () => {
   clearTimeout(timer);
   if (!props.stop || !items.value.length) {
     quote.value = null;
@@ -164,7 +176,7 @@ watch([items, discount, () => props.stop], () => {
     try {
       const q = await api('/sales/quote', {
         method: 'POST',
-        body: { sale_date: props.run.run_date, shift: props.run.shift, channel: 'WEEKEND', customer_id: props.stop.customer_id, discount: Number.isInteger(discount.value) ? discount.value : 0, items: items.value },
+        body: { sale_date: props.run.run_date, shift: props.run.shift, channel: 'WEEKEND', customer_id: props.stop.customer_id, discount: Number.isInteger(discount.value) ? discount.value : 0, tanks_returned: tanksReturned.value ?? undefined, items: items.value },
       });
       if (mine !== seq) return;
       quote.value = q;
@@ -188,13 +200,13 @@ async function save() {
   if (!canSave.value) return;
   saving.value = true;
   error.value = '';
-  const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0 };
+  const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0, tanks_returned: tanksReturned.value ?? undefined };
   if (paying.value) body.payment = { method: payMode.value, money_account_id: accountId.value, amount: amount.value };
   try {
     const run = await api(`/delivery/runs/${props.run.id}/stops/${props.stop.id}/deliver`, { method: 'POST', body });
     if (paying.value) {
       try {
-        localStorage.setItem(ACC_KEY + payMode.value, String(accountId.value));
+        localStorage.setItem(ACC_KEY, String(accountId.value));
       } catch {
         // a private window keeps no memory; the first account is picked next time
       }
@@ -309,6 +321,9 @@ function close() {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 var(--sp-3);
+}
+.pay-grid.single {
+  grid-template-columns: 1fr;
 }
 @media (max-width: 600px) {
   .pay-grid {

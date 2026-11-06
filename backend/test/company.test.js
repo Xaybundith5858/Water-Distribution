@@ -30,7 +30,7 @@ describe('company settings', () => {
     }
     const res = await owner.get('/settings/company');
     assert.equal(res.status, 200);
-    assert.deepEqual(Object.keys(res.body).sort(), ['address', 'debt_alert_days', 'name', 'phone', 'receipt_footer', 'wash_rate']);
+    assert.deepEqual(Object.keys(res.body).sort(), ['address', 'debt_alert_days', 'name', 'phone', 'receipt_footer', 'tank_deposit_amount', 'wash_rate']);
   });
 
   test('bad values are refused and nothing changes', async () => {

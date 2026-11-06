@@ -76,6 +76,10 @@
                 <span>{{ t('sales.discount') }}</span>
                 <v-text-field v-model.number="form.discount" type="number" min="0" density="compact" hide-details class="discount" />
               </div>
+              <div v-if="quote.totals.deposit_amount" class="total-row">
+                <span>{{ t('tanks.depositLine', { n: quote.tanks.net, rate: kip(quote.tanks.deposit_rate) }) }}</span>
+                <span class="num">{{ kip(quote.totals.deposit_amount) }}</span>
+              </div>
               <div class="total-row grand">
                 <span>{{ t('sales.grandTotal') }}</span>
                 <span class="num">{{ kip(quote.totals.grand_total) }} {{ t('common.kip') }}</span>
@@ -84,10 +88,12 @@
           </template>
         </div>
 
+        <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" />
+
         <v-checkbox v-model="payNow" :label="t('sales.payNow')" hide-details density="compact" :disabled="!quote || quote.totals.grand_total === 0" />
         <div v-if="payNow" class="form-grid">
           <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
-          <v-select v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+          <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
           <v-text-field v-model.number="pay.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
         </div>
       </v-card-text>
@@ -108,6 +114,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, todayISO, nowLocalInput } from '@/utils/format';
+import TankSwap from './TankSwap.vue';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -136,6 +143,7 @@ const blank = () => ({
   shift: Number(nowLocalInput().slice(11, 13)) < 12 ? 'MORNING' : 'EVENING',
   channel: 'VILLAGE',
   discount: 0,
+  tanks_returned: null,
   items: [{ product_id: null, qty: null, gift_qty: 0 }],
 });
 const form = reactive(blank());
@@ -148,7 +156,8 @@ const saving = ref(false);
 const error = ref('');
 
 const customer = computed(() => customers.items.value.find((c) => c.id === form.customer_id));
-const accountItems = computed(() => accounts.items.value.filter((a) => a.type === (pay.method === 'CASH' ? 'CASH' : 'BANK')));
+// Cash and transfers may land in the same account: every active account is offered
+const accountItems = computed(() => accounts.items.value);
 
 function defaultProduct(category) {
   const kind = category === 'AGENT' ? 'FILL' : 'WATER';
@@ -157,6 +166,7 @@ function defaultProduct(category) {
 
 // Agents always buy through the AGENT channel; others default to weekend on Sat/Sun
 watch(customer, (c) => {
+  form.tanks_returned = null;
   if (!c) return;
   if (c.category === 'AGENT') form.channel = 'AGENT';
   else {
@@ -176,7 +186,6 @@ watch(() => props.modelValue, (open) => {
   quoteError.value = '';
 });
 
-watch(() => pay.method, () => { pay.money_account_id = accountItems.value[0]?.id ?? null; });
 watch(payNow, (on) => {
   if (on) {
     pay.amount = quote.value?.totals.grand_total ?? null;
@@ -195,6 +204,7 @@ const body = computed(() => ({
   channel: form.channel,
   customer_id: form.customer_id,
   discount: Number.isInteger(form.discount) ? form.discount : 0,
+  tanks_returned: form.tanks_returned ?? undefined,
   items: validItems.value.map((i) => ({ product_id: i.product_id, qty: i.qty, gift_qty: Number.isInteger(i.gift_qty) ? i.gift_qty : 0 })),
 }));
 

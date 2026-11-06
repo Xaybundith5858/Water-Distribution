@@ -9,52 +9,56 @@ const AppError = require('../utils/AppError');
 const audit = require('./auditService');
 const docNo = require('./documentNumberService');
 const saleService = require('./saleService');
+const { placeInclude, flattenPlace } = require('../utils/place');
 
 const { sequelize, DeliveryRun, DeliveryStop, Customer, Sale, SaleItem, Product } = m;
 const SHIFTS = ['MORNING', 'EVENING', 'EXTRA'];
-const CUSTOMER_FIELDS = ['id', 'code', 'name', 'phone', 'address', 'village', 'district', 'lat', 'lng', 'note', 'balance_due', 'delivery_seq'];
+const CUSTOMER_FIELDS = ['id', 'code', 'name', 'phone', 'address', 'village_id', 'lat', 'lng', 'note', 'balance_due', 'delivery_seq', 'tanks_held', 'deposit_required', 'deposit_balance'];
+// A customer with its place chain (village > district > province)
+const customerInclude = (as = 'customer') => ({ model: Customer, as, attributes: CUSTOMER_FIELDS, include: [placeInclude(m)] });
 
-// Active retail customers in queue order: district, village, delivery_seq (unset last), name
-const queueOrder = [
-  [sequelize.literal('district IS NULL'), 'ASC'], ['district', 'ASC'],
-  [sequelize.literal('village IS NULL'), 'ASC'], ['village', 'ASC'],
-  [sequelize.literal('delivery_seq IS NULL'), 'ASC'], ['delivery_seq', 'ASC'], ['name', 'ASC'],
-];
-
-// Districts and their villages with how many active retail customers each has (for the route picker)
+// Districts with their villages and how many active retail customers live in each (for the route picker).
+// Customers without a village are grouped under district_id null / village_id null.
 async function routeOptions() {
-  const rows = await Customer.findAll({
-    attributes: ['district', 'village', [sequelize.fn('COUNT', sequelize.col('id')), 'customers']],
-    where: { category: 'RETAIL', is_active: true },
-    group: ['district', 'village'],
-    order: [[sequelize.literal('district IS NULL'), 'ASC'], ['district', 'ASC'], [sequelize.literal('village IS NULL'), 'ASC'], ['village', 'ASC']],
-    raw: true,
-  });
+  const [rows] = await sequelize.query(`
+    SELECT d.id AS district_id, d.name AS district, p.name AS province, v.id AS village_id, v.name AS village, COUNT(c.id) AS customers
+      FROM customers c
+      LEFT JOIN areas v ON v.id = c.village_id
+      LEFT JOIN areas d ON d.id = v.parent_id
+      LEFT JOIN areas p ON p.id = d.parent_id
+     WHERE c.category = 'RETAIL' AND c.is_active = 1
+     GROUP BY d.id, d.name, p.name, v.id, v.name
+     ORDER BY d.id IS NULL, p.name, d.name, v.name`);
   const districts = new Map();
   for (const r of rows) {
-    const key = r.district || '';
-    if (!districts.has(key)) districts.set(key, { district: r.district, customers: 0, villages: [] });
+    const key = r.district_id || 0;
+    if (!districts.has(key)) districts.set(key, { district_id: r.district_id, district: r.district, province: r.province, customers: 0, villages: [] });
     const d = districts.get(key);
     d.customers += Number(r.customers);
-    d.villages.push({ village: r.village, customers: Number(r.customers) });
+    d.villages.push({ village_id: r.village_id, village: r.village, customers: Number(r.customers) });
   }
   return { data: [...districts.values()] };
 }
 
-// Customers of the chosen villages in queue order; a null village is asked for as ''
+// Customers of the chosen villages in queue order: village name, delivery_seq (unset last), name.
+// village_ids may hold 'none' for customers without a village.
 async function routeCustomers(query) {
-  const district = query.district === undefined ? undefined : (query.district || null);
-  const villages = [].concat(query.villages ?? query.village ?? []).map((x) => (x === '' ? null : String(x)));
-  const where = { category: 'RETAIL', is_active: true };
-  if (district !== undefined) where.district = district;
-  if (villages.length) {
-    const named = villages.filter((x) => x !== null);
-    const or = [];
-    if (named.length) or.push({ village: { [Op.in]: named } });
-    if (named.length !== villages.length) or.push({ village: null });
-    where[Op.or] = or;
-  }
-  return { data: await Customer.findAll({ attributes: CUSTOMER_FIELDS, where, order: queueOrder }) };
+  const ids = [].concat(query.village_ids ?? []).map(String).filter(Boolean);
+  if (!ids.length) return { data: [] };
+  const named = ids.filter((x) => x !== 'none').map((x, i) => v.id(x, `village_ids[${i}]`));
+  const or = [];
+  if (named.length) or.push({ village_id: { [Op.in]: named } });
+  if (named.length !== ids.length) or.push({ village_id: null });
+  const rows = await Customer.findAll({
+    attributes: CUSTOMER_FIELDS,
+    where: { category: 'RETAIL', is_active: true, [Op.or]: or },
+    include: [placeInclude(m)],
+    order: [
+      [sequelize.literal('`villageArea`.`name` IS NULL'), 'ASC'], [{ model: m.Area, as: 'villageArea' }, 'name', 'ASC'],
+      [sequelize.literal('`Customer`.`delivery_seq` IS NULL'), 'ASC'], ['delivery_seq', 'ASC'], ['name', 'ASC'],
+    ],
+  });
+  return { data: rows.map((r) => flattenPlace(r.get({ plain: true }))) };
 }
 
 // CARRIED stops that no later run has picked up yet
@@ -62,12 +66,16 @@ async function carryover() {
   const stops = await DeliveryStop.findAll({
     where: { status: 'CARRIED', id: { [Op.notIn]: sequelize.literal('(SELECT carried_from_id FROM delivery_stops WHERE carried_from_id IS NOT NULL)') } },
     include: [
-      { model: Customer, as: 'customer', attributes: CUSTOMER_FIELDS },
+      customerInclude(),
       { model: DeliveryRun, as: 'run', attributes: ['id', 'run_no', 'run_date', 'shift'] },
     ],
     order: [[{ model: DeliveryRun, as: 'run' }, 'run_date', 'ASC'], ['seq', 'ASC']],
   });
-  return { data: stops };
+  return { data: stops.map((st) => {
+    const plain = st.get({ plain: true });
+    flattenPlace(plain.customer);
+    return plain;
+  }) };
 }
 
 async function lockRun(t, id, { open = true } = {}) {
@@ -105,8 +113,8 @@ async function createRun(body, ctx) {
     qty_loaded: v.int(body.qty_loaded, 'qty_loaded', { min: 0, max: 100000 }),
     note: v.str(body.note, 'note', { optional: true }),
   };
-  const carryIds = (body.carry_ids == null ? [] : v.arr(body.carry_ids, 'carry_ids', { max: 500 })).map((x, i) => v.id(x, `carry_ids[${i}]`));
-  const customerIds = (body.customer_ids == null ? [] : v.arr(body.customer_ids, 'customer_ids', { max: 500 })).map((x, i) => v.id(x, `customer_ids[${i}]`));
+  const carryIds = (body.carry_ids == null ? [] : v.arr(body.carry_ids, 'carry_ids', { min: 0, max: 500 })).map((x, i) => v.id(x, `carry_ids[${i}]`));
+  const customerIds = (body.customer_ids == null ? [] : v.arr(body.customer_ids, 'customer_ids', { min: 0, max: 500 })).map((x, i) => v.id(x, `customer_ids[${i}]`));
   if (new Set(customerIds).size !== customerIds.length) throw AppError.badRequest('customer_ids: each customer may appear only once');
 
   const id = await sequelize.transaction(async (t) => {
@@ -195,7 +203,7 @@ async function deliver(runId, stopId, body, ctx) {
 
     const input = saleService.parseInput({
       sale_date: run.run_date, shift: run.shift, channel: 'WEEKEND', customer_id: stop.customer_id,
-      discount: body.discount, note: body.note, items: body.items,
+      discount: body.discount, note: body.note, items: body.items, tanks_returned: body.tanks_returned,
     });
     saleService.checkDiscountRight(input, ctx.user);
     const saleId = await saleService.createInTransaction(t, ctx, input, null, { deliveryRunId: run.id });
@@ -295,7 +303,7 @@ async function getRun(id) {
       {
         model: DeliveryStop, as: 'stops',
         include: [
-          { model: Customer, as: 'customer', attributes: CUSTOMER_FIELDS },
+          customerInclude(),
           { model: Sale, as: 'sale', attributes: ['id', 'sale_no', 'grand_total', 'paid_amount', 'balance_due', 'payment_status', 'status'] },
           { model: DeliveryStop, as: 'carriedFrom', attributes: ['id', 'run_id', 'skip_reason'], include: [{ model: DeliveryRun, as: 'run', attributes: ['run_no', 'run_date'] }] },
         ],
@@ -311,6 +319,7 @@ async function getRun(id) {
   let billed = 0;
   let collected = 0;
   for (const s of plain.stops) {
+    flattenPlace(s.customer);
     s.tanks = s.sale_id ? tanks.get(Number(s.sale_id)) || 0 : 0;
     if (s.sale) {
       delivered += s.tanks;

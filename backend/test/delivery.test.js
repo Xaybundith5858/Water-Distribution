@@ -19,6 +19,7 @@ describe('delivery queue', () => {
   let vehicle;
   let driver;
   const c = {};
+  const places = {};
   let run;
   const reload = async (model, id) => (await model.findByPk(id)).get({ plain: true });
   const stopOf = (r, customer) => r.stops.find((s) => s.customer_id === customer.id);
@@ -33,16 +34,24 @@ describe('delivery queue', () => {
     // A cap product of its own, so other test files' cap stock is untouched
     cap = (await admin.post('/master/products', { code: 'CAPDLV', name: 'ຝາ (dlv)', unit: 'ອັນ', kind: 'CAP', is_sellable: true, track_stock: true })).body;
     await admin.post('/stock/adjustments', { mode: 'OPENING', product_id: cap.id, qty: 10, date: '2026-11-01' });
+    const area = async (level, name, parent) => (await admin.post('/master/areas', { level, name, parent_id: parent?.id })).body;
+    const prov = await area('PROVINCE', 'ນະຄອນຫຼວງ (dlv)');
+    const xay = await area('DISTRICT', 'ໄຊທານີ (dlv)', prov);
+    const sis = await area('DISTRICT', 'ສີສັດຕະນາກ (dlv)', prov);
+    places.phonthan = await area('VILLAGE', 'ໂພນທັນ (dlv)', xay);
+    places.dongdok = await area('VILLAGE', 'ດົງໂດກ (dlv)', xay);
+    places.thongkang = await area('VILLAGE', 'ທົ່ງກາງ (dlv)', sis);
+    places.xay = xay;
     const mk = async (key, body) => {
-      c[key] = (await admin.post('/master/customers', { category: 'RETAIL', district: 'ໄຊທານີ (dlv)', ...body })).body;
+      c[key] = (await admin.post('/master/customers', { category: 'RETAIL', ...body })).body;
       await admin.post(`/customers/${c[key].id}/prices`, { product_id: w20.id, price: 13000, effective_from: '2026-11-01' });
     };
     // Queue order inside ບ້ານໂພນທັນ: seq 1, seq 2, then the one without a seq
-    await mk('third', { name: 'ນາງ ຄຳ (dlv)', village: 'ໂພນທັນ (dlv)' });
-    await mk('second', { name: 'ທ້າວ ບຸນ (dlv)', village: 'ໂພນທັນ (dlv)', delivery_seq: 2, address: 'ຮ່ອມ 1' });
-    await mk('first', { name: 'ນາງ ແກ້ວ (dlv)', village: 'ໂພນທັນ (dlv)', delivery_seq: 1, phone: '020 5555 0001' });
-    await mk('other', { name: 'ທ້າວ ສີ (dlv)', village: 'ດົງໂດກ (dlv)', delivery_seq: 1 });
-    await mk('oncall', { name: 'ຮ້ານ ໃໝ່ (dlv)', district: 'ສີສັດຕະນາກ (dlv)', village: 'ທົ່ງກາງ (dlv)' });
+    await mk('third', { name: 'ນາງ ຄຳ (dlv)', village_id: places.phonthan.id });
+    await mk('second', { name: 'ທ້າວ ບຸນ (dlv)', village_id: places.phonthan.id, delivery_seq: 2, address: 'ຮ່ອມ 1' });
+    await mk('first', { name: 'ນາງ ແກ້ວ (dlv)', village_id: places.phonthan.id, delivery_seq: 1, phone: '020 5555 0001' });
+    await mk('other', { name: 'ທ້າວ ສີ (dlv)', village_id: places.dongdok.id, delivery_seq: 1 });
+    await mk('oncall', { name: 'ຮ້ານ ໃໝ່ (dlv)', village_id: places.thongkang.id });
     c.agent = (await admin.post('/master/customers', { name: 'ຕົວແທນ (dlv)', category: 'AGENT' })).body;
     cash = (await admin.post('/master/money-accounts', { name: 'ເງິນສົດ ຄົນຂັບ (dlv)', type: 'CASH' })).body;
     vehicle = (await admin.post('/master/vehicles', { plate_no: 'ກຂ 1234 (dlv)' })).body;
@@ -52,15 +61,19 @@ describe('delivery queue', () => {
   test('route options group villages under districts with customer counts', async () => {
     const res = await staff.get('/delivery/route-options');
     assert.equal(res.status, 200);
-    const d = res.body.data.find((x) => x.district === 'ໄຊທານີ (dlv)');
-    assert.equal(d.customers, 4);
-    assert.deepEqual(d.villages.map((x) => [x.village, x.customers]), [['ດົງໂດກ (dlv)', 1], ['ໂພນທັນ (dlv)', 3]]);
+    const d = res.body.data.find((x) => x.district_id === places.xay.id);
+    assert.deepEqual([d.district, d.province, d.customers], ['ໄຊທານີ (dlv)', 'ນະຄອນຫຼວງ (dlv)', 4]);
+    assert.deepEqual(d.villages.map((x) => [x.village_id, x.customers]), [[places.dongdok.id, 1], [places.phonthan.id, 3]]);
   });
 
   test('route customers come in queue order: delivery_seq first, unset last', async () => {
-    const res = await admin.get(`/delivery/route-customers?district=${encodeURIComponent('ໄຊທານີ (dlv)')}&villages=${encodeURIComponent('ໂພນທັນ (dlv)')}`);
+    const res = await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}`);
     assert.equal(res.status, 200);
     assert.deepEqual(res.body.data.map((x) => x.id), [c.first.id, c.second.id, c.third.id]);
+    assert.deepEqual([res.body.data[0].village, res.body.data[0].district], ['ໂພນທັນ (dlv)', 'ໄຊທານີ (dlv)']);
+    // Two villages: village name order, then the queue inside each
+    const both = await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}&village_ids=${places.dongdok.id}`);
+    assert.deepEqual(both.body.data.map((x) => x.id), [c.other.id, c.first.id, c.second.id, c.third.id]);
   });
 
   test('create a run: stops keep the given order, agents and bad input refused', async () => {
@@ -69,7 +82,7 @@ describe('delivery queue', () => {
     assert.equal((await admin.post('/delivery/runs', { ...base, customer_ids: [c.first.id, c.first.id] })).status, 400);
     assert.equal((await admin.post('/delivery/runs', { ...base, qty_loaded: -1 })).status, 400);
 
-    const res = await staff.post('/delivery/runs', { ...base, customer_ids: [c.first.id, c.second.id, c.third.id] });
+    const res = await staff.post('/delivery/runs', { ...base, carry_ids: [], customer_ids: [c.first.id, c.second.id, c.third.id] });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     run = res.body;
     assert.match(run.run_no, /^DR-\d{4}-\d{5}$/);

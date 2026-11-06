@@ -104,8 +104,9 @@ describe('sales, bonus and payments', () => {
     assert.equal((await reload(models.Customer, agent.id)).balance_due, 693000);
   });
 
-  test('payments refuse wrong account type, a wrong amount for the tanks, and overpayment', async () => {
-    assert.equal((await admin.post('/payments', { customer_id: agent.id, amount: 1000, method: 'TRANSFER', money_account_id: cash.id })).status, 400);
+  test('payments refuse an unknown account, a wrong amount for the tanks, and overpayment', async () => {
+    // Cash and transfer may land in any account (owner keeps one); the account must exist
+    assert.equal((await admin.post('/payments', { customer_id: agent.id, amount: 1000, method: 'TRANSFER', money_account_id: 999999 })).status, 400);
     assert.equal((await admin.post('/payments', { customer_id: agent.id, tank_count: 2, amount: 6000, method: 'CASH', money_account_id: cash.id })).status, 400);
     const over = await admin.post('/payments', { customer_id: agent.id, amount: 693001, method: 'TRANSFER', money_account_id: bank.id });
     assert.equal(over.status, 409);

@@ -5,7 +5,7 @@ const AppError = require('../utils/AppError');
 const v = require('../utils/validate');
 const audit = require('./auditService');
 
-const FIELDS = ['name', 'phone', 'address', 'receipt_footer', 'wash_rate', 'debt_alert_days'];
+const FIELDS = ['name', 'phone', 'address', 'receipt_footer', 'wash_rate', 'tank_deposit_amount', 'debt_alert_days'];
 const pick = (row) => Object.fromEntries(FIELDS.map((f) => [f, row[f] ?? null]));
 
 async function get() {
@@ -21,6 +21,8 @@ function clean(b) {
   if (b.address !== undefined) out.address = v.str(b.address, 'address', { optional: true, max: 255 });
   if (b.receipt_footer !== undefined) out.receipt_footer = v.str(b.receipt_footer, 'receipt_footer', { optional: true, max: 255 });
   if (b.wash_rate !== undefined) out.wash_rate = v.lak(b.wash_rate, 'wash_rate', { max: 1000000 });
+  // A new deposit applies to tanks handed out from now on; deposits already held keep their amount
+  if (b.tank_deposit_amount !== undefined) out.tank_deposit_amount = v.lak(b.tank_deposit_amount, 'tank_deposit_amount', { max: 10000000 });
   if (b.debt_alert_days !== undefined) out.debt_alert_days = v.int(b.debt_alert_days, 'debt_alert_days', { min: 1, max: 3650 });
   if (!Object.keys(out).length) throw AppError.badRequest('Nothing to update');
   return out;

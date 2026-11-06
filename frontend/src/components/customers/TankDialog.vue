@@ -1,0 +1,236 @@
+<template>
+  <v-dialog :model-value="!!customer" max-width="680" scrollable @update:model-value="!$event && $emit('close')">
+    <v-card v-if="customer">
+      <v-card-title class="dlg-title d-flex align-center">
+        {{ t('tanks.title') }} · {{ customer.name }}
+        <v-spacer />
+        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="$emit('close')" />
+      </v-card-title>
+      <v-card-text>
+        <v-alert v-if="error" type="error" density="compact" class="mb-3">{{ error }}</v-alert>
+        <v-progress-linear v-if="loading && !data" indeterminate color="primary" />
+        <template v-if="data">
+          <div class="facts">
+            <div class="fact">
+              <span class="fact-label">{{ t('tanks.held') }}</span>
+              <span class="fact-value num">{{ data.customer.tanks_held }}</span>
+            </div>
+            <div class="fact">
+              <span class="fact-label">{{ t('tanks.depositHeld') }}</span>
+              <span class="fact-value num">{{ data.customer.deposit_required || data.customer.deposit_balance ? `${kip(data.customer.deposit_balance)} ${t('common.kip')}` : t('tanks.noDeposit') }}</span>
+            </div>
+          </div>
+
+          <div v-if="canManage" class="actions">
+            <v-btn-toggle v-model="mode" divided variant="outlined" color="primary" density="comfortable">
+              <v-btn value="return" prepend-icon="mdi-keyboard-return" :disabled="!data.customer.tanks_held">{{ t('tanks.giveBack') }}</v-btn>
+              <v-btn value="adjust" prepend-icon="mdi-pencil-outline">{{ t('tanks.adjust') }}</v-btn>
+            </v-btn-toggle>
+          </div>
+
+          <div v-if="mode === 'return'" class="panel">
+            <p class="text-muted hint">{{ t('tanks.giveBackHint') }}</p>
+            <div class="form-row">
+              <v-text-field v-model.number="ret.qty" type="number" min="1" :max="data.customer.tanks_held" :label="t('tanks.qtyBack')" hide-details="auto" />
+              <v-select v-if="refund > 0 && accounts.items.value.length !== 1" v-model="ret.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('tanks.refundFrom')" :no-data-text="t('payments.noAccount')" hide-details="auto" />
+              <v-text-field v-model="ret.note" :label="t('common.note')" hide-details="auto" />
+            </div>
+            <div v-if="refund > 0" class="refund">
+              <span>{{ t('tanks.refund') }}</span>
+              <span class="num">{{ kip(refund) }} {{ t('common.kip') }}</span>
+            </div>
+            <div class="panel-actions">
+              <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canReturn" @click="doReturn">{{ t('tanks.confirmBack') }}</v-btn>
+            </div>
+          </div>
+
+          <div v-if="mode === 'adjust'" class="panel">
+            <p class="text-muted hint">{{ t('tanks.adjustHint') }}</p>
+            <div class="form-row">
+              <v-text-field v-model.number="adj.tanks_held" type="number" min="0" :label="t('tanks.held')" hide-details="auto" />
+              <v-text-field v-model.number="adj.deposit_balance" type="number" min="0" :label="t('tanks.depositHeld')" :suffix="t('common.kip')" hide-details="auto" />
+              <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" />
+            </div>
+            <div class="panel-actions">
+              <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canAdjust" @click="doAdjust">{{ t('common.save') }}</v-btn>
+            </div>
+          </div>
+
+          <div class="section-title">{{ t('tanks.history') }}</div>
+          <v-table v-if="data.movements.length" density="compact">
+            <thead>
+              <tr>
+                <th>{{ t('common.date') }}</th>
+                <th>{{ t('tanks.what') }}</th>
+                <th class="num">{{ t('tanks.qty') }}</th>
+                <th class="num">{{ t('tanks.deposit') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="m in data.movements" :key="m.id">
+                <td class="nowrap">{{ shortDateTime(m.moved_at) }}</td>
+                <td>{{ t(`tanks.type.${m.type}`) }} <span class="text-muted">{{ m.sale ? m.sale.sale_no : m.note }}</span></td>
+                <td class="num">{{ signed(m.qty) }}</td>
+                <td class="num">{{ m.deposit_amount ? signed(m.deposit_amount, true) : '' }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+          <p v-else class="text-muted">{{ t('tanks.noHistory') }}</p>
+        </template>
+      </v-card-text>
+    </v-card>
+  </v-dialog>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import { kip, shortDateTime } from '@/utils/format';
+
+// Plant tanks one customer holds: history, giving tanks back (with the deposit refund), and setting
+// the counts they had before the system.
+const props = defineProps({ customer: { type: Object, default: null } });
+const emit = defineEmits(['close', 'changed']);
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const accounts = useLookup('money-accounts');
+const canManage = computed(() => auth.can('customers.manage'));
+
+const data = ref(null);
+const loading = ref(false);
+const saving = ref(false);
+const error = ref('');
+const mode = ref(null);
+const ret = reactive({ qty: 1, money_account_id: null, note: '' });
+const adj = reactive({ tanks_held: 0, deposit_balance: 0, note: '' });
+
+async function load() {
+  loading.value = true;
+  error.value = '';
+  try {
+    data.value = await api(`/customers/${props.customer.id}/tanks`);
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function reset() {
+  mode.value = null;
+  const c = data.value?.customer;
+  Object.assign(ret, { qty: 1, money_account_id: accounts.items.value[0]?.id ?? null, note: '' });
+  Object.assign(adj, { tanks_held: c?.tanks_held ?? 0, deposit_balance: c?.deposit_balance ?? 0, note: '' });
+}
+
+watch(() => props.customer, async (c) => {
+  data.value = null;
+  if (!c) return;
+  await load();
+  reset();
+});
+watch(() => accounts.items.value, (list) => {
+  if (!ret.money_account_id) ret.money_account_id = list[0]?.id ?? null;
+});
+
+// Same rule as the server: qty x deposit, or everything left when the last tank comes back
+const refund = computed(() => {
+  const c = data.value?.customer;
+  if (!c || !c.deposit_balance || !Number.isInteger(ret.qty) || ret.qty < 1) return 0;
+  if (ret.qty >= c.tanks_held) return c.deposit_balance;
+  return Math.min(ret.qty * data.value.deposit_rate, c.deposit_balance);
+});
+const canReturn = computed(() => Number.isInteger(ret.qty) && ret.qty >= 1 && ret.qty <= (data.value?.customer.tanks_held ?? 0)
+  && (refund.value === 0 || !!ret.money_account_id) && !saving.value);
+const canAdjust = computed(() => Number.isInteger(adj.tanks_held) && adj.tanks_held >= 0
+  && Number.isInteger(adj.deposit_balance) && adj.deposit_balance >= 0 && !!adj.note.trim() && !saving.value);
+
+async function run(path, body) {
+  saving.value = true;
+  error.value = '';
+  try {
+    data.value = await api(`/customers/${props.customer.id}/tanks/${path}`, { method: 'POST', body });
+    notify.success(t('common.saved'));
+    emit('changed');
+    reset();
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+const doReturn = () => run('return', { qty: ret.qty, money_account_id: refund.value > 0 ? ret.money_account_id : undefined, note: ret.note.trim() || undefined });
+const doAdjust = () => run('adjust', { tanks_held: adj.tanks_held, deposit_balance: adj.deposit_balance, note: adj.note.trim() });
+
+const signed = (n, money = false) => `${n > 0 ? '+' : ''}${money ? kip(n) : n}`;
+</script>
+
+<style scoped>
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-bg);
+  border-radius: var(--r-md);
+}
+.fact-label {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.fact-value {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.actions {
+  margin-bottom: var(--sp-3);
+}
+.panel {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sp-4);
+}
+.hint {
+  font-size: var(--fs-xs);
+  margin-bottom: var(--sp-3);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-3);
+}
+.refund {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-3);
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--sp-3);
+}
+.nowrap {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

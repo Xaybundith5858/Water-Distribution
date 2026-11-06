@@ -25,7 +25,7 @@
           <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
           <v-text-field v-model="form.paid_at" type="datetime-local" :label="t('payments.paidAt')" />
           <v-select v-model="form.method" :items="methodItems" :label="t('payments.method')" />
-          <v-select v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+          <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
           <v-text-field v-if="form.method === 'TRANSFER'" v-model="form.transfer_ref" :label="t('payments.transferRef')" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
         </div>
@@ -91,7 +91,8 @@ const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, l
 const customer = ref(null);
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
 const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
-const accountItems = computed(() => accounts.items.value.filter((a) => a.type === (form.method === 'CASH' ? 'CASH' : 'BANK')));
+// Cash and transfers may land in the same account: every active account is offered
+const accountItems = computed(() => accounts.items.value);
 
 watch(() => props.modelValue, (open) => {
   if (!open) return;
@@ -101,7 +102,7 @@ watch(() => props.modelValue, (open) => {
   form.money_account_id = accountItems.value[0]?.id ?? null;
   loadBills();
 });
-watch(() => form.method, () => { form.money_account_id = accountItems.value[0]?.id ?? null; });
+watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = list[0]?.id ?? null; });
 watch(() => form.customer_id, loadBills);
 
 // Open bills come from the sales list (only the ones this user may see)

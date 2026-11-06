@@ -235,7 +235,9 @@ const shown = computed(() => {
   if (view.value === 'done') return stops.filter((x) => x.status !== 'PENDING');
   return stops;
 });
-const reasons = computed(() => ['reasonAway', 'reasonNotNeeded', 'reasonStillHave', 'reasonLater'].map((k) => t(`delivery.${k}`)));
+// Usual skip reasons come from the editable list (Settings > Lists)
+const skipList = useLookup('list-items', '&list_key=SKIP_REASON');
+const reasons = computed(() => skipList.items.value.map((r) => r.name));
 const addable = computed(() => {
   const onRun = new Set((run.value?.stops || []).map((x) => x.customer_id));
   return customers.items.value

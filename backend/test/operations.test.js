@@ -40,6 +40,18 @@ describe('production and money', () => {
     assert.equal(sum, 446000);
   });
 
+  test('counted per person: each is paid for their own tanks', async () => {
+    const res = await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id, qty: 120 }, { employee_id: workers[1].id, qty: 85 }] });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual([res.body.qty_washed, res.body.wage_total], [205, 205000]);
+    assert.deepEqual(res.body.workers.map((w) => [w.employee_id, w.share_qty_x100, w.wage_amount]), [[workers[0].id, 12000, 120000], [workers[1].id, 8500, 85000]]);
+    const wages = await admin.get('/production/wages?period=2026-07');
+    assert.equal(wages.body.workers.find((w) => w.employee_id === workers[1].id).wage_amount, 85000);
+    // A person without a count, or listed twice, is refused
+    assert.equal((await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id }] })).status, 400);
+    assert.equal((await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id, qty: 1 }, { employee_id: workers[0].id, qty: 2 }] })).status, 400);
+  });
+
   test('caps beyond stock roll back the whole batch', async () => {
     const before = await models.ProductionBatch.count();
     const res = await admin.post('/production/batches', { batch_date: '2026-08-12', qty_washed: 10, caps_used: 10, worker_ids: [workers[0].id] });

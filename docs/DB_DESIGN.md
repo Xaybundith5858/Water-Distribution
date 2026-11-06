@@ -28,7 +28,7 @@ v2 ปรับจาก v1 หลังอ่านสมุดบันทึ�
 6. ไม่ลบเอกสาร ยกเลิกด้วย `status='VOID'` + เหตุผล + movement กลับ ทุกการแก้เขียน `audit_logs`
 7. ไม่มี VAT (ภาษีเหมา) · snake_case · `timezone: '+07:00'` · `underscored: true`
 
-## 3. กลุ่มตาราง (35 ตาราง)
+## 3. กลุ่มตาราง (37 ตาราง ตาม model; ตารางรายละเอียดอยู่ข้อ 5)
 
 ```
 ระบบ (6)        company_settings, roles, role_permissions, users, audit_logs, document_sequences
@@ -84,8 +84,10 @@ erDiagram
 - **document_sequences** `prefix, year, last_no` (lock แถวด้วย `FOR UPDATE`)
 
 ### Master
-- **employees** `code, nickname (ປ໋ອບ, ຂຽວ), full_name, phone, position, monthly_salary BIGINT, is_washer BOOLEAN, is_active`
-- **customers** `code, name, category ENUM('AGENT','RETAIL'), phone, address, village, lat, lng, bonus_bp INT (ตัวแทน 1200, ปลีก 0), credit_limit NULL, balance_due (cache), tanks_held (cache), note, is_active`
+- **employees** `code, nickname (ປ໋ອບ, ຂຽວ), full_name, phone, position_id → list_items, monthly_salary BIGINT, is_washer BOOLEAN, is_active`
+- **customers** `code, name, category ENUM('AGENT','RETAIL'), phone, address, village_id → areas, delivery_seq, lat, lng, bonus_bp INT (ตัวแทน 1200, ปลีก 0), credit_limit NULL, balance_due (cache), tanks_held (cache), deposit_required, deposit_balance (cache), note, is_active`
+- **areas** (เพิ่ม 2026-11-07) `level ENUM('PROVINCE','DISTRICT','VILLAGE'), parent_id → areas, name, is_active` — แขวง > เมือง > บ้าน; UNIQUE (parent_id, name); CHECK แขวงไม่มี parent, อื่นต้องมี
+- **list_items** (เพิ่ม 2026-11-07) `list_key, name, sort_order, is_active` — ตัวเลือกที่แก้ได้: `POSITION` ตำแหน่ง, `SKIP_REASON` เหตุผลข้ามการส่ง; ชื่อ list อยู่ในโค้ด
   - category เป็น ENUM เพราะพฤติกรรมต่างกันจริง (แถม, รับเอง vs ส่ง) ไม่ใช่แค่ป้ายชื่อ
 - **products** `code, name, unit, kind ENUM('FILL','WATER','CAP','MATERIAL','TANK'), sale_price, is_sellable, track_stock, stock_qty (cache), min_stock, is_active`
   - ตั้งต้น: `FILL20` เติมน้ำถังตัวแทน, `W20` น้ำ ຈະເລີນຊັບ 20L, `CAP` ฝา, `CHEM` น้ำยา, `TANK20` ถังเปล่าโรงงาน
@@ -107,7 +109,7 @@ erDiagram
   - ปิดรอบได้เมื่อ ขึ้นรถ − กลับมา = Σ qty_total ของบิลในรอบ
 - **payments** `payment_no, paid_at, customer_id, amount, tank_count NULL (ตัวแทนจ่ายเป็นถัง), method ENUM('CASH','TRANSFER'), money_account_id (คนรับ), transfer_ref, status, note`
 - **payment_allocations** `payment_id, sale_id, amount` (ตัดบิลเก่าสุดก่อน FIFO หรือเลือกบิลเอง)
-- **tank_movements** `moved_at, customer_id, sale_id NULL, type ENUM('OUT','RETURN','DAMAGED','LOST','ADJUST'), qty, deposit_amount` (รอ B2 ว่าใช้กับใคร)
+- **tank_movements** `moved_at, customer_id, sale_id NULL, type ENUM('OUT','RETURN','DAMAGED','LOST','ADJUST'), qty, deposit_amount` — ถังโรงงานที่ลูกค้าปลีกถือ: OUT ตอนขายน้ำ, RETURN ถังเปล่าคืน, ADJUST ตั้งยอด/ยกเลิกบิล; deposit_amount + เก็บ / − คืน (ลูกค้าห้องเช่า deposit_required)
 
 ### ผลิต/สต็อก
 - **production_batches** (1 แถว = ทีมล้างหนึ่งทีมในหนึ่งวัน/รอบ) `batch_date, shift, team_name ('ปกติ', 'ລ້າງຕອນແລງ', 'ເສົາທິດ'), qty_washed, caps_used, rate (1000), wage_total, note`
