@@ -42,7 +42,7 @@ const ALL = [
       { key: 'full_name', label: 'settings.fullName', column: true },
       { key: 'phone', label: 'master.phone', column: true },
       { key: 'position', label: 'settings.position', column: true },
-      ...(auth.can('payroll.manage') ? [{ key: 'monthly_salary', label: 'settings.salary', type: 'lak', column: true }] : []),
+      ...(auth.can('payroll.manage') ? [{ key: 'monthly_salary', label: 'settings.salary', type: 'lak', column: true, blankZero: true }] : []),
       { key: 'is_washer', label: 'settings.isWasher', type: 'bool', column: true },
       { key: 'note', label: 'common.note', wide: true },
     ],

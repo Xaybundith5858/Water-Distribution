@@ -38,7 +38,7 @@ export default {
     tanksOut: 'ຕຸກອອກ', charged: 'ຄິດເງິນ', bonus: 'ແຖມ', gift: 'ໃຫ້ຟຣີ',
     washed: 'ລ້າງແລ້ວ', noWash: 'ຍັງບໍ່ມີການລ້າງ', washMatches: 'ກົງກັບຕຸກອອກ',
     washMore: 'ລ້າງຫຼາຍກວ່າຕຸກອອກ {n}', washLess: 'ລ້າງໜ້ອຍກວ່າຕຸກອອກ {n}',
-    sales: 'ຍອດຂາຍ', bills: '{n} ບິນ', received: 'ຮັບເງິນ', spent: 'ລາຍຈ່າຍ {n}', noSpend: 'ບໍ່ມີລາຍຈ່າຍ',
+    sales: 'ຍອດຂາຍ', bills: '{n} ບິນ', noSales: 'ຍັງບໍ່ມີການຂາຍ', received: 'ຮັບເງິນ', spent: 'ລາຍຈ່າຍ {n}', noSpend: 'ບໍ່ມີລາຍຈ່າຍ',
     owing: 'ລູກໜີ້ທັງໝົດ', owingCustomers: '{n} ລູກຄ້າ',
     agentsToday: 'ສາຂາຮັບນ້ຳ', noAgents: 'ບໍ່ມີສາຂາຮັບນ້ຳໃນວັນນີ້',
     receivedBy: 'ເງິນທີ່ຮັບ ແຍກຕາມຄົນຖື', noReceived: 'ບໍ່ມີການຮັບເງິນໃນວັນນີ້', count: '{n} ລາຍການ',

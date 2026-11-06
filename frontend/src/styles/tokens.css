@@ -1,3 +1,11 @@
+/* Phetsarath OT (SIL Open Font License, Lao Ministry of Posts and Telecommunications) ships with the app,
+   so phones and PCs without it installed show the same Lao and Thai letters. One weight; bold is synthesized. */
+@font-face {
+  font-family: 'Phetsarath OT';
+  src: local('Phetsarath OT'), url('../assets/fonts/PhetsarathOT.woff2') format('woff2');
+  font-display: swap;
+}
+
 /* Single source of design tokens. Vuetify theme colors in plugins/vuetify.js read the same values. */
 :root {
   /* color: water business, navy + calm blue */
@@ -38,6 +46,13 @@
   --shadow-overlay: 0 8px 24px rgba(19, 41, 75, 0.12);
 
   --font: 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
+}
+
+/* Lao and Thai glyphs in Phetsarath OT sit smaller than Latin at the same size; small text gets 1px more */
+html:lang(lo),
+html:lang(th) {
+  --fs-xs: 13px;
+  --fs-sm: 14px;
 }
 
 /* breakpoints follow Vuetify: sm 600, md 960, lg 1280 */
@@ -128,6 +143,14 @@ html, body {
   cursor: pointer;
 }
 /* Lists use one fixed page size, so the per-page picker is noise */
+/* An empty table shows its empty state only, not "0-0 of 0" paging */
+.v-data-table:has(.v-data-table-rows-no-data) .v-data-table-footer {
+  display: none !important;
+}
+.v-chip.v-chip--size-small,
+.v-chip.v-chip--size-x-small {
+  font-size: var(--fs-xs);
+}
 .v-data-table-footer__items-per-page {
   display: none !important;
 }

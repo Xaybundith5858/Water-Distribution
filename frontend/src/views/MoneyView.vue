@@ -24,7 +24,7 @@
         <button v-for="a in summary.accounts" :key="a.id" type="button" class="account" :class="{ selected: a.id === selectedId }" @click="selectedId = a.id">
           <v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="20" class="acc-icon" />
           <div class="acc-text">
-            <div class="acc-name">{{ a.name }}</div>
+            <div class="acc-name" :title="a.name">{{ a.name }}</div>
             <div class="text-muted acc-sub">{{ a.holder?.nickname || t(`money.type.${a.type}`) }}</div>
           </div>
           <div class="num acc-bal">{{ kip(a.balance) }}</div>

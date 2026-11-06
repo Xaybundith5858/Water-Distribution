@@ -20,7 +20,8 @@
         <div class="kpi">
           <div class="kpi-label">{{ t('dashboard.tanksOut') }}</div>
           <div class="kpi-value">{{ qty(data.tanks.out) }}</div>
-          <div class="kpi-sub">
+          <div v-if="!data.tanks.bills" class="kpi-sub">{{ t('dashboard.noSales') }}</div>
+          <div v-else class="kpi-sub">
             {{ t('dashboard.charged') }} {{ qty(data.tanks.charged) }}
             <template v-if="data.tanks.bonus"> · {{ t('dashboard.bonus') }} {{ qty(data.tanks.bonus) }}</template>
             <template v-if="data.tanks.gift"> · {{ t('dashboard.gift') }} {{ qty(data.tanks.gift) }}</template>
@@ -39,7 +40,7 @@
           <div class="kpi">
             <div class="kpi-label">{{ t('dashboard.sales') }}</div>
             <div class="kpi-value">{{ kip(money.revenue) }}</div>
-            <div class="kpi-sub">{{ t('dashboard.bills', { n: data.tanks.bills }) }}</div>
+            <div class="kpi-sub">{{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">{{ t('dashboard.received') }}</div>
@@ -232,6 +233,10 @@ tfoot td {
   .kpis,
   .kpis.wide {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* an odd last card takes the full row instead of leaving half a row empty */
+  .kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .kpi-value {
     font-size: var(--fs-lg);

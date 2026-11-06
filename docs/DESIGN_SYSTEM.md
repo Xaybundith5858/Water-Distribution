@@ -14,8 +14,9 @@ Token ทั้งหมดอยู่ที่ `frontend/src/styles/tokens.css
 | success / warning / error | #1f7a4d / #b7791f / #c0392b | สถานะ ใช้แบบ tonal ไม่ทาสีเข้มทั้งแถบ |
 
 ## ตัวอักษร
-- ฟอนต์: `Phetsarath OT` → `Noto Sans Lao` → `Noto Sans Thai` → system
-- 5 ขนาด: 12 / 13 / 15 / 18 / 24 px
+- ฟอนต์: `Phetsarath OT` (bundle ใน `frontend/src/assets/fonts` เป็น woff2 60KB, license OFL, มีทั้งตัวลาวและไทย; ใช้ตัวที่ติดตั้งในเครื่องก่อน) → `Noto Sans Lao` → `Noto Sans Thai` → system; ไม่โหลดฟอนต์จาก Google แล้ว ใช้ได้แม้ไม่มีเน็ต
+- 5 ขนาด: 12 / 13 / 15 / 18 / 24 px; ภาษาลาวและไทยใช้ xs/sm เป็น 13/14 เพราะตัวอักษรเล็กกว่าละติน
+- ตารางว่างแสดง empty state อย่างเดียว ไม่แสดงตัวแบ่งหน้า; ค่าเงิน 0 ที่ไม่มีความหมายเว้นว่าง (`blankZero`)
 - line-height 1.7 สำหรับสระลาวซ้อน; ภาษาลาวไม่ใช้ตัวหนาเกิน 600
 
 ## ระยะห่าง รัศมี เงา

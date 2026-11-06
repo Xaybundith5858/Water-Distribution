@@ -38,7 +38,7 @@ export default {
     tanksOut: 'ถังออก', charged: 'คิดเงิน', bonus: 'แถม', gift: 'ให้ฟรี',
     washed: 'ล้างแล้ว', noWash: 'ยังไม่มีการล้าง', washMatches: 'ตรงกับถังออก',
     washMore: 'ล้างมากกว่าถังออก {n}', washLess: 'ล้างน้อยกว่าถังออก {n}',
-    sales: 'ยอดขาย', bills: '{n} บิล', received: 'รับเงิน', spent: 'รายจ่าย {n}', noSpend: 'ไม่มีรายจ่าย',
+    sales: 'ยอดขาย', bills: '{n} บิล', noSales: 'ยังไม่มีการขาย', received: 'รับเงิน', spent: 'รายจ่าย {n}', noSpend: 'ไม่มีรายจ่าย',
     owing: 'ลูกหนี้ทั้งหมด', owingCustomers: '{n} ลูกค้า',
     agentsToday: 'ตัวแทนรับน้ำ', noAgents: 'ไม่มีตัวแทนรับน้ำในวันนี้',
     receivedBy: 'เงินที่รับ แยกตามคนถือ', noReceived: 'ไม่มีการรับเงินในวันนี้', count: '{n} รายการ',
