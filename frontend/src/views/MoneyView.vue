@@ -15,21 +15,24 @@
 
     <template v-else-if="summary">
       <div class="totals">
-        <div class="total"><span class="text-muted">{{ t('money.totalCash') }}</span><span class="num big">{{ kip(summary.totals.cash) }}</span></div>
-        <div class="total"><span class="text-muted">{{ t('money.totalBank') }}</span><span class="num big">{{ kip(summary.totals.bank) }}</span></div>
-        <div class="total"><span class="text-muted">{{ t('money.totalAll') }}</span><span class="num big strong">{{ kip(summary.totals.all) }}</span></div>
+        <KpiCard :label="t('money.totalCash')" :value="kip(summary.totals.cash)" :unit="t('common.kip')" icon="mdi-cash" tone="success" />
+        <KpiCard :label="t('money.totalBank')" :value="kip(summary.totals.bank)" :unit="t('common.kip')" icon="mdi-bank-outline" tone="info" />
+        <KpiCard :label="t('money.totalAll')" :value="kip(summary.totals.all)" :unit="t('common.kip')" icon="mdi-wallet-outline" tone="primary" />
       </div>
 
-      <div class="accounts">
-        <button v-for="a in summary.accounts" :key="a.id" type="button" class="account" :class="{ selected: a.id === selectedId }" @click="selectedId = a.id">
-          <v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="20" class="acc-icon" />
-          <div class="acc-text">
-            <div class="acc-name" :title="a.name">{{ a.name }}</div>
-            <div class="text-muted acc-sub">{{ a.holder?.nickname || t(`money.type.${a.type}`) }}</div>
-          </div>
-          <div class="num acc-bal">{{ kip(a.balance) }}</div>
-        </button>
-      </div>
+      <section v-for="group in accountGroups" :key="group.type" class="acc-group">
+        <div class="group-label">{{ t(`money.type.${group.type}`) }} <span class="group-count">{{ group.items.length }}</span></div>
+        <div class="accounts">
+          <button v-for="a in group.items" :key="a.id" type="button" class="account" :class="{ selected: a.id === selectedId }" @click="selectedId = a.id">
+            <span class="acc-icon" :class="a.type === 'CASH' ? 'cash' : 'bank'"><v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" /></span>
+            <div class="acc-text">
+              <div class="acc-name" :title="a.name">{{ a.name }}</div>
+              <div class="text-muted acc-sub">{{ a.holder?.nickname || t(`money.type.${a.type}`) }}</div>
+            </div>
+            <div class="num acc-bal" :class="{ zero: !a.balance }">{{ kip(a.balance) }}</div>
+          </button>
+        </div>
+      </section>
     </template>
     <v-skeleton-loader v-else-if="!summaryError" type="card" />
 
@@ -149,6 +152,7 @@ import { useList } from '@/composables/useList';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import { kip, shortDateTime } from '@/utils/format';
@@ -163,6 +167,9 @@ const summaryError = ref('');
 const selectedId = ref(null);
 const tab = ref('moves');
 const selected = computed(() => summary.value?.accounts.find((a) => a.id === selectedId.value));
+const accountGroups = computed(() => ['CASH', 'BANK']
+  .map((type) => ({ type, items: (summary.value?.accounts || []).filter((a) => a.type === type) }))
+  .filter((g) => g.items.length));
 const accountItems = computed(() => (summary.value?.accounts || []).map((a) => ({ ...a, label: `${a.name} (${kip(a.balance)})` })));
 
 async function loadSummary() {
@@ -268,30 +275,28 @@ async function afterChange(message) {
 .totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-3);
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
 }
-.total {
-  display: flex;
-  flex-direction: column;
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+.acc-group + .acc-group {
+  margin-top: var(--sp-4);
+}
+.group-label {
   font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-text-muted);
+  margin-bottom: var(--sp-2);
 }
-.big {
-  font-size: var(--fs-xl);
-  text-align: left;
-  color: var(--c-text);
-}
-.strong {
-  color: var(--c-navy);
-  font-weight: 600;
+.group-count {
+  font-size: var(--fs-xs);
+  padding: 0 7px;
+  border-radius: 99px;
+  background: #eceff3;
+  margin-left: var(--sp-1);
 }
 .accounts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: var(--sp-3);
 }
 .account {
@@ -306,9 +311,11 @@ async function afterChange(message) {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
 }
 .account:hover {
-  border-color: var(--c-primary);
+  border-color: var(--c-border-strong);
+  background: #fcfdfe;
 }
 .account:focus-visible {
   outline: 2px solid var(--c-primary);
@@ -317,9 +324,23 @@ async function afterChange(message) {
 .account.selected {
   border-color: var(--c-primary);
   background: var(--c-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--c-primary);
 }
 .acc-icon {
-  color: var(--c-primary);
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+}
+.acc-icon.cash {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+.acc-icon.bank {
+  background: var(--c-info-soft);
+  color: var(--c-info);
 }
 .acc-text {
   flex: 1;
@@ -337,6 +358,10 @@ async function afterChange(message) {
 .acc-bal {
   font-weight: 600;
   color: var(--c-navy);
+}
+.acc-bal.zero {
+  color: var(--c-text-faint);
+  font-weight: 500;
 }
 .sub {
   font-size: var(--fs-xs);

@@ -1,5 +1,5 @@
 <template>
-  <div class="empty">
+  <div class="empty" :class="{ compact }">
     <div class="empty-icon"><v-icon :icon="icon" size="28" /></div>
     <div class="empty-title">{{ title }}</div>
     <p v-if="body" class="empty-body">{{ body }}</p>
@@ -12,6 +12,7 @@ defineProps({
   icon: { type: String, default: 'mdi-inbox-outline' },
   title: { type: String, required: true },
   body: { type: String, default: '' },
+  compact: { type: Boolean, default: false },
 });
 </script>
 
@@ -21,7 +22,18 @@ defineProps({
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: var(--sp-8) var(--sp-4);
+  padding: 40px var(--sp-4);
+}
+.empty.compact {
+  padding: var(--sp-6) var(--sp-4);
+}
+.empty.compact .empty-icon {
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--sp-3);
+}
+.empty.compact .empty-title {
+  font-size: var(--fs-md);
 }
 .empty-icon {
   width: 56px;
@@ -37,6 +49,7 @@ defineProps({
   font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--c-navy);
+  line-height: 1.5;
 }
 .empty-body {
   font-size: var(--fs-sm);

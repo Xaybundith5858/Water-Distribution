@@ -22,13 +22,18 @@ defineProps({
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+.ph-text {
+  min-width: 0;
 }
 .ph-sub {
   font-size: var(--fs-sm);
+  margin-top: 2px;
 }
 .ph-actions {
   display: flex;
+  align-items: center;
   gap: var(--sp-2);
   flex-wrap: wrap;
 }

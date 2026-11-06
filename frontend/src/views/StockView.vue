@@ -35,8 +35,10 @@
           <template #item.min_stock="{ item }"><span class="num text-muted">{{ item.min_stock ? qty(item.min_stock) : '' }}</span></template>
           <template #item.low="{ item }"><v-chip v-if="item.low" color="warning" size="small" variant="tonal" label>{{ t('stock.low') }}</v-chip></template>
           <template #item.actions="{ item }">
-            <v-btn variant="text" size="small" prepend-icon="mdi-history" @click="showMoves(item)">{{ t('stock.history') }}</v-btn>
-            <v-btn v-if="canAdjust" variant="text" size="small" prepend-icon="mdi-clipboard-check-outline" @click="openAdjust(item)">{{ t('stock.adjust') }}</v-btn>
+            <span class="row-actions">
+              <v-btn variant="text" size="small" prepend-icon="mdi-history" @click="showMoves(item)">{{ t('stock.history') }}</v-btn>
+              <v-btn v-if="canAdjust" variant="text" size="small" prepend-icon="mdi-clipboard-check-outline" @click="openAdjust(item)">{{ t('stock.adjust') }}</v-btn>
+            </span>
           </template>
           <template #no-data>
             <EmptyState icon="mdi-package-variant-closed" :title="t('stock.emptyTitle')" :body="t('stock.emptyBody')" />

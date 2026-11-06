@@ -11,7 +11,9 @@
         :extra-headers="[{ title: '', key: 'actions', align: 'end', sortable: false }]"
       >
         <template #row-actions="{ item }">
-          <v-btn size="small" variant="text" prepend-icon="mdi-tag-outline" @click.stop="priceFor = item">{{ t('customers.prices') }}</v-btn>
+          <span class="row-actions">
+            <v-btn size="small" variant="text" prepend-icon="mdi-tag-outline" @click.stop="priceFor = item">{{ t('customers.prices') }}</v-btn>
+          </span>
         </template>
       </MasterCrud>
     </v-card>

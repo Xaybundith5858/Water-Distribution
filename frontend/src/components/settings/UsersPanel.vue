@@ -29,7 +29,9 @@
         <StatusChip v-if="!value" value="INACTIVE" />
       </template>
       <template #item.actions="{ item }">
-        <v-btn variant="text" size="small" prepend-icon="mdi-lock-reset" @click.stop="openPassword(item)">{{ t('users.resetPassword') }}</v-btn>
+        <span class="row-actions">
+          <v-btn variant="text" size="small" prepend-icon="mdi-lock-reset" @click.stop="openPassword(item)">{{ t('users.resetPassword') }}</v-btn>
+        </span>
       </template>
       <template #no-data>
         <EmptyState icon="mdi-account-key-outline" :title="t('master.empty')" />

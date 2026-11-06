@@ -1,5 +1,5 @@
 <template>
-  <v-navigation-drawer v-model="drawer" :permanent="mdAndUp" width="248" class="sidebar">
+  <v-navigation-drawer v-model="drawer" :permanent="mdAndUp" width="244" class="sidebar">
     <div class="sidebar-brand">
       <div class="brand-mark"><v-icon icon="mdi-water" size="20" /></div>
       <div>
@@ -26,16 +26,23 @@
     </nav>
   </v-navigation-drawer>
 
-  <v-app-bar flat height="60" class="topbar">
+  <v-app-bar flat height="64" class="topbar">
     <v-app-bar-nav-icon v-if="!mdAndUp" @click="drawer = !drawer" />
-    <div class="topbar-title">{{ pageTitle }}</div>
+    <nav class="crumb" :aria-label="t('app.name')">
+      <span class="d-none d-sm-inline">{{ groupTitle }}</span>
+      <v-icon icon="mdi-chevron-right" size="16" class="d-none d-sm-inline" />
+      <b>{{ pageTitle }}</b>
+    </nav>
     <v-spacer />
     <LanguageSwitcher class="mr-3 d-none d-sm-flex" />
     <v-menu location="bottom end">
       <template #activator="{ props }">
         <v-btn v-bind="props" variant="text" class="user-btn">
-          <v-avatar size="30" color="primary" variant="tonal" class="mr-2">{{ initial }}</v-avatar>
-          <span class="d-none d-sm-inline">{{ auth.displayName }}</span>
+          <v-avatar size="32" color="primary" variant="tonal" class="mr-2 user-avatar">{{ initial }}</v-avatar>
+          <span class="d-none d-sm-flex user-text">
+            <span>{{ auth.displayName }}</span>
+            <small>{{ auth.user?.roleName }}</small>
+          </span>
           <v-icon icon="mdi-chevron-down" size="18" class="ml-1" />
         </v-btn>
       </template>
@@ -81,6 +88,10 @@ const visibleGroups = computed(() =>
 );
 
 const pageTitle = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : ''));
+const groupTitle = computed(() => {
+  const group = NAV_GROUPS.find((g) => g.items.includes(route.name));
+  return group ? t(`nav.${group.key}`) : t('app.name');
+});
 const initial = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCase());
 
 function isActive(item) {
@@ -95,30 +106,30 @@ function logout() {
 
 <style scoped>
 .sidebar {
-  background: var(--c-surface);
+  background: var(--c-sidebar) !important;
   border-right: 1px solid var(--c-border) !important;
 }
 .sidebar-brand {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  height: 60px;
-  padding: 0 var(--sp-4);
-  border-bottom: 1px solid var(--c-border);
+  height: var(--topbar-h);
+  padding: 0 var(--sp-5);
 }
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-sm);
-  background: var(--c-primary);
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(160deg, #1aa3b8, var(--c-primary));
   color: #fff;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 .brand-name {
   font-weight: 600;
   color: var(--c-navy);
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .brand-sub {
   font-size: var(--fs-xs);
@@ -126,30 +137,31 @@ function logout() {
   line-height: 1.3;
 }
 .sidebar-nav {
-  padding: var(--sp-2) var(--sp-3) var(--sp-6);
+  padding: 0 var(--sp-3) var(--sp-6);
 }
 .nav-group {
   font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--c-text-muted);
+  color: var(--c-text-faint);
   padding: var(--sp-4) var(--sp-3) var(--sp-1);
 }
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
+  padding: 7px var(--sp-3);
+  margin-bottom: 2px;
   border-radius: var(--r-sm);
-  color: var(--c-text);
+  color: #33415a;
   text-decoration: none;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   line-height: 1.6;
 }
 .nav-item .v-icon {
-  color: var(--c-text-muted);
+  color: var(--c-text-faint);
 }
 .nav-item:hover {
-  background: var(--c-bg);
+  background: var(--c-hover);
 }
 .nav-item:focus-visible {
   outline: 2px solid var(--c-primary);
@@ -157,30 +169,72 @@ function logout() {
 }
 .nav-item.active {
   background: var(--c-primary-soft);
-  color: var(--c-primary);
+  color: var(--c-primary-hover);
   font-weight: 500;
 }
 .nav-item.active .v-icon {
   color: var(--c-primary);
 }
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--sp-3));
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c-primary);
+}
 .topbar {
   background: var(--c-surface) !important;
   border-bottom: 1px solid var(--c-border);
 }
-.topbar-title {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--c-navy);
-  padding-left: var(--sp-4);
+.topbar :deep(.v-toolbar__content) {
+  padding-right: var(--sp-5);
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: var(--sp-7);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  min-width: 0;
+}
+.crumb b {
+  color: var(--c-text);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .user-btn {
+  height: 44px !important;
+  padding: 0 var(--sp-2) !important;
+}
+.user-avatar {
+  font-weight: 600;
+}
+.user-text {
+  flex-direction: column;
+  align-items: flex-start;
   font-size: var(--fs-sm);
+  line-height: 1.25;
+}
+.user-text small {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
 }
 .main {
   background: var(--c-bg);
 }
 .page {
-  padding: var(--sp-6);
+  padding: var(--sp-6) var(--sp-7) var(--sp-8);
+}
+@media (max-width: 960px) {
+  .crumb {
+    padding-left: var(--sp-1);
+  }
 }
 @media (max-width: 600px) {
   .page {
