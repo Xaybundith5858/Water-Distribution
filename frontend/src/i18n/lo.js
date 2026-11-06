@@ -64,7 +64,7 @@ export default {
   },
   reports: {
     subtitle: 'ສະຫຼຸບຈາກເອກະສານຈິງ ບໍ່ລວມບິນທີ່ຍົກເລີກ',
-    tabSales: 'ສະຫຼຸບການຂາຍ', tabReceivables: 'ລູກໜີ້', tabStatement: 'ໃບແຈ້ງໜີ້ສາຂາ', tabProfit: 'ກຳໄລ',
+    tabSales: 'ສະຫຼຸບການຂາຍ', tabReceivables: 'ລູກໜີ້', tabStatement: 'ໃບແຈ້ງໜີ້ສາຂາ', tabProfit: 'ກຳໄລ', tabTanks: 'ຕຸກໂຮງງານ',
     preset: { today: 'ມື້ນີ້', thisMonth: 'ເດືອນນີ້', lastMonth: 'ເດືອນກ່ອນ' },
     revenue: 'ຍອດຂາຍ', bills: 'ບິນ', billsN: '{n} ບິນ', fillOut: 'ຕຸກເຕີມອອກ', fillSplit: 'ຄິດເງິນ {charged} · ແຖມ {bonus}',
     bonus: 'ແຖມ', gift: 'ໃຫ້ຟຣີ', owing: 'ຄ້າງ', owingInRange: 'ຍັງຄ້າງຈາກບິນໃນຊ່ວງນີ້',
@@ -384,6 +384,7 @@ export default {
     effectiveFrom: 'ມີຜົນແຕ່', current: 'ໃຊ້ຢູ່', noPrices: 'ຍັງບໍ່ມີລາຄາສະເພາະ ໃຊ້ລາຄາສິນຄ້າ',
   },
   delivery: {
+    emptiesOnTruck: 'ຕຸກເປົ່າເທິງລົດ {n}', emptiesBack: 'ຄືນເປົ່າ {n}', emptiesExpected: 'ຕາມບິນ ຮັບຕຸກເປົ່າຄືນ {n} ຕຸກ ນັບລົງຈາກລົດນຳ',
     subtitle: 'ຖ້ຽວສົ່ງນ້ຳຕາມເມືອງ ແລະ ບ້ານ ລຽງຕາມຄິວລູກຄ້າ',
     newRun: 'ເປີດຖ້ຽວສົ່ງ', back: 'ຖ້ຽວທັງໝົດ', run: 'ຖ້ຽວ',
     vehicle: 'ລົດ', driver: 'ຄົນຂັບ', loaded: 'ຕຸກຂຶ້ນລົດ', returned: 'ຕຸກເຕັມກັບມາ',
@@ -409,6 +410,11 @@ export default {
     emptyTitle: 'ຍັງບໍ່ມີຖ້ຽວສົ່ງໃນຊ່ວງນີ້', emptyBody: 'ເປີດຖ້ຽວ ເລືອກເມືອງ ແລະ ບ້ານ ລະບົບຈະລຽງລູກຄ້າຕາມຄິວໃຫ້',
     emptyStops: 'ຖ້ຽວນີ້ຍັງບໍ່ມີຈຸດສົ່ງ', allDone: 'ບັນທຶກຄົບທຸກຈຸດແລ້ວ ປິດຖ້ຽວເມື່ອກັບຮອດໂຮງງານ', noneHere: 'ບໍ່ມີຈຸດໃນກຸ່ມນີ້',
     opened: 'ເປີດ {no} ແລ້ວ', delivered: 'ບັນທຶກ {no} ແລ້ວ', skipped: 'ຂ້າມແລ້ວ', closed: 'ປິດຖ້ຽວແລ້ວ', added: 'ເພີ່ມຈຸດສົ່ງແລ້ວ',
+  },
+  tankReport: {
+    atCustomers: 'ຕຸກຢູ່ກັບລູກຄ້າ', holders: '{n} ຄົນຖື', depositHeld: 'ມັດຈຳ {amount}', onTrucks: 'ຕຸກເຕັມເທິງລົດ', openRuns: 'ຖ້ຽວທີ່ເປີດຢູ່ {n}',
+    out: 'ຕຸກອອກ', returned: 'ຮັບເປົ່າຄືນ', inRange: 'ໃນຊ່ວງວັນທີທີ່ເລືອກ', held: 'ຖືຢູ່ຕອນນີ້', adjusted: 'ປັບຍອດ', deposit: 'ມັດຈຳ',
+    last: 'ເຄື່ອນໄຫວລ່າສຸດ', empty: 'ຍັງບໍ່ມີລູກຄ້າຖືຕຸກຂອງໂຮງງານ', noMatch: 'ບໍ່ພົບລູກຄ້າທີ່ຄົ້ນຫາ',
   },
   places: {
     title: 'ສະຖານທີ່', province: 'ແຂວງ', district: 'ເມືອງ', village: 'ບ້ານ', add: 'ເພີ່ມ{what}', inside: 'ຢູ່ໃນ {name}',

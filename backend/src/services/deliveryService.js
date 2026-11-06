@@ -294,6 +294,18 @@ async function tanksBySale(saleIds) {
   return new Map(rows.map((r) => [Number(r.sale_id), Number(r.qty)]));
 }
 
+// Empties taken back per stop: the RETURN tank movements of its sale
+async function emptiesBySale(saleIds) {
+  if (!saleIds.length) return new Map();
+  const rows = await m.TankMovement.findAll({
+    attributes: ['sale_id', [sequelize.fn('SUM', sequelize.col('qty')), 'qty']],
+    where: { sale_id: { [Op.in]: saleIds }, type: 'RETURN' },
+    group: ['sale_id'],
+    raw: true,
+  });
+  return new Map(rows.map((r) => [Number(r.sale_id), -Number(r.qty)]));
+}
+
 async function getRun(id) {
   const run = await DeliveryRun.findByPk(v.id(id, 'id'), {
     include: [
@@ -313,16 +325,21 @@ async function getRun(id) {
   });
   if (!run) throw AppError.notFound();
   const plain = run.get({ plain: true });
-  const tanks = await tanksBySale(plain.stops.filter((s) => s.sale_id).map((s) => Number(s.sale_id)));
+  const saleIds = plain.stops.filter((s) => s.sale_id).map((s) => Number(s.sale_id));
+  const tanks = await tanksBySale(saleIds);
+  const empties = await emptiesBySale(saleIds);
   const count = (status) => plain.stops.filter((s) => s.status === status).length;
   let delivered = 0;
   let billed = 0;
   let collected = 0;
+  let emptiesBack = 0;
   for (const s of plain.stops) {
     flattenPlace(s.customer);
     s.tanks = s.sale_id ? tanks.get(Number(s.sale_id)) || 0 : 0;
+    s.empties = s.sale_id ? empties.get(Number(s.sale_id)) || 0 : 0;
     if (s.sale) {
       delivered += s.tanks;
+      emptiesBack += s.empties;
       billed += s.sale.grand_total;
       collected += s.sale.paid_amount;
     }
@@ -332,6 +349,8 @@ async function getRun(id) {
     tanks_delivered: delivered, billed, collected, unpaid: billed - collected,
     // Tanks that should still be on the truck; after closing, the gap between this and qty_returned_full
     tanks_left: plain.qty_loaded - delivered,
+    // Empty plant tanks the driver took back on this run (should be on the truck when it returns)
+    empties_returned: emptiesBack,
   };
   return plain;
 }

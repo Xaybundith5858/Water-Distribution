@@ -64,7 +64,7 @@ export default {
   },
   reports: {
     subtitle: 'สรุปจากเอกสารจริง ไม่รวมบิลที่ยกเลิก',
-    tabSales: 'สรุปการขาย', tabReceivables: 'ลูกหนี้', tabStatement: 'ใบแจ้งหนี้ตัวแทน', tabProfit: 'กำไร',
+    tabSales: 'สรุปการขาย', tabReceivables: 'ลูกหนี้', tabStatement: 'ใบแจ้งหนี้ตัวแทน', tabProfit: 'กำไร', tabTanks: 'ถังโรงงาน',
     preset: { today: 'วันนี้', thisMonth: 'เดือนนี้', lastMonth: 'เดือนก่อน' },
     revenue: 'ยอดขาย', bills: 'บิล', billsN: '{n} บิล', fillOut: 'ถังเติมออก', fillSplit: 'คิดเงิน {charged} · แถม {bonus}',
     bonus: 'แถม', gift: 'ให้ฟรี', owing: 'ค้าง', owingInRange: 'ยังค้างจากบิลในช่วงนี้',
@@ -384,6 +384,7 @@ export default {
     effectiveFrom: 'มีผลตั้งแต่', current: 'ใช้อยู่', noPrices: 'ยังไม่มีราคาเฉพาะ ใช้ราคาสินค้า',
   },
   delivery: {
+    emptiesOnTruck: 'ถังเปล่าบนรถ {n}', emptiesBack: 'คืนเปล่า {n}', emptiesExpected: 'ตามบิล รับถังเปล่าคืน {n} ถัง นับลงจากรถด้วย',
     subtitle: 'เที่ยวส่งน้ำตามเมืองและหมู่บ้าน เรียงตามคิวลูกค้า',
     newRun: 'เปิดเที่ยวส่ง', back: 'เที่ยวทั้งหมด', run: 'เที่ยว',
     vehicle: 'รถ', driver: 'คนขับ', loaded: 'ถังขึ้นรถ', returned: 'ถังเต็มกลับมา',
@@ -409,6 +410,11 @@ export default {
     emptyTitle: 'ยังไม่มีเที่ยวส่งในช่วงนี้', emptyBody: 'เปิดเที่ยว เลือกเมืองและหมู่บ้าน ระบบจะเรียงลูกค้าตามคิวให้',
     emptyStops: 'เที่ยวนี้ยังไม่มีจุดส่ง', allDone: 'บันทึกครบทุกจุดแล้ว ปิดเที่ยวเมื่อกลับถึงโรงงาน', noneHere: 'ไม่มีจุดในกลุ่มนี้',
     opened: 'เปิด {no} แล้ว', delivered: 'บันทึก {no} แล้ว', skipped: 'ข้ามแล้ว', closed: 'ปิดเที่ยวแล้ว', added: 'เพิ่มจุดส่งแล้ว',
+  },
+  tankReport: {
+    atCustomers: 'ถังอยู่กับลูกค้า', holders: '{n} คนถือ', depositHeld: 'มัดจำ {amount}', onTrucks: 'ถังเต็มบนรถ', openRuns: 'เที่ยวที่เปิดอยู่ {n}',
+    out: 'ถังออก', returned: 'รับถังเปล่าคืน', inRange: 'ในช่วงวันที่ที่เลือก', held: 'ถืออยู่ตอนนี้', adjusted: 'ปรับยอด', deposit: 'มัดจำ',
+    last: 'เคลื่อนไหวล่าสุด', empty: 'ยังไม่มีลูกค้าถือถังของโรงงาน', noMatch: 'ไม่พบลูกค้าที่ค้นหา',
   },
   places: {
     title: 'สถานที่', province: 'แขวง', district: 'เมือง', village: 'บ้าน', add: 'เพิ่ม{what}', inside: 'อยู่ใน {name}',

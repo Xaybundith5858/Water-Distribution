@@ -64,7 +64,7 @@ export default {
   },
   reports: {
     subtitle: 'Summed from real documents; voided bills excluded',
-    tabSales: 'Sales summary', tabReceivables: 'Receivables', tabStatement: 'Agent statement', tabProfit: 'Profit',
+    tabSales: 'Sales summary', tabReceivables: 'Receivables', tabStatement: 'Agent statement', tabProfit: 'Profit', tabTanks: 'Plant tanks',
     preset: { today: 'Today', thisMonth: 'This month', lastMonth: 'Last month' },
     revenue: 'Sales', bills: 'Bills', billsN: '{n} bills', fillOut: 'Fill tanks out', fillSplit: 'Charged {charged} · bonus {bonus}',
     bonus: 'Bonus', gift: 'Gift', owing: 'Owing', owingInRange: 'Still owed on these bills',
@@ -384,6 +384,7 @@ export default {
     effectiveFrom: 'From date', current: 'Current', noPrices: 'No own price; the product price is used',
   },
   delivery: {
+    emptiesOnTruck: '{n} empties on the truck', emptiesBack: '{n} empties back', emptiesExpected: 'By the bills, {n} empties came back; unload and count them too',
     subtitle: 'Delivery runs by district and village, in customer queue order',
     newRun: 'Open a run', back: 'All runs', run: 'Run',
     vehicle: 'Vehicle', driver: 'Driver', loaded: 'Tanks loaded', returned: 'Full tanks back',
@@ -409,6 +410,11 @@ export default {
     emptyTitle: 'No delivery runs in this period', emptyBody: 'Open a run, pick a district and villages, and the customers line up in queue order',
     emptyStops: 'This run has no stops yet', allDone: 'Every stop is recorded. Close the run back at the plant', noneHere: 'No stops in this group',
     opened: '{no} opened', delivered: '{no} saved', skipped: 'Skipped', closed: 'Run closed', added: 'Stop added',
+  },
+  tankReport: {
+    atCustomers: 'Tanks at customers', holders: '{n} customers hold some', depositHeld: 'deposit {amount}', onTrucks: 'Full tanks on trucks', openRuns: '{n} open runs',
+    out: 'Tanks out', returned: 'Empties back', inRange: 'in the chosen dates', held: 'Held now', adjusted: 'Adjusted', deposit: 'Deposit',
+    last: 'Last movement', empty: 'No customer holds plant tanks yet', noMatch: 'No customer matches the search',
   },
   places: {
     title: 'Places', province: 'Province', district: 'District', village: 'Village', add: 'Add {what}', inside: 'In {name}',

@@ -35,6 +35,7 @@
           <div class="fig">
             <span class="fig-label">{{ run.status === 'CLOSED' ? t('delivery.returned') : t('delivery.tanksLeft') }}</span>
             <b class="num">{{ qty(run.status === 'CLOSED' ? run.qty_returned_full : s.tanks_left) }}</b>
+            <span v-if="s.empties_returned" class="fig-sub">{{ t('delivery.emptiesOnTruck', { n: qty(s.empties_returned) }) }}</span>
           </div>
           <div class="fig">
             <span class="fig-label">{{ t('delivery.billed') }}</span>
@@ -82,7 +83,7 @@
 
               <!-- What happened at this stop -->
               <button v-if="st.sale" type="button" class="result" @click="saleId = st.sale.id">
-                <span>{{ st.sale.sale_no }} · {{ qty(st.tanks) }} {{ t('common.tanks') }} · <b class="num">{{ kip(st.sale.grand_total) }}</b></span>
+                <span>{{ st.sale.sale_no }} · {{ qty(st.tanks) }} {{ t('common.tanks') }}<template v-if="st.empties"> · {{ t('delivery.emptiesBack', { n: qty(st.empties) }) }}</template> · <b class="num">{{ kip(st.sale.grand_total) }}</b></span>
                 <StatusChip :value="st.sale.payment_status" />
               </button>
               <div v-else-if="st.status === 'SKIPPED'" class="result plain">
@@ -168,6 +169,7 @@
           <v-alert v-if="Number.isInteger(returned) && returned !== Math.max(0, s.tanks_left)" type="warning" variant="tonal" density="compact" class="mt-3">
             {{ t('delivery.returnGap', { n: Math.abs(returned - Math.max(0, s.tanks_left)) }) }}
           </v-alert>
+          <v-alert v-if="s.empties_returned" type="info" variant="tonal" density="compact" class="mt-3">{{ t('delivery.emptiesExpected', { n: qty(s.empties_returned) }) }}</v-alert>
           <v-alert v-if="s.pending" type="info" variant="tonal" density="compact" class="mt-3">{{ t('delivery.willCarry', { n: s.pending }) }}</v-alert>
         </v-card-text>
         <v-card-actions>
@@ -379,6 +381,10 @@ function onVoided(next) {
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-text-faint);
+}
+.fig-sub {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
 }
 .fig b.warn {
   color: var(--c-warning);

@@ -104,6 +104,7 @@ router.get('/reports/sales-summary', can('reports.view'), reports.salesSummary);
 router.get('/reports/receivables', can('reports.view'), reports.receivables);
 router.get('/reports/agent-statement', can('reports.view'), reports.agentStatement);
 router.get('/reports/profit', can('reports.profit'), reports.profit);
+router.get('/reports/tanks', can('reports.view'), reports.tanks);
 
 // Shop details and plant-wide settings
 router.get('/settings/company', can('settings.manage'), company.get);

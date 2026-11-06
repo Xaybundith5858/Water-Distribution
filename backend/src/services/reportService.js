@@ -235,4 +235,60 @@ async function company() {
   return s || { name: '', phone: null, address: null, logo_path: null, receipt_footer: null };
 }
 
-module.exports = { dashboard, salesSummary, receivables, agentStatement, profit, company };
+// Plant tanks: where they are now (customers, trucks) and what went out / came back in the range.
+// Movements of voided bills are left out (the bill and its reversal cancel out); movements with no
+// bill (tank return with refund, count adjustment) count on their own day.
+async function tanks(query) {
+  const { from, to } = range(query);
+  const moves = await q(
+    `SELECT tm.customer_id,
+            SUM(CASE WHEN tm.type = 'OUT' THEN tm.qty ELSE 0 END) AS out_qty,
+            SUM(CASE WHEN tm.type = 'RETURN' THEN -tm.qty ELSE 0 END) AS returned,
+            SUM(CASE WHEN tm.type NOT IN ('OUT', 'RETURN') THEN tm.qty ELSE 0 END) AS adjusted,
+            MAX(DATE(tm.moved_at)) AS last_day
+       FROM tank_movements tm LEFT JOIN sales s ON s.id = tm.sale_id
+      WHERE (tm.sale_id IS NULL OR s.status = 'COMPLETED')
+        AND COALESCE(s.sale_date, DATE(tm.moved_at)) BETWEEN :from AND :to
+      GROUP BY tm.customer_id`,
+    { from, to },
+  );
+  const mv = new Map(moves.map((r) => [r.customer_id, r]));
+  const custs = await q(
+    `SELECT c.id, c.code, c.name, c.tanks_held, c.deposit_balance, c.deposit_required, v.name AS village
+       FROM customers c LEFT JOIN areas v ON v.id = c.village_id
+      WHERE c.category <> 'AGENT' AND (c.tanks_held <> 0 OR c.deposit_balance <> 0 OR c.id IN (:ids))
+      ORDER BY c.tanks_held DESC, c.code`,
+    { ids: moves.length ? moves.map((r) => r.customer_id) : [0] },
+  );
+  // Open runs: loaded minus the FILL/WATER tanks already handed over on them
+  const [truck] = await q(
+    `SELECT COUNT(*) AS runs, COALESCE(SUM(r.qty_loaded - COALESCE(d.qty, 0)), 0) AS on_trucks
+       FROM delivery_runs r
+       LEFT JOIN (SELECT ds.run_id, SUM(si.qty_total) AS qty
+                    FROM delivery_stops ds JOIN sales s ON s.id = ds.sale_id AND s.status = 'COMPLETED'
+                    JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
+                   GROUP BY ds.run_id) d ON d.run_id = r.id
+      WHERE r.status = 'OPEN'`,
+  );
+  const customers = custs.map((c) => {
+    const m = mv.get(c.id);
+    return {
+      customer_id: c.id, code: c.code, name: c.name, village: c.village, deposit_required: !!c.deposit_required,
+      held: n(c.tanks_held), deposit: n(c.deposit_balance),
+      out: n(m?.out_qty), returned: n(m?.returned), adjusted: n(m?.adjusted), last_day: m?.last_day || null,
+    };
+  });
+  const sum = (k) => customers.reduce((s, c) => s + c[k], 0);
+  return {
+    date_from: from,
+    date_to: to,
+    totals: {
+      at_customers: sum('held'), deposit: sum('deposit'), customers_holding: customers.filter((c) => c.held > 0).length,
+      on_trucks: n(truck.on_trucks), open_runs: n(truck.runs),
+      out: sum('out'), returned: sum('returned'), adjusted: sum('adjusted'),
+    },
+    customers,
+  };
+}
+
+module.exports = { dashboard, salesSummary, receivables, agentStatement, profit, company, tanks };

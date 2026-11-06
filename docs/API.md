@@ -67,7 +67,7 @@ via `carry_ids`. Voiding the sale of a delivered stop puts the stop back (`PENDI
 | GET | `/delivery/route-customers?district=&villages=` (queue order) | delivery.view |
 | GET | `/delivery/carryover` | delivery.view |
 | GET/POST | `/delivery/runs` (POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[]) | view / manage |
-| GET | `/delivery/runs/:id` (stops + summary) | delivery.view |
+| GET | `/delivery/runs/:id` (stops with `tanks`, `empties`; summary incl. `tanks_left`, `empties_returned`) | delivery.view |
 | POST | `/delivery/runs/:id/stops` (customer_id, qty_planned?, note?) | delivery.manage |
 | POST | `/delivery/runs/:id/stops/:stopId/move` (direction up/down) | delivery.manage |
 | POST | `/delivery/runs/:id/stops/:stopId/deliver` (items, discount?, payment?) | delivery.manage |
@@ -154,6 +154,7 @@ Caps are taken from CAP stock. A batch cannot be added or voided for a worker wh
 | GET | `/reports/receivables` (balance and oldest unpaid bill per customer) | reports.view |
 | GET | `/reports/agent-statement?customer_id=&period=YYYY-MM` (opening, pickups, payments, running balance) | reports.view |
 | GET | `/reports/profit?date_from=&date_to=` (sales minus ACTIVE expenses by category) | reports.profit |
+| GET | `/reports/tanks?date_from=&date_to=` (plant tanks: held per customer now, full tanks on open runs, OUT / RETURN / adjustments in the range; voided bills left out; agents not listed) | reports.view |
 
 - Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.
 - Wash wages are shown for reference only. They become an expense once payroll is paid.

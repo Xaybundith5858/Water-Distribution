@@ -16,6 +16,9 @@ module.exports = {
   async profit(req, res) {
     res.json(await reportService.profit(req.query));
   },
+  async tanks(req, res) {
+    res.json(await reportService.tanks(req.query));
+  },
   async company(req, res) {
     res.json(await reportService.company());
   },
