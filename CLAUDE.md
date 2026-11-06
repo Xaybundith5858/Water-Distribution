@@ -48,7 +48,7 @@ Production: `FRONTEND_DIST=../frontend/dist` ให้ backend เปิดห�
 - ເສົາທິດ = เสาร์-อาทิตย์, ຈັນ-ສຸກ = จันทร์-ศุกร์
 
 ## สถานะล่าสุด (2026-11-06)
-- Phase 1 วิเคราะห์: เสร็จ รอเจ้าของตอบ B1-B8, Q4, Q5 ใน `docs/REQUIREMENTS.md`
+- Phase 1 วิเคราะห์: เสร็จ; เจ้าของตอบแล้ว 2026-11-06 (ตาราง "คำตอบเจ้าของ" ใน `docs/REQUIREMENTS.md`) เหลือ B1 รูปแบบถังแถม และข้อยืนยันในคอลัมน์สุดท้าย
 - Phase 2 ฐานข้อมูล: 34 ตาราง migration + seed บน `water_plant` และ `water_plant_test`, models ครบ
 - โครง backend: auth (login, me, JWT 8h), permission middleware, error handler, money utils, เลขเอกสาร; เทสต์ 13/13
 - โครง frontend: login, sidebar ตามสิทธิ์, 3 ภาษา, dashboard ว่าง, หน้า module เป็น placeholder
