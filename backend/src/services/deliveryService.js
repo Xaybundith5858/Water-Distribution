@@ -116,6 +116,9 @@ async function createRun(body, ctx) {
   const carryIds = (body.carry_ids == null ? [] : v.arr(body.carry_ids, 'carry_ids', { min: 0, max: 500 })).map((x, i) => v.id(x, `carry_ids[${i}]`));
   const customerIds = (body.customer_ids == null ? [] : v.arr(body.customer_ids, 'customer_ids', { min: 0, max: 500 })).map((x, i) => v.id(x, `customer_ids[${i}]`));
   if (new Set(customerIds).size !== customerIds.length) throw AppError.badRequest('customer_ids: each customer may appear only once');
+  // queue_order: the whole route list as arranged in the dialog (ticked or not), saved as each village's queue
+  const queueOrder = (body.queue_order == null ? [] : v.arr(body.queue_order, 'queue_order', { min: 0, max: 2000 })).map((x, i) => v.id(x, `queue_order[${i}]`));
+  if (new Set(queueOrder).size !== queueOrder.length) throw AppError.badRequest('queue_order: each customer may appear only once');
 
   const id = await sequelize.transaction(async (t) => {
     const vehicle = await m.Vehicle.findByPk(input.vehicle_id, { transaction: t });
@@ -147,9 +150,30 @@ async function createRun(body, ctx) {
       await DeliveryStop.create({ run_id: run.id, customer_id: customerId, seq, created_by: ctx.user.id }, { transaction: t });
     }
     await audit.log(ctx, { action: 'CREATE', table: 'delivery_runs', recordId: run.id, after: { ...run.get({ plain: true }), stops: seq } }, t);
+    if (queueOrder.length) await saveQueue(t, queueOrder, ctx);
     return run.id;
   });
   return getRun(id);
+}
+
+// Number the customers 1, 2, 3 ... inside each village in the given order; only changed ones are written
+async function saveQueue(t, ids, ctx) {
+  const rows = await Customer.findAll({ where: { id: { [Op.in]: ids } }, attributes: ['id', 'village_id', 'category', 'delivery_seq'], transaction: t, lock: t.LOCK.UPDATE });
+  const byId = new Map(rows.map((c) => [c.id, c]));
+  const counter = new Map();
+  const changed = [];
+  for (const id of ids) {
+    const c = byId.get(id);
+    if (!c || c.category !== 'RETAIL') throw AppError.badRequest(`queue_order: customer ${id} is not a delivery customer`);
+    const key = c.village_id || 0;
+    const seq = (counter.get(key) || 0) + 1;
+    counter.set(key, seq);
+    if (c.delivery_seq !== seq) {
+      changed.push({ id, before: c.delivery_seq, after: seq });
+      await c.update({ delivery_seq: seq }, { transaction: t });
+    }
+  }
+  if (changed.length) await audit.log(ctx, { action: 'QUEUE', table: 'customers', recordId: null, after: { delivery_seq: changed } }, t);
 }
 
 // An on-call order or a customer met on the way, added at the end of the queue

@@ -219,4 +219,23 @@ describe('delivery queue', () => {
       await models.RolePermission.bulkCreate(kept.map((k) => ({ role_id: k.role_id, permission_code: k.permission_code })));
     }
   });
+
+  test('the order arranged when opening a run is saved as each village queue', async () => {
+    const base = { run_date: DAY, shift: 'EXTRA', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 5 };
+    const seqOf = async () => Object.fromEntries((await models.Customer.findAll({ where: { id: [c.first.id, c.second.id, c.third.id, c.other.id] } })).map((x) => [x.id, x.delivery_seq]));
+    const before = await seqOf();
+    // A bad id anywhere refuses the whole run and leaves the queue as it was
+    const bad = await admin.post('/delivery/runs', { ...base, customer_ids: [c.third.id], queue_order: [c.third.id, c.agent.id] });
+    assert.equal(bad.status, 400, JSON.stringify(bad.body));
+    assert.deepEqual(await seqOf(), before);
+    // ນາງ ຄຳ (no number yet) moved to the front of ໂພນທັນ; ທ້າວ ສີ alone in ດົງໂດກ stays 1
+    const res = await staff.post('/delivery/runs', { ...base, customer_ids: [c.third.id], queue_order: [c.third.id, c.first.id, c.second.id, c.other.id] });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual(await seqOf(), { [c.third.id]: 1, [c.first.id]: 2, [c.second.id]: 3, [c.other.id]: 1 });
+    const route = (await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}`)).body.data.map((x) => x.id);
+    assert.deepEqual(route, [c.third.id, c.first.id, c.second.id]);
+    // The change is in the audit log
+    assert.equal(await models.AuditLog.count({ where: { action: 'QUEUE', table_name: 'customers' } }), 1);
+    assert.equal((await admin.post(`/delivery/runs/${res.body.id}/void`, { reason: 'ທົດສອບຄິວ' })).status, 200);
+  });
 });

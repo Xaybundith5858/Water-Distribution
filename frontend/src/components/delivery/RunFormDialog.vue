@@ -51,6 +51,7 @@
           <template v-if="villageKeys.length">
             <div class="queue-head">
               <span class="field-label mb-0">{{ t('delivery.queue') }} <span class="hint">· {{ t('delivery.queueHint') }}</span></span>
+              <span v-if="moved" class="moved">{{ t('delivery.queueSaved') }}</span>
             </div>
             <div v-if="queueLoading" class="text-muted pa-2">{{ t('common.loading') }}</div>
             <div v-else-if="!queue.length" class="text-muted pa-2">{{ t('delivery.noCustomers') }}</div>
@@ -61,6 +62,10 @@
                 <span class="pick-main">
                   <span class="pick-name">{{ c.name }}</span>
                   <span class="cell-sub">{{ [c.village, c.address].filter(Boolean).join(' · ') || '—' }}</span>
+                </span>
+                <span class="pick-move">
+                  <v-btn icon="mdi-chevron-up" size="small" variant="text" density="comfortable" :disabled="i === 0" :aria-label="t('delivery.moveUp')" @click.prevent="move(i, -1)" />
+                  <v-btn icon="mdi-chevron-down" size="small" variant="text" density="comfortable" :disabled="i === queue.length - 1" :aria-label="t('delivery.moveDown')" @click.prevent="move(i, 1)" />
                 </span>
               </label>
             </div>
@@ -114,6 +119,7 @@ const villageKeys = ref([]);
 const queue = ref([]);
 const queueLoading = ref(false);
 const customerIds = ref([]);
+const moved = ref(false);
 const carry = ref([]);
 const carryIds = ref([]);
 const saving = ref(false);
@@ -138,6 +144,7 @@ watch(() => props.modelValue, async (open) => {
   villageKeys.value = [];
   queue.value = [];
   customerIds.value = [];
+  moved.value = false;
   routesLoaded.value = false;
   try {
     const [r, c] = await Promise.all([api('/delivery/route-options'), api('/delivery/carryover')]);
@@ -175,12 +182,23 @@ watch(villageKeys, async (keys) => {
     if (mine !== seq) return;
     queue.value = res.data;
     customerIds.value = res.data.map((c) => c.id);
+    moved.value = false;
   } catch (err) {
     if (mine === seq) error.value = toMessage(err);
   } finally {
     if (mine === seq) queueLoading.value = false;
   }
 });
+
+// Swap a customer with the one above or below; the new order is saved as the queue when the run opens
+function move(i, step) {
+  const j = i + step;
+  if (j < 0 || j >= queue.value.length) return;
+  const list = [...queue.value];
+  [list[i], list[j]] = [list[j], list[i]];
+  queue.value = list;
+  moved.value = true;
+}
 
 // Ticked customers in queue order, without anyone already coming from the carry-over list
 const orderedCustomerIds = computed(() => {
@@ -197,7 +215,7 @@ async function save() {
   error.value = '';
   try {
     const carryOrdered = carry.value.filter((s) => carryIds.value.includes(s.id)).map((s) => s.id);
-    const run = await api('/delivery/runs', { method: 'POST', body: { ...form, carry_ids: carryOrdered, customer_ids: orderedCustomerIds.value } });
+    const run = await api('/delivery/runs', { method: 'POST', body: { ...form, carry_ids: carryOrdered, customer_ids: orderedCustomerIds.value, queue_order: moved.value ? queue.value.map((c) => c.id) : undefined } });
     emit('saved', run);
     emit('update:modelValue', false);
   } catch (err) {
@@ -288,6 +306,23 @@ function close() {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
+}
+.pick-move {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--c-text-muted);
+}
+.queue-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.moved {
+  font-size: var(--fs-xs);
+  color: var(--c-primary);
 }
 .pick-name {
   font-weight: 500;

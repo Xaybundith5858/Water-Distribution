@@ -66,7 +66,7 @@ via `carry_ids`. Voiding the sale of a delivered stop puts the stop back (`PENDI
 | GET | `/delivery/route-options` (districts → villages, customer counts) | delivery.view |
 | GET | `/delivery/route-customers?district=&villages=` (queue order) | delivery.view |
 | GET | `/delivery/carryover` | delivery.view |
-| GET/POST | `/delivery/runs` (POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[]) | view / manage |
+| GET/POST | `/delivery/runs` (POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[], optional queue_order[] = whole route list in the new order, saved as delivery_seq 1..n per village in the same transaction) | view / manage |
 | GET | `/delivery/runs/:id` (stops with `tanks`, `empties`; summary incl. `tanks_left`, `empties_returned`) | delivery.view |
 | POST | `/delivery/runs/:id/stops` (customer_id, qty_planned?, note?) | delivery.manage |
 | POST | `/delivery/runs/:id/stops/:stopId/move` (direction up/down) | delivery.manage |
