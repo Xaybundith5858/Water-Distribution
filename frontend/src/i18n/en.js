@@ -84,10 +84,92 @@ export default {
       STAFF: 'Records sales and washing, sees only own bills, no discounts',
     },
   },
+  roles: {
+    hint: 'Tick what each role may do. Changes apply at once to everyone in that role. Administrators always have every permission.',
+    undo: 'Discard changes',
+    permission: 'Permission',
+    needs: 'Needs: {list}',
+  },
+  permGroup: {
+    dashboard: 'Dashboard',
+    records: 'Data scope',
+    sales: 'Sales',
+    payments: 'Payments',
+    customers: 'Agents & customers',
+    products: 'Products',
+    production: 'Washing',
+    stock: 'Stock',
+    purchases: 'Purchases',
+    expenses: 'Expenses',
+    money: 'Cash & accounts',
+    payroll: 'Payroll',
+    debts: 'Debts',
+    reports: 'Reports',
+    settings: 'Settings',
+  },
+  perm: {
+    dashboard: {
+      view: 'View dashboard',
+    },
+    records: {
+      viewAll: 'See bills and payments recorded by others',
+    },
+    sales: {
+      view: 'View sales',
+      create: 'Record sales',
+      discount: 'Give discounts and free tanks',
+      void: 'Void bills',
+    },
+    payments: {
+      view: 'View payments',
+      create: 'Record payments',
+      void: 'Void payments',
+    },
+    customers: {
+      view: 'View customers',
+      manage: 'Edit customers, prices and free-tank allowance',
+    },
+    products: {
+      manage: 'Edit products and list prices',
+    },
+    production: {
+      view: 'View washing',
+      manage: 'Record and void washing',
+    },
+    stock: {
+      view: 'View stock',
+      manage: 'Adjust stock',
+    },
+    purchases: {
+      manage: 'Purchases and suppliers',
+    },
+    expenses: {
+      view: 'View expenses',
+      manage: 'Record and void expenses',
+    },
+    money: {
+      view: 'View money per holder',
+      manage: 'Transfers, adjustments, cash counts, accounts',
+    },
+    payroll: {
+      manage: 'Payroll and wash wages',
+    },
+    debts: {
+      manage: 'Debts',
+    },
+    reports: {
+      view: 'View reports and money totals',
+      profit: 'View profit',
+    },
+    settings: {
+      manage: 'Settings (staff, vehicles, expense categories)',
+    },
+  },
   errors: {
     NETWORK: 'Cannot reach the server, please try again',
     FORBIDDEN: 'You do not have permission for this',
     UNKNOWN: 'Something went wrong',
+    ROLE_LOCKED: 'Administrator permissions cannot be changed',
     USERNAME_TAKEN: 'This username is already taken', SELF_CHANGE: 'You cannot change your own role or disable yourself', LAST_ADMIN: 'At least one active ADMIN is required',
     DUPLICATE: 'This code or name already exists',
     INSUFFICIENT_FUNDS: 'Not enough money in this account (has {balance} kip)',
@@ -189,7 +271,7 @@ export default {
   settings: {
     subtitle: 'Staff, money accounts, products and lists',
     employees: 'Staff', moneyAccounts: 'Money accounts', products: 'Products', vehicles: 'Vehicles',
-    expenseCategories: 'Expense categories', suppliers: 'Suppliers', users: 'Users',
+    expenseCategories: 'Expense categories', suppliers: 'Suppliers', users: 'Users', roles: 'Role permissions',
     nickname: 'Nickname', fullName: 'Full name', position: 'Position', salary: 'Monthly salary', isWasher: 'Washer',
     accountType: 'Type', holder: 'Held by', bankName: 'Bank', accountNo: 'Account no.',
     kind: 'Kind', unit: 'Unit', salePrice: 'Default price', salePriceHint: 'Used when the customer has no own price',

@@ -5,6 +5,7 @@
       <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows class="px-2">
         <v-tab v-for="s in sections" :key="s.entity" :value="s.entity">{{ t(s.title) }}</v-tab>
         <v-tab v-if="canUsers" value="users">{{ t('settings.users') }}</v-tab>
+        <v-tab v-if="canUsers" value="roles">{{ t('settings.roles') }}</v-tab>
       </v-tabs>
       <v-divider />
       <MasterCrud
@@ -18,6 +19,7 @@
         :fields="s.fields"
       />
       <UsersPanel v-if="canUsers" v-show="tab === 'users'" />
+      <RolesPanel v-if="canUsers && tab === 'roles'" />
     </v-card>
   </div>
 </template>
@@ -30,6 +32,7 @@ import { useLookup } from '@/composables/useLookups';
 import PageHeader from '@/components/PageHeader.vue';
 import MasterCrud from '@/components/MasterCrud.vue';
 import UsersPanel from '@/components/settings/UsersPanel.vue';
+import RolesPanel from '@/components/settings/RolesPanel.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

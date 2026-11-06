@@ -69,6 +69,8 @@ router.get('/reports/profit', can('reports.profit'), reports.profit);
 // Login accounts: ADMIN only
 router.get('/users', can('users.manage'), users.list);
 router.get('/roles', can('users.manage'), users.roles);
+router.get('/roles/permissions', can('users.manage'), users.permissionMatrix);
+router.put('/roles/:id/permissions', can('users.manage'), users.setRolePermissions);
 router.post('/users', can('users.manage'), users.create);
 router.patch('/users/:id', can('users.manage'), users.update);
 router.post('/users/:id/password', can('users.manage'), users.setPassword);

@@ -23,11 +23,38 @@ const PERMISSIONS = [
 
 const ADMIN_ONLY = ['users.manage'];
 
-// Defaults seeded on first install; the owner changes them on screen later
+// Granting an action also grants what it needs to be usable (you cannot void a bill you cannot see)
+const IMPLIES = {
+  'sales.create': ['sales.view'],
+  'sales.discount': ['sales.create'],
+  'sales.void': ['sales.view'],
+  'payments.create': ['payments.view'],
+  'payments.void': ['payments.view'],
+  'customers.manage': ['customers.view'],
+  'production.manage': ['production.view'],
+  'stock.manage': ['stock.view'],
+  'expenses.manage': ['expenses.view'],
+  'money.manage': ['money.view'],
+  'reports.profit': ['reports.view'],
+};
+
+// The set plus everything it implies, in PERMISSIONS order
+function withImplied(codes) {
+  const out = new Set();
+  const add = (c) => {
+    if (out.has(c)) return;
+    out.add(c);
+    (IMPLIES[c] || []).forEach(add);
+  };
+  codes.forEach(add);
+  return PERMISSIONS.filter((p) => out.has(p));
+}
+
+// Defaults seeded on first install; ADMIN changes them in Settings > Role permissions
 const DEFAULT_GRANTS = {
   OWNER: PERMISSIONS,
   OFFICE: PERMISSIONS.filter((p) => !['reports.profit', 'settings.manage', 'payroll.manage', 'debts.manage'].includes(p)),
   STAFF: ['dashboard.view', 'sales.view', 'sales.create', 'payments.view', 'customers.view', 'production.view', 'production.manage', 'stock.view'],
 };
 
-module.exports = { PERMISSIONS, ADMIN_ONLY, DEFAULT_GRANTS };
+module.exports = { PERMISSIONS, ADMIN_ONLY, IMPLIES, withImplied, DEFAULT_GRANTS };

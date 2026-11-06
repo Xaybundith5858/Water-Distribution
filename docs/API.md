@@ -99,6 +99,8 @@ Caps are taken from CAP stock.
 | POST | `/users` | `{ username, password, role_id, employee_id? }`; username 3-60 `[A-Za-z0-9_.-]`, password 8+ chars and at most 72 bytes; 409 `USERNAME_TAKEN` |
 | PATCH | `/users/:id` | `{ role_id?, employee_id?, is_active? }`; 409 `SELF_CHANGE` (own role/status), 409 `LAST_ADMIN`; disabling ends open sessions at once |
 | POST | `/users/:id/password` | `{ password }`; audit log records the action, not the hash |
+| GET | `/roles/permissions` | `{ permissions, implies, roles: [{ id, code, name, editable, permissions }] }`; ADMIN is not editable and always has all |
+| PUT | `/roles/:id/permissions` | `{ permissions: [...] }` replaces the role's list; implied codes are added (`sales.void` → `sales.view`); 409 `ROLE_LOCKED` for ADMIN; applies on the next request |
 
 Accounts are never deleted, only disabled, so audit logs keep their owner.
 

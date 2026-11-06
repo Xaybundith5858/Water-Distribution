@@ -62,4 +62,5 @@ Production: `FRONTEND_DIST=../frontend/dist` ให้ backend เปิดห�
 - seeder `records-viewall` และ `sales-discount` ยังไม่ได้รันบน `water_plant`; รอเจ้าของตัดสิน 4 ข้อใน AUDIT_REPORT
 - Phase 8 ส่งมอบ: สคริปต์สำรอง/กู้คืน (ทดสอบกู้ลงฐานทดสอบ checksum ตรง 36 ตาราง), backend เปิด frontend/dist + security headers + ปฏิเสธ JWT_SECRET อ่อนใน production, สคริปต์จัดการผู้ใช้, `docs/DEPLOYMENT.md` (checklist วันเริ่มใช้), `docs/USER_GUIDE_LO.md`
 - หน้าผู้ใช้: ตั้งค่า → ผู้ใช้ระบบ (ADMIN) + API `/users`, `/roles`; ไม่ลบบัญชี, กันเปลี่ยนตัวเอง, กัน ADMIN คนสุดท้าย; เทสต์ 72/72 i18n 404 key
-- ถัดไป: รอเจ้าของยืนยัน + ตอบข้อค้าง แล้ว deploy ตาม checklist; ยังไม่มี: หน้ากำหนดสิทธิ์ต่อบทบาท, หน้าแก้ข้อมูลร้าน, หนี้ยกมาตัวแทน (B8), หน้า สาง/เงินเดือน/ໜີ້
+- หน้าสิทธิ์ของบทบาท: ตั้งค่า → สิทธิ์ของบทบาท (ADMIN) + `/roles/permissions`; สิทธิ์ที่ต้องมีคู่กันอยู่ใน `IMPLIES` ของ `permissions.js` (API และหน้าจอใช้กฎเดียวกัน); เทสต์ 77/77 i18n 451 key
+- ถัดไป: รอเจ้าของยืนยัน + ตอบข้อค้าง แล้ว deploy ตาม checklist; ยังไม่มี: หน้าแก้ข้อมูลร้าน, หนี้ยกมาตัวแทน (B8), หน้า สาง/เงินเดือน/ໜີ້

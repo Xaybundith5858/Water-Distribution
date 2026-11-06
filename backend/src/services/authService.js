@@ -8,8 +8,9 @@ const AppError = require('../utils/AppError');
 async function permissionsFor(role) {
   if (role.code === 'ADMIN') return [...PERMISSIONS, ...ADMIN_ONLY];
   const rows = await RolePermission.findAll({ where: { role_id: role.id }, attributes: ['permission_code'] });
-  // Ignore stale codes no longer defined in code
-  return rows.map((r) => r.permission_code).filter((c) => PERMISSIONS.includes(c));
+  // In code order; stale codes no longer defined in code are dropped
+  const have = new Set(rows.map((r) => r.permission_code));
+  return PERMISSIONS.filter((c) => have.has(c));
 }
 
 async function loadSessionUser(userId) {

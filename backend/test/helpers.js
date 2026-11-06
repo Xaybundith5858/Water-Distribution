@@ -30,6 +30,7 @@ const api = (token) => ({
   get: (url) => request(app).get(`/api${url}`).set('Authorization', `Bearer ${token}`),
   post: (url, body) => request(app).post(`/api${url}`).set('Authorization', `Bearer ${token}`).send(body),
   patch: (url, body) => request(app).patch(`/api${url}`).set('Authorization', `Bearer ${token}`).send(body),
+  put: (url, body) => request(app).put(`/api${url}`).set('Authorization', `Bearer ${token}`).send(body),
 });
 
 module.exports = { request, app, models, sequelize: models.sequelize, loginAs, userWithRole, api };

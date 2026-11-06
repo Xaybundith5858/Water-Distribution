@@ -84,10 +84,92 @@ export default {
       STAFF: 'บันทึกการขายและการล้าง เห็นเฉพาะบิลของตัวเอง ให้ส่วนลดไม่ได้',
     },
   },
+  roles: {
+    hint: 'ติ๊กสิ่งที่แต่ละบทบาททำได้ มีผลทันทีกับทุกคนในบทบาทนั้น ผู้ดูแลระบบมีทุกสิทธิ์เสมอ',
+    undo: 'ยกเลิกการแก้ไข',
+    permission: 'สิทธิ์',
+    needs: 'ต้องมี: {list}',
+  },
+  permGroup: {
+    dashboard: 'ภาพรวม',
+    records: 'ขอบเขตข้อมูล',
+    sales: 'การขาย',
+    payments: 'รับเงิน',
+    customers: 'ตัวแทนและลูกค้า',
+    products: 'สินค้า',
+    production: 'ล้างและบรรจุ',
+    stock: 'สต็อก',
+    purchases: 'ซื้อเข้า',
+    expenses: 'รายจ่าย',
+    money: 'เงินสดและบัญชี',
+    payroll: 'เงินเดือน',
+    debts: 'หนี้สิน',
+    reports: 'รายงาน',
+    settings: 'ตั้งค่า',
+  },
+  perm: {
+    dashboard: {
+      view: 'ดูหน้าภาพรวม',
+    },
+    records: {
+      viewAll: 'เห็นบิลและการรับเงินที่คนอื่นบันทึก',
+    },
+    sales: {
+      view: 'ดูการขาย',
+      create: 'บันทึกการขาย',
+      discount: 'ให้ส่วนลดและถังฟรี',
+      void: 'ยกเลิกบิล',
+    },
+    payments: {
+      view: 'ดูการรับเงิน',
+      create: 'บันทึกการรับเงิน',
+      void: 'ยกเลิกการรับเงิน',
+    },
+    customers: {
+      view: 'ดูลูกค้า',
+      manage: 'เพิ่ม/แก้ลูกค้า ราคา และคิดถังแถม',
+    },
+    products: {
+      manage: 'เพิ่ม/แก้สินค้าและราคาตั้งต้น',
+    },
+    production: {
+      view: 'ดูการล้าง',
+      manage: 'บันทึกและยกเลิกการล้าง',
+    },
+    stock: {
+      view: 'ดูสต็อก',
+      manage: 'ปรับสต็อก',
+    },
+    purchases: {
+      manage: 'ซื้อเข้าและผู้ขาย',
+    },
+    expenses: {
+      view: 'ดูรายจ่าย',
+      manage: 'บันทึกและยกเลิกรายจ่าย',
+    },
+    money: {
+      view: 'ดูเงินของแต่ละคน',
+      manage: 'ส่งต่อเงิน ปรับยอด นับเงิน บัญชีเงิน',
+    },
+    payroll: {
+      manage: 'เงินเดือนและค่าล้าง',
+    },
+    debts: {
+      manage: 'หนี้สิน',
+    },
+    reports: {
+      view: 'ดูรายงานและยอดเงิน',
+      profit: 'ดูกำไร',
+    },
+    settings: {
+      manage: 'ตั้งค่า (พนักงาน รถ หมวดรายจ่าย)',
+    },
+  },
   errors: {
     NETWORK: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่',
     FORBIDDEN: 'คุณไม่มีสิทธิ์ทำรายการนี้',
     UNKNOWN: 'เกิดข้อผิดพลาด',
+    ROLE_LOCKED: 'สิทธิ์ของผู้ดูแลระบบเปลี่ยนไม่ได้',
     USERNAME_TAKEN: 'ชื่อผู้ใช้นี้มีแล้ว', SELF_CHANGE: 'เปลี่ยนบทบาทหรือปิดบัญชีของตัวเองไม่ได้', LAST_ADMIN: 'ต้องมีผู้ดูแลระบบ (ADMIN) ที่ใช้งานอย่างน้อย 1 คน',
     DUPLICATE: 'รหัสหรือชื่อนี้มีอยู่แล้ว',
     INSUFFICIENT_FUNDS: 'เงินในบัญชีนี้ไม่พอ (มี {balance} กีบ)',
@@ -189,7 +271,7 @@ export default {
   settings: {
     subtitle: 'พนักงาน บัญชีเงิน สินค้า และรายการพื้นฐาน',
     employees: 'พนักงาน', moneyAccounts: 'บัญชีเงิน', products: 'สินค้า', vehicles: 'รถ',
-    expenseCategories: 'หมวดรายจ่าย', suppliers: 'ผู้ขาย', users: 'ผู้ใช้ระบบ',
+    expenseCategories: 'หมวดรายจ่าย', suppliers: 'ผู้ขาย', users: 'ผู้ใช้ระบบ', roles: 'สิทธิ์ของบทบาท',
     nickname: 'ชื่อเล่น', fullName: 'ชื่อเต็ม', position: 'ตำแหน่ง', salary: 'เงินเดือน', isWasher: 'คนล้าง',
     accountType: 'ประเภท', holder: 'ผู้ถือ', bankName: 'ธนาคาร', accountNo: 'เลขบัญชี',
     kind: 'ชนิด', unit: 'หน่วย', salePrice: 'ราคาตั้งต้น', salePriceHint: 'ใช้เมื่อลูกค้าไม่มีราคาเฉพาะ',
