@@ -58,7 +58,7 @@
           <v-btn variant="text" size="small" prepend-icon="mdi-plus" class="mb-3" @click="addItem">{{ t('sales.addItem') }}</v-btn>
 
           <div class="grid-3">
-            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="`${t('expenses.paidFrom')} *`" />
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="`${t('expenses.paidFrom')} *`" :error-messages="fundsMsg" />
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="`${t('expenses.foreignAmount')} *`" :suffix="form.currency" />
           </div>
@@ -131,6 +131,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
+import { useFunds } from '@/composables/useFunds';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
@@ -177,7 +178,9 @@ function openForm() {
 const whole = (v) => (/^\d+$/.test(String(v).trim()) ? Number(v) : null);
 const lineTotal = (it) => (whole(it.qty) !== null && whole(it.unit_cost) !== null ? whole(it.qty) * whole(it.unit_cost) : null);
 const total = computed(() => (form.items.every((it) => lineTotal(it) !== null) ? form.items.reduce((s, it) => s + lineTotal(it), 0) : null));
-const canSave = computed(() => form.purchased_at && form.category_id && form.money_account_id
+const shortOf = useFunds();
+const fundsMsg = computed(() => shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), total.value));
+const canSave = computed(() => form.purchased_at && form.category_id && form.money_account_id && !fundsMsg.value
   && form.items.every((it) => it.product_id && whole(it.qty) > 0 && whole(it.unit_cost) !== null)
   && new Set(form.items.map((it) => it.product_id)).size === form.items.length
   && total.value > 0 && (form.currency === 'LAK' || String(form.foreign_amount || '').trim()));

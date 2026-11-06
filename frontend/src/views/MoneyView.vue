@@ -114,7 +114,7 @@
           <template v-if="action.kind === 'transfer'">
             <v-select v-model="action.from" :items="accountItems" item-title="label" item-value="id" :label="t('money.from')" />
             <v-select v-model="action.to" :items="accountItems.filter((a) => a.id !== action.from)" item-title="label" item-value="id" :label="t('money.to')" />
-            <v-text-field v-model.number="action.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+            <v-text-field v-model.number="action.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" :error-messages="fundsMsg" />
           </template>
           <template v-else-if="action.kind === 'adjust'">
             <v-select v-model="action.account" :items="accountItems" item-title="label" item-value="id" :label="t('money.account')" />
@@ -122,7 +122,7 @@
               <v-btn value="OPENING">{{ t('money.source.OPENING') }}</v-btn>
               <v-btn value="ADJUST">{{ t('money.source.ADJUST') }}</v-btn>
             </v-btn-toggle>
-            <v-text-field v-model.number="action.amount" type="number" :label="t('common.amount')" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint />
+            <v-text-field v-model.number="action.amount" type="number" :label="t('common.amount')" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint :error-messages="fundsMsg" />
           </template>
           <template v-else>
             <v-select v-model="action.account" :items="accountItems.filter((a) => a.type === 'CASH')" item-title="label" item-value="id" :label="t('money.account')" />
@@ -150,6 +150,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useApiError } from '@/composables/useApiError';
+import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
@@ -233,8 +234,17 @@ function openAction(kind) {
     source: 'OPENING', amount: null, note: '', saving: false, error: '',
   });
 }
+// Money out (a transfer, or a negative adjustment) cannot be more than the account holds
+const shortOf = useFunds();
+const accountOf = (id) => (summary.value?.accounts || []).find((a) => a.id === id);
+const fundsMsg = computed(() => {
+  if (action.kind === 'transfer') return shortOf(accountOf(action.from), action.amount);
+  if (action.kind === 'adjust' && action.source === 'ADJUST' && action.amount < 0) return shortOf(accountOf(action.account), -action.amount);
+  return '';
+});
 const actionValid = computed(() => {
   const n = action.amount;
+  if (fundsMsg.value) return false;
   if (action.kind === 'transfer') return action.from && action.to && Number.isInteger(n) && n > 0;
   if (action.kind === 'adjust') return action.account && Number.isInteger(n) && n !== 0 && action.note.trim();
   return action.account && Number.isInteger(n) && n >= 0;

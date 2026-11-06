@@ -21,7 +21,7 @@
         </div>
 
         <div class="form-grid">
-          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="t('payments.tankHint')" persistent-hint class="has-hint" />
+          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="tankHint" persistent-hint :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" class="has-hint" />
           <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" :class="{ 'has-hint': overOwed }" />
           <v-text-field v-model="form.paid_at" type="datetime-local" :label="t('payments.paidAt')" />
           <v-select v-model="form.method" :items="methodItems" :label="t('payments.method')" />
@@ -77,6 +77,7 @@ const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
 const toMessage = useApiError();
 const customers = useLookup('customers');
+const products = useLookup('products', '&active=true');
 const accounts = useLookup('money-accounts');
 
 const blank = () => ({ customer_id: props.customerId, tank_count: null, amount: null, paid_at: nowLocalInput(), method: 'CASH', money_account_id: null, transfer_ref: '', note: '' });
@@ -121,8 +122,35 @@ async function loadBills() {
   }
 }
 
+// Paying by tanks: the API prices them with the first sellable FILL product at the customer's price on that day.
+// The same price is read from the sale quote, so the form can show the amount and warn before Save.
+const tankPrice = ref(null);
+let priceSeq = 0;
+async function loadTankPrice() {
+  const mine = ++priceSeq;
+  tankPrice.value = null;
+  const fill = products.items.value.filter((p) => p.kind === 'FILL' && p.is_sellable).sort((a, b) => a.id - b.id)[0];
+  if (mode.value !== 'tanks' || !customer.value || !fill || !form.paid_at) return;
+  try {
+    const q = await api('/sales/quote', { method: 'POST', body: {
+      customer_id: customer.value.id, channel: customer.value.category === 'AGENT' ? 'AGENT' : 'WEEKEND',
+      sale_date: form.paid_at.slice(0, 10), shift: 'MORNING', items: [{ product_id: fill.id, qty: 1 }],
+    } });
+    if (mine === priceSeq) tankPrice.value = q.lines[0]?.unit_price || null;
+  } catch {
+    // No price or no right to quote: the hint stays general and the API checks on Save
+    if (mine === priceSeq) tankPrice.value = null;
+  }
+}
+watch([customer, mode, () => form.paid_at?.slice(0, 10), () => products.items.value.length], loadTankPrice);
+const tankAmount = computed(() => (tankPrice.value && Number.isInteger(form.tank_count) && form.tank_count > 0 ? form.tank_count * tankPrice.value : null));
+const tankHint = computed(() => (tankAmount.value !== null
+  ? t('payments.tankAmount', { n: form.tank_count, price: kip(tankPrice.value), amount: kip(tankAmount.value) })
+  : t('payments.tankHint')));
+
 // Money beyond the open bills is refused by the API (no prepayment); say so while typing, not after Save
-const overOwed = computed(() => mode.value === 'amount' && !!customer.value && !billsLoading.value && Number.isInteger(form.amount) && form.amount > owed.value);
+const payingAmount = computed(() => (mode.value === 'tanks' ? tankAmount.value : form.amount));
+const overOwed = computed(() => !!customer.value && !billsLoading.value && Number.isInteger(payingAmount.value) && payingAmount.value > owed.value);
 const canSave = computed(() => form.customer_id && form.money_account_id && form.paid_at && !overOwed.value
   && (mode.value === 'tanks' ? Number.isInteger(form.tank_count) && form.tank_count > 0 : Number.isInteger(form.amount) && form.amount > 0));
 

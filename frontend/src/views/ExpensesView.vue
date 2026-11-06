@@ -58,7 +58,7 @@
           </div>
           <v-text-field v-model="form.description" :label="t('expenses.description')" autofocus />
           <div class="grid-2">
-            <v-text-field v-model.number="form.amount" type="number" min="1" :label="t('expenses.amountLak')" :suffix="t('common.kip')" />
+            <v-text-field v-model.number="form.amount" type="number" min="1" :label="t('expenses.amountLak')" :suffix="t('common.kip')" :error-messages="fundsMsg" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" />
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="t('expenses.foreignAmount')" :suffix="form.currency" />
@@ -86,6 +86,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
+import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
@@ -123,7 +124,9 @@ watch(formOpen, (open) => {
   Object.assign(form, { expense_date: today, category_id: null, description: '', amount: null, money_account_id: null, currency: 'LAK', foreign_amount: '', vehicle_id: null });
   formError.value = '';
 });
-const canSave = computed(() => form.expense_date && form.category_id && form.description?.trim() && Number.isInteger(form.amount) && form.amount > 0
+const shortOf = useFunds();
+const fundsMsg = computed(() => shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), form.amount));
+const canSave = computed(() => form.expense_date && form.category_id && form.description?.trim() && Number.isInteger(form.amount) && form.amount > 0 && !fundsMsg.value
   && form.money_account_id && (form.currency === 'LAK' || String(form.foreign_amount || '').trim()));
 
 async function save() {

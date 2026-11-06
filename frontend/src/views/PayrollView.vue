@@ -110,6 +110,8 @@
             <div v-if="payRow.advances" class="line"><span>{{ t('payroll.advancesDeducted') }}</span><span class="num">− {{ kip(payRow.advances) }}</span></div>
             <div class="line total" :class="{ bad: payNet < 0 }"><span>{{ t('payroll.net') }}</span><span class="num">{{ kip(payNet) }}</span></div>
           </div>
+          <v-alert v-if="payNet < 0" type="error" variant="tonal" density="compact" class="mb-3">{{ t('errors.ADVANCE_EXCEEDS') }}</v-alert>
+          <v-alert v-else-if="payFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ payFundsMsg }}</v-alert>
           <v-text-field v-model.number="payForm.extra_amount" type="number" min="0" :label="t('payroll.extra')" :suffix="t('common.kip')" />
           <div class="grid-2">
             <v-text-field v-model="payForm.paid_on" type="date" :label="t('payroll.paidOn')" :max="today" />
@@ -137,6 +139,7 @@
             <v-text-field v-model.number="advForm.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
           </div>
           <v-select v-if="accounts.items.value.length > 1" v-model="advForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="t('expenses.paidFrom')" />
+          <v-alert v-if="advFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ advFundsMsg }}</v-alert>
           <v-text-field v-model="advForm.note" :label="t('common.note')" />
         </v-card-text>
         <v-card-actions>
@@ -160,6 +163,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
+import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -246,7 +250,11 @@ function openPay(row) {
 }
 const extraOk = computed(() => payForm.extra_amount === null || payForm.extra_amount === '' || (Number.isInteger(payForm.extra_amount) && payForm.extra_amount >= 0));
 const payNet = computed(() => (payRow.value ? payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) - payRow.value.advances : 0));
-const canPay = computed(() => extraOk.value && payForm.paid_on && payNet.value >= 0
+const shortOf = useFunds();
+const accountById = (id) => accounts.items.value.find((a) => a.id === id);
+const payFundsMsg = computed(() => (payNet.value > 0 ? shortOf(accountById(payForm.money_account_id), payNet.value) : ''));
+const advFundsMsg = computed(() => shortOf(accountById(advForm.money_account_id), advForm.amount));
+const canPay = computed(() => extraOk.value && payForm.paid_on && payNet.value >= 0 && !payFundsMsg.value
   && payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) > 0
   && (payNet.value === 0 || payForm.money_account_id));
 async function pay() {
@@ -275,7 +283,7 @@ watch(advOpen, (open) => {
   Object.assign(advForm, { employee_id: null, advanced_at: today, amount: null, money_account_id: oneAccount(), note: '' });
   advError.value = '';
 });
-const canAdvance = computed(() => advForm.employee_id && advForm.advanced_at && Number.isInteger(advForm.amount) && advForm.amount > 0 && advForm.money_account_id);
+const canAdvance = computed(() => advForm.employee_id && advForm.advanced_at && Number.isInteger(advForm.amount) && advForm.amount > 0 && advForm.money_account_id && !advFundsMsg.value);
 async function saveAdvance() {
   saving.value = true;
   advError.value = '';

@@ -94,7 +94,7 @@
           </v-btn-toggle>
           <p class="text-muted hint">{{ t(`stock.modeHint.${adj.mode}`) }}</p>
           <div class="grid-2">
-            <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" autofocus />
+            <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" :error-messages="stockMsg" autofocus />
             <v-text-field v-model="adj.date" type="date" :label="t('common.date')" :max="today" />
           </div>
           <v-text-field v-model="adj.note" :label="adj.mode === 'DAMAGE' ? `${t('stock.reason')} *` : t('common.note')" />
@@ -197,7 +197,10 @@ const preview = computed(() => {
   const next = adj.mode === 'COUNT' ? qtyNum.value : adj.mode === 'DAMAGE' ? now - qtyNum.value : now + qtyNum.value;
   return t('stock.preview', { from: qty(now), to: qty(next), diff: `${next - now > 0 ? '+' : ''}${qty(next - now)}` });
 });
-const canAdjustSave = computed(() => qtyNum.value !== null && (adj.mode === 'COUNT' || qtyNum.value > 0) && (adj.mode !== 'DAMAGE' || adj.note.trim()) && adj.date);
+// Damage takes stock out: no more than is on hand
+const stockMsg = computed(() => (adj.mode === 'DAMAGE' && adjustItem.value && qtyNum.value > adjustItem.value.stock_qty
+  ? t('errors.INSUFFICIENT_STOCK', { stock: `${qty(adjustItem.value.stock_qty)} ${adjustItem.value.unit}` }) : ''));
+const canAdjustSave = computed(() => !stockMsg.value && qtyNum.value !== null && (adj.mode === 'COUNT' || qtyNum.value > 0) && (adj.mode !== 'DAMAGE' || adj.note.trim()) && adj.date);
 
 async function saveAdjust() {
   adjusting.value = true;

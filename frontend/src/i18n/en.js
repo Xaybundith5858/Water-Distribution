@@ -334,7 +334,7 @@ export default {
   payments: {
     subtitle: 'Money received from agents and customers',
     new: 'Receive money', owed: 'Owing in total', mode: 'Pay by', byTanks: 'Number of tanks', byAmount: 'Amount',
-    tankCount: 'Tanks paid for', tankHint: 'Amount = tanks × the customer\'s current price',
+    tankCount: 'Tanks paid for', tankHint: 'Amount = tanks × the customer\'s current price', tankAmount: '{n} tanks × {price} = {amount} kip',
     paidAt: 'Received at', method: 'Method', account: 'Account', noAccount: 'No account of this type. Add one in Settings.',
     transferRef: 'Transfer reference', openBills: 'Open bills', fifoHint: 'The money settles the oldest bills first.',
     noBills: 'No open bills', allocatedTo: 'Applied to bills', bill: 'Bill', billTotal: 'Bill total', thisPayment: 'This payment', owingNow: 'Owing now', paidUp: 'Paid up',
@@ -344,7 +344,7 @@ export default {
   production: {
     howCounted: 'How counted', countEach: 'Per person', countTogether: 'Together', countEachHint: 'Each person is paid for the tanks they washed', countTogetherHint: 'Washed as a team: one total split equally', tanksDone: 'Tanks washed', splitHint: '{n} people, {each} tanks each', subtitle: 'Tanks washed per day and washing wages',
     new: 'Record washing', tabBatches: 'Washing', tabReconcile: 'Washed vs sold', tabWages: 'Wages per month',
-    qtyWashed: 'Tanks washed', capsUsed: 'Caps used', workers: 'Workers', worker: 'Worker', noWashers: 'No washers. Add staff with "Washer" ticked in Settings.',
+    qtyWashed: 'Tanks washed', capsUsed: 'Caps used', capsOnHand: '{n} caps in stock', workers: 'Workers', worker: 'Worker', noWashers: 'No washers. Add staff with "Washer" ticked in Settings.',
     share: 'Tanks (share)', wage: 'Wage', wageTotal: 'Wage total', batches: 'Days',
     washed: 'Washed', tanksOut: 'Tanks out', tanksWater: 'Of which plant-tank water', tanksFree: 'Of which free', diff: 'Difference',
     reconcileHint: 'Tanks out = agent fills + water in plant tanks (delivery, village) on sales that day (charged, free and gifts). A gap means a count to check.',

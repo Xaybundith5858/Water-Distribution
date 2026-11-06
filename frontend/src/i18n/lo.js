@@ -334,7 +334,7 @@ export default {
   payments: {
     subtitle: 'ເງິນທີ່ຮັບຈາກສາຂາ ແລະ ລູກຄ້າ',
     new: 'ຮັບເງິນ', owed: 'ຍອດຄ້າງທັງໝົດ', mode: 'ຈ່າຍເປັນ', byTanks: 'ຈຳນວນຕຸກ', byAmount: 'ຈຳນວນເງິນ',
-    tankCount: 'ຈຳນວນຕຸກທີ່ຈ່າຍ', tankHint: 'ຈຳນວນເງິນ = ຕຸກ × ລາຄາປັດຈຸບັນຂອງລູກຄ້າ',
+    tankCount: 'ຈຳນວນຕຸກທີ່ຈ່າຍ', tankHint: 'ຈຳນວນເງິນ = ຕຸກ × ລາຄາປັດຈຸບັນຂອງລູກຄ້າ', tankAmount: '{n} ຕຸກ × {price} = {amount} ກີບ',
     paidAt: 'ເວລາຮັບເງິນ', method: 'ວິທີຈ່າຍ', account: 'ຮັບເຂົ້າ', noAccount: 'ຍັງບໍ່ມີບັນຊີປະເພດນີ້ ເພີ່ມໄດ້ຢູ່ຕັ້ງຄ່າ',
     transferRef: 'ເລກອ້າງອີງການໂອນ', openBills: 'ບິນທີ່ຄ້າງ', fifoHint: 'ເງິນຈະຕັດບິນເກົ່າສຸດກ່ອນ',
     noBills: 'ບໍ່ມີບິນຄ້າງ', allocatedTo: 'ຕັດບິນ', bill: 'ບິນ', billTotal: 'ຍອດບິນ', thisPayment: 'ຕັດຄັ້ງນີ້', owingNow: 'ຍັງຄ້າງຕອນນີ້', paidUp: 'ຄົບແລ້ວ',
@@ -344,7 +344,7 @@ export default {
   production: {
     howCounted: 'ນັບແນວໃດ', countEach: 'ນັບແຍກຄົນ', countTogether: 'ນັບລວມ', countEachHint: 'ແຕ່ລະຄົນໄດ້ຄ່າລ້າງຕາມຕຸກທີ່ຕົນລ້າງ', countTogetherHint: 'ມາລ້າງນຳກັນ ນັບລວມແລ້ວແບ່ງເທົ່າກັນ', tanksDone: 'ຕຸກທີ່ລ້າງ', splitHint: '{n} ຄົນ ໄດ້ຄົນລະ {each} ຕຸກ', subtitle: 'ຈຳນວນຕຸກທີ່ລ້າງຕໍ່ມື້ ແລະ ຄ່າລ້າງ',
     new: 'ບັນທຶກການລ້າງ', tabBatches: 'ການລ້າງ', tabReconcile: 'ຕຸກລ້າງທຽບຕຸກອອກ', tabWages: 'ຄ່າລ້າງປະຈຳເດືອນ',
-    qtyWashed: 'ຕຸກທີ່ລ້າງ', capsUsed: 'ຝາທີ່ໃຊ້', workers: 'ຄົນລ້າງ', worker: 'ຄົນລ້າງ', noWashers: 'ຍັງບໍ່ມີຄົນລ້າງ ເພີ່ມພະນັກງານ ແລະ ໝາຍ "ຄົນລ້າງ" ຢູ່ຕັ້ງຄ່າ',
+    qtyWashed: 'ຕຸກທີ່ລ້າງ', capsUsed: 'ຝາທີ່ໃຊ້', capsOnHand: 'ຝາໃນສາງ {n}', workers: 'ຄົນລ້າງ', worker: 'ຄົນລ້າງ', noWashers: 'ຍັງບໍ່ມີຄົນລ້າງ ເພີ່ມພະນັກງານ ແລະ ໝາຍ "ຄົນລ້າງ" ຢູ່ຕັ້ງຄ່າ',
     share: 'ຕຸກ (ສ່ວນແບ່ງ)', wage: 'ຄ່າລ້າງ', wageTotal: 'ຄ່າລ້າງລວມ', batches: 'ມື້',
     washed: 'ລ້າງ', tanksOut: 'ຕຸກອອກ', tanksWater: 'ໃນນັ້ນນ້ຳຕຸກໂຮງງານ', tanksFree: 'ໃນນັ້ນຟຣີ', diff: 'ສ່ວນຕ່າງ',
     reconcileHint: 'ຕຸກອອກ = ຕຸກເຕີມຂອງສາຂາ + ນ້ຳໃນຕຸກໂຮງງານ (ສົ່ງ, ຂາຍໃນບ້ານ) ທຸກຕຸກໃນບິນຂາຍຂອງມື້ນັ້ນ (ຄິດເງິນ, ແຖມ, ໃຫ້ຟຣີ) ຖ້າຕ່າງກັນແມ່ນຈຸດທີ່ຕ້ອງກວດນັບ',

@@ -35,6 +35,7 @@
               <v-select v-if="refund > 0 && accounts.items.value.length !== 1" v-model="ret.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('tanks.refundFrom')" :no-data-text="t('payments.noAccount')" hide-details="auto" />
               <v-text-field v-model="ret.note" :label="t('common.note')" hide-details="auto" />
             </div>
+            <v-alert v-if="refundFundsMsg" type="error" variant="tonal" density="compact" class="mt-3">{{ refundFundsMsg }}</v-alert>
             <div v-if="refund > 0" class="refund">
               <span>{{ t('tanks.refund') }}</span>
               <span class="num">{{ kip(refund) }} {{ t('common.kip') }}</span>
@@ -90,6 +91,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
+import { useFunds } from '@/composables/useFunds';
 import { kip, shortDateTime } from '@/utils/format';
 
 // Plant tanks one customer holds: history, giving tanks back (with the deposit refund), and setting
@@ -147,7 +149,9 @@ const refund = computed(() => {
   if (ret.qty >= c.tanks_held) return c.deposit_balance;
   return Math.min(ret.qty * data.value.deposit_rate, c.deposit_balance);
 });
-const canReturn = computed(() => Number.isInteger(ret.qty) && ret.qty >= 1 && ret.qty <= (data.value?.customer.tanks_held ?? 0)
+const shortOf = useFunds();
+const refundFundsMsg = computed(() => (refund.value > 0 ? shortOf(accounts.items.value.find((a) => a.id === ret.money_account_id), refund.value) : ''));
+const canReturn = computed(() => !refundFundsMsg.value && Number.isInteger(ret.qty) && ret.qty >= 1 && ret.qty <= (data.value?.customer.tanks_held ?? 0)
   && (refund.value === 0 || !!ret.money_account_id) && !saving.value);
 const canAdjust = computed(() => Number.isInteger(adj.tanks_held) && adj.tanks_held >= 0
   && Number.isInteger(adj.deposit_balance) && adj.deposit_balance >= 0 && !!adj.note.trim() && !saving.value);

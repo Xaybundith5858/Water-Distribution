@@ -132,7 +132,7 @@
           </div>
           <div class="grid-2 mt-3">
             <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="t('production.qtyWashed')" :hint="splitHint" persistent-hint />
-            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" />
+            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="capsMsg" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
           </div>
           <v-text-field v-model="form.note" :label="t('common.note')" class="mt-3" />
         </v-card-text>
@@ -293,7 +293,22 @@ const eachTotal = computed(() => form.worker_ids.reduce((s, id) => s + (okQty(co
 const splitHint = computed(() => (form.worker_ids.length > 1 && okQty(form.qty_washed)
   ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((form.qty_washed * 100) / form.worker_ids.length)) })
   : ''));
-const canSave = computed(() => form.batch_date && form.worker_ids.length > 0
+// Caps come out of the first tracked CAP product (same rule as the API); only shown to roles that see stock
+const capStock = ref(null);
+async function loadCaps() {
+  capStock.value = null;
+  if (!auth.can('stock.view')) return;
+  try {
+    const caps = (await api('/stock')).data.filter((p) => p.kind === 'CAP');
+    capStock.value = caps.sort((a, b) => a.id - b.id)[0] || null;
+  } catch {
+    capStock.value = null; // the API still refuses a batch that uses more caps than there are
+  }
+}
+watch(formOpen, (open) => { if (open) loadCaps(); });
+const capsMsg = computed(() => (capStock.value && Number.isInteger(form.caps_used) && form.caps_used > capStock.value.stock_qty
+  ? t('errors.INSUFFICIENT_STOCK', { stock: `${qty(capStock.value.stock_qty)} ${capStock.value.unit}` }) : ''));
+const canSave = computed(() => !capsMsg.value && form.batch_date && form.worker_ids.length > 0
   && (countMode.value === 'each' ? form.worker_ids.every((id) => okQty(counts[id])) : okQty(form.qty_washed)));
 
 async function save() {

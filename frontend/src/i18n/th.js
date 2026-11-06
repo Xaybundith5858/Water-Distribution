@@ -334,7 +334,7 @@ export default {
   payments: {
     subtitle: 'เงินที่รับจากตัวแทนและลูกค้า',
     new: 'รับเงิน', owed: 'ยอดค้างทั้งหมด', mode: 'จ่ายเป็น', byTanks: 'จำนวนถัง', byAmount: 'จำนวนเงิน',
-    tankCount: 'จำนวนถังที่จ่าย', tankHint: 'จำนวนเงิน = ถัง × ราคาปัจจุบันของลูกค้า',
+    tankCount: 'จำนวนถังที่จ่าย', tankHint: 'จำนวนเงิน = ถัง × ราคาปัจจุบันของลูกค้า', tankAmount: '{n} ถัง × {price} = {amount} กีบ',
     paidAt: 'เวลารับเงิน', method: 'วิธีจ่าย', account: 'รับเข้า', noAccount: 'ยังไม่มีบัญชีประเภทนี้ เพิ่มได้ที่ตั้งค่า',
     transferRef: 'เลขอ้างอิงการโอน', openBills: 'บิลที่ค้าง', fifoHint: 'เงินจะตัดบิลเก่าสุดก่อน',
     noBills: 'ไม่มีบิลค้าง', allocatedTo: 'ตัดบิล', bill: 'บิล', billTotal: 'ยอดบิล', thisPayment: 'ตัดครั้งนี้', owingNow: 'ยังค้างตอนนี้', paidUp: 'ครบแล้ว',
@@ -344,7 +344,7 @@ export default {
   production: {
     howCounted: 'นับแบบไหน', countEach: 'นับแยกคน', countTogether: 'นับรวม', countEachHint: 'แต่ละคนได้ค่าล้างตามถังที่ตัวเองล้าง', countTogetherHint: 'มาล้างด้วยกัน นับรวมแล้วแบ่งเท่ากัน', tanksDone: 'ถังที่ล้าง', splitHint: '{n} คน ได้คนละ {each} ถัง', subtitle: 'จำนวนถังที่ล้างต่อวันและค่าล้าง',
     new: 'บันทึกการล้าง', tabBatches: 'การล้าง', tabReconcile: 'ถังล้างเทียบถังออก', tabWages: 'ค่าล้างรายเดือน',
-    qtyWashed: 'ถังที่ล้าง', capsUsed: 'ฝาที่ใช้', workers: 'คนล้าง', worker: 'คนล้าง', noWashers: 'ยังไม่มีคนล้าง เพิ่มพนักงานและติ๊ก "คนล้าง" ที่ตั้งค่า',
+    qtyWashed: 'ถังที่ล้าง', capsUsed: 'ฝาที่ใช้', capsOnHand: 'ฝาในสาง {n}', workers: 'คนล้าง', worker: 'คนล้าง', noWashers: 'ยังไม่มีคนล้าง เพิ่มพนักงานและติ๊ก "คนล้าง" ที่ตั้งค่า',
     share: 'ถัง (ส่วนแบ่ง)', wage: 'ค่าล้าง', wageTotal: 'ค่าล้างรวม', batches: 'วัน',
     washed: 'ล้าง', tanksOut: 'ถังออก', tanksWater: 'ในนั้นน้ำถังโรงงาน', tanksFree: 'ในนั้นฟรี', diff: 'ส่วนต่าง',
     reconcileHint: 'ถังออก = ถังเติมของตัวแทน + น้ำในถังโรงงาน (ส่ง ขายในหมู่บ้าน) ทุกถังในบิลขายของวันนั้น (คิดเงิน แถม ให้ฟรี) ถ้าต่างกันคือจุดที่ต้องตรวจนับ',

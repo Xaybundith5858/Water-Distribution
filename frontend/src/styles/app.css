@@ -404,3 +404,7 @@ td .sub,
 .v-messages__message {
   line-height: 1.45;
 }
+/* A field in error keeps room under its message so the next field's floating label is not covered */
+.v-input--error .v-input__details {
+  margin-bottom: var(--sp-2);
+}
