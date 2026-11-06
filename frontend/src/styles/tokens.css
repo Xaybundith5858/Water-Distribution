@@ -6,46 +6,80 @@
   font-display: swap;
 }
 
+/* Digits and Latin letters come from the device's UI font (Segoe UI on Windows, Roboto on Android,
+   Helvetica on Apple), which has even-width figures for money; the unicode-range keeps Lao and Thai
+   letters on Phetsarath OT. Nothing to download: local() fonts only. */
+@font-face {
+  font-family: 'App Latin';
+  font-weight: 400;
+  src: local('Segoe UI'), local('SegoeUI'), local('Roboto'), local('Roboto-Regular'), local('Helvetica Neue'), local('HelveticaNeue'), local('Arial');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+20AD;
+}
+@font-face {
+  font-family: 'App Latin';
+  font-weight: 500 700;
+  src: local('Segoe UI Semibold'), local('SegoeUI-Semibold'), local('Roboto Medium'), local('Roboto-Medium'), local('Helvetica Neue Medium'), local('HelveticaNeue-Medium'), local('Arial Bold');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+20AD;
+}
+
 /* Single source of design tokens. Vuetify theme colors in plugins/vuetify.js read the same values. */
 :root {
-  /* color: water business, navy + calm blue */
-  --c-primary: #1d4f91;
-  --c-primary-hover: #173f75;
-  --c-primary-soft: #e8f0fa;
-  --c-navy: #13294b;
-  --c-bg: #f5f7fa;
+  /* color: water business, look B: light shell + aqua accent */
+  --c-primary: #0b6e85;
+  --c-primary-hover: #095a6d;
+  --c-primary-soft: #e6f3f6;
+  --c-navy: #0f1b2d;
+  --c-bg: #f4f6f9;
   --c-surface: #ffffff;
-  --c-border: #e3e8ef;
-  --c-text: #1f2937;
-  --c-text-muted: #64748b;
-  --c-success: #1f7a4d;
-  --c-warning: #b7791f;
+  --c-surface-2: #f8f9fb; /* table heads, summary strips */
+  --c-sidebar: #fbfcfd;
+  --c-hover: #f0f3f7;
+  --c-border: #e4e8ee;
+  --c-border-strong: #d5dbe4;
+  --c-divider: #eef1f5;
+  --c-text: #0f1b2d;
+  --c-text-muted: #5d6b82;
+  --c-text-faint: #94a1b5;
+  --c-success: #15803d;
+  --c-success-soft: #e8f5ec;
+  --c-warning: #b45309;
+  --c-warning-soft: #fdf3e4;
   --c-error: #c0392b;
+  --c-error-soft: #fbeceb;
+  --c-info: #1d4f91;
+  --c-info-soft: #eaf1fb;
 
   /* type: 5 sizes */
   --fs-xs: 12px;
   --fs-sm: 13px;
-  --fs-md: 15px;
-  --fs-lg: 18px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
   --fs-xl: 24px;
-  --lh-lao: 1.7; /* Lao stacked vowels need more line height */
+  --fs-kpi: 26px;
+  --lh-lao: 1.65; /* Lao stacked vowels need more line height */
 
   /* spacing base 4 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
+  --sp-5: 20px;
   --sp-6: 24px;
+  --sp-7: 28px;
   --sp-8: 32px;
 
-  /* radius: 2 values */
-  --r-sm: 6px;
-  --r-md: 10px;
+  /* radius: 2 values (+ pill) */
+  --r-sm: 8px;
+  --r-md: 12px;
 
-  /* shadow only for overlays (menus, dialogs) */
-  --shadow-overlay: 0 8px 24px rgba(19, 41, 75, 0.12);
+  /* shadow only for overlays (menus, dialogs) and the primary button */
+  --shadow-overlay: 0 12px 32px rgba(15, 27, 45, 0.14);
+  --shadow-btn: 0 1px 2px rgba(15, 27, 45, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
-  --font: 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
+  --sidebar-w: 244px;
+  --topbar-h: 64px;
+
+  --font: 'App Latin', 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
 }
 
 /* Lao and Thai glyphs in Phetsarath OT sit smaller than Latin at the same size; small text gets 1px more */
