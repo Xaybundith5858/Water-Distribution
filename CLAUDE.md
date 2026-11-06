@@ -51,5 +51,5 @@ cd frontend && npm run build
 - Phase 3 API: master, ราคาลูกค้า, ขาย + แถม 12%, รับเงิน (FIFO/ตามถัง), ค่าล้าง + เทียบถัง, เงินรายคน โอน นับเงิน รายจ่าย; เทสต์ 43/43 รายการ endpoint ใน `docs/API.md`
 - seeder `20261106000002-records-viewall` ยังไม่ได้รันบน `water_plant` (รันบนฐานทดสอบแล้ว)
 - Phase 4 หน้าจอ: ขาย + ถังแถม, รับเงิน, ค่าล้าง + เทียบถัง + ค่าล้างรายเดือน, เงินรายคน (ส่งต่อ/ยอดยกมา/นับเงิน), รายจ่าย, ลูกค้า + ราคา, ตั้งค่า (พนักงาน บัญชีเงิน สินค้า รถ หมวด ผู้ขาย); ตรวจ 144 หน้า 3 ภาษา 6 ขนาดจอ
-- ชิ้นกลาง frontend: , , , , , ; เวลาจาก API เป็น  (camelCase)
+- ชิ้นกลาง frontend: `useList`, `useLookup`, `useApiError`, `MasterCrud`, `VoidDialog`, `utils/format.js`; เวลาจาก API เป็น `createdAt` (camelCase)
 - ถัดไป: Phase 5 ภาพรวม (dashboard) + รายงาน + พิมพ์ใบบิล 80mm; หน้า สาง/เงินเดือน/ໜີ້ ยังเป็น placeholder
