@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<title>ຄູ່ມືການໃຊ້ງານ ລະບົບບໍລິຫານໂຮງງານນ້ຳດື່ມ ຈະເລີນຊັບ</title>
+<style>
+@font-face { font-family: 'Phetsarath OT'; src: url('../../frontend/src/assets/fonts/PhetsarathOT.woff2') format('woff2'); }
+:root {
+  --primary: #0b6e85; --primary-dark: #095a6d; --primary-soft: #e6f3f6; --navy: #0f1b2d;
+  --text: #0f1b2d; --muted: #5d6b82; --faint: #94a1b5; --border: #e4e8ee; --border-strong: #d5dbe4;
+  --bg: #f4f6f9; --surface-2: #f8f9fb;
+  --success: #15803d; --success-soft: #e8f5ec; --warning: #b45309; --warning-soft: #fdf3e4;
+  --error: #c0392b; --error-soft: #fbeceb; --info: #1d4f91; --info-soft: #eaf1fb;
+}
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Segoe UI', 'Phetsarath OT', sans-serif; font-size: 10.5pt; line-height: 1.7; color: var(--text); }
+:lang(lo), body { font-family: 'Segoe UI', 'Phetsarath OT', sans-serif; }
+h1, h2, h3, h4 { color: var(--navy); line-height: 1.45; margin: 0; font-weight: 700; }
+p { margin: 0 0 8px; }
+.mk { font-size: 1px; color: #fff; letter-spacing: 0; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+code, .code { font-family: Consolas, monospace; font-size: 9pt; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+b, strong { font-weight: 700; }
+.ui { font-weight: 700; color: var(--primary-dark); }
+
+/* chapters */
+.chapter { break-before: page; counter-increment: ch; counter-reset: fig; }
+.chapter > .ch-head { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 2px solid var(--primary); }
+.ch-no { flex: none; width: 44px; height: 44px; border-radius: 10px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18pt; font-weight: 700; }
+.ch-head h1 { font-size: 19pt; }
+.ch-head .ch-sub { color: var(--muted); font-size: 10pt; }
+h2 { font-size: 13.5pt; margin: 18px 0 8px; padding-left: 10px; border-left: 4px solid var(--primary); break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 14px 0 6px; break-after: avoid; }
+h4 { font-size: 10.5pt; margin: 10px 0 4px; color: var(--primary-dark); break-after: avoid; }
+.keep { break-inside: avoid; }
+
+/* figures */
+figure { margin: 10px 0 14px; break-inside: avoid; counter-increment: fig; }
+figure img { display: block; width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; }
+figure figcaption { margin-top: 5px; font-size: 9pt; color: var(--muted); text-align: center; }
+figure figcaption::before { content: 'ຮູບ ' counter(ch) '.' counter(fig) '  '; font-weight: 700; color: var(--primary-dark); }
+figure.half img { width: 62%; margin: 0 auto; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.pair figure img { height: auto; }
+figure.phone img { width: 100%; max-height: 520px; object-fit: contain; object-position: top; background: #fff; }
+
+/* steps */
+ol.steps { list-style: none; counter-reset: st; padding: 0; margin: 6px 0 12px; }
+ol.steps > li { counter-increment: st; position: relative; padding: 2px 0 6px 36px; break-inside: avoid; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; font-size: 9.5pt; display: flex; align-items: center; justify-content: center; border: 1px solid #bfdde5; }
+ul { margin: 4px 0 10px; padding-left: 20px; }
+ul li { margin-bottom: 3px; }
+
+/* callouts */
+.call { border-radius: 8px; padding: 9px 12px 9px 14px; margin: 10px 0 12px; border: 1px solid; break-inside: avoid; font-size: 10pt; }
+.call .t { font-weight: 700; display: block; margin-bottom: 2px; }
+.call p:last-child, .call ul:last-child { margin-bottom: 0; }
+.note { background: var(--info-soft); border-color: #c9daf2; }
+.note .t { color: var(--info); }
+.tip { background: var(--success-soft); border-color: #c4e3cd; }
+.tip .t { color: var(--success); }
+.warn { background: var(--warning-soft); border-color: #f1d9b5; }
+.warn .t { color: var(--warning); }
+.ex { background: var(--surface-2); border: 1px dashed var(--border-strong); }
+.ex .t { color: var(--navy); }
+.calc { font-family: 'Segoe UI', 'Phetsarath OT'; display: grid; grid-template-columns: 1fr auto; gap: 2px 18px; margin-top: 4px; }
+.calc .r { text-align: right; font-variant-numeric: tabular-nums; }
+.calc .tot { border-top: 1px solid var(--border-strong); padding-top: 3px; font-weight: 700; }
+
+/* tables */
+table.tbl { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.5pt; break-inside: auto; }
+.tbl th { background: var(--navy); color: #fff; text-align: left; font-weight: 600; padding: 6px 8px; }
+.tbl td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tbl tr:nth-child(even) td { background: var(--surface-2); }
+.tbl tr { break-inside: avoid; }
+.tbl .c { text-align: center; }
+.tbl .r { text-align: right; }
+.yes { color: var(--success); font-weight: 700; }
+.no { color: var(--faint); }
+.tag { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 8.5pt; font-weight: 600; background: var(--primary-soft); color: var(--primary-dark); white-space: nowrap; }
+.tag.g { background: var(--success-soft); color: var(--success); }
+.tag.o { background: var(--warning-soft); color: var(--warning); }
+.tag.r { background: var(--error-soft); color: var(--error); }
+.tag.b { background: var(--info-soft); color: var(--info); }
+.tag.n { background: #eef1f5; color: var(--muted); }
+
+/* flow diagrams */
+.diagram { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 10px 0 14px; background: #fff; break-inside: avoid; }
+.diagram .dt { font-weight: 700; font-size: 10pt; color: var(--navy); margin-bottom: 10px; }
+.flow { display: flex; align-items: stretch; gap: 0; flex-wrap: nowrap; }
+.flow .box { flex: 1 1 0; min-width: 0; border: 1.5px solid var(--primary); border-radius: 8px; padding: 7px 8px; background: var(--primary-soft); text-align: center; font-size: 9pt; line-height: 1.45; display: flex; flex-direction: column; justify-content: center; }
+.flow .box b { display: block; font-size: 9.5pt; color: var(--navy); }
+.flow .box small { color: var(--muted); font-size: 8pt; display: block; margin-top: 2px; }
+.flow .box.alt { border-color: var(--border-strong); background: var(--surface-2); }
+.flow .box.ok { border-color: var(--success); background: var(--success-soft); }
+.flow .box.warn { border-color: var(--warning); background: var(--warning-soft); }
+.flow .box.money { border-color: var(--info); background: var(--info-soft); }
+.flow .arr { flex: none; width: 22px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 14pt; font-weight: 700; }
+.flow + .flow { margin-top: 8px; }
+.vflow { display: flex; flex-direction: column; align-items: stretch; }
+.vflow .arr { text-align: center; color: var(--primary); font-size: 13pt; line-height: 1.1; font-weight: 700; }
+.lane { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+.lane .who { font-weight: 700; font-size: 9pt; color: #fff; background: var(--navy); border-radius: 6px; padding: 8px 6px; text-align: center; line-height: 1.4; }
+.lane .who.p { background: var(--primary); }
+.lane .who.i { background: var(--info); }
+.lane .who.s { background: var(--success); }
+
+/* step cards (go-live) */
+.golive { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gl { border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 9px; background: #fff; position: relative; font-size: 8.8pt; line-height: 1.45; break-inside: avoid; }
+.gl .n { position: absolute; top: -9px; left: 8px; background: var(--primary); color: #fff; border-radius: 10px; font-size: 8pt; font-weight: 700; padding: 0 7px; }
+.gl b { display: block; margin-top: 4px; color: var(--navy); font-size: 9.3pt; }
+.gl small { color: var(--muted); display: block; margin-top: 2px; }
+.gl.ph { border-top: 3px solid var(--primary); }
+.phase { font-size: 9pt; font-weight: 700; color: var(--primary-dark); margin: 12px 0 6px; text-transform: none; letter-spacing: .2px; }
+
+/* feature cards */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 12px; }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fff; break-inside: avoid; }
+.card .ic { width: 26px; height: 26px; border-radius: 7px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 10pt; margin-bottom: 6px; }
+.card b { display: block; color: var(--navy); font-size: 10pt; }
+.card span { color: var(--muted); font-size: 9pt; line-height: 1.5; display: block; margin-top: 2px; }
+
+/* module map */
+.modmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mod { border-radius: 8px; border: 1px solid var(--border); overflow: hidden; break-inside: avoid; }
+.mod .mh { background: var(--navy); color: #fff; font-weight: 700; padding: 6px 10px; font-size: 9.5pt; }
+.mod.p .mh { background: var(--primary); }
+.mod.i .mh { background: var(--info); }
+.mod ul { list-style: none; padding: 8px 10px; margin: 0; font-size: 9pt; }
+.mod li { padding: 2px 0; border-bottom: 1px dotted var(--border); }
+.mod li:last-child { border: 0; }
+
+/* architecture */
+.arch { display: grid; grid-template-columns: 1fr 34px 1.25fr 34px 1fr; align-items: center; }
+.tier { border: 1.5px solid var(--border-strong); border-radius: 10px; padding: 10px; background: var(--surface-2); text-align: center; font-size: 9pt; line-height: 1.5; }
+.tier h4 { margin: 0 0 6px; color: var(--navy); font-size: 10pt; }
+.tier .chip { display: block; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; margin: 4px 0; }
+.tier.core { border-color: var(--primary); background: var(--primary-soft); }
+.arch .arr { text-align: center; color: var(--primary); font-weight: 700; font-size: 14pt; }
+
+/* TOC */
+.toc { columns: 1; }
+.toc .row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; break-inside: avoid; }
+.toc .row.l1 { font-weight: 700; margin-top: 7px; color: var(--navy); font-size: 10.5pt; }
+.toc .row.l2 { padding-left: 26px; font-size: 9.8pt; color: var(--text); }
+.toc .row .dots { flex: 1; border-bottom: 1px dotted var(--faint); transform: translateY(-3px); }
+.toc .row .pg { font-variant-numeric: tabular-nums; min-width: 22px; text-align: right; }
+.toc .row .cn { display: inline-block; width: 22px; color: var(--primary); }
+
+/* mermaid */
+.mermaid { text-align: center; }
+.mermaid svg { max-width: 100%; height: auto; }
+.erd-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin: 8px 0 14px; break-inside: avoid; break-before: page; }
+.erd-box .mermaid svg { max-height: 225mm; width: auto !important; max-width: 100%; }
+.erd-box .dt { font-weight: 700; font-size: 10pt; margin-bottom: 4px; }
+
+.sign { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 26px; }
+.sign div { border-top: 1px solid var(--border-strong); padding-top: 6px; text-align: center; font-size: 9.5pt; color: var(--muted); }
+.doc-meta td:first-child { width: 34%; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- =============================== TOC =============================== -->
+<section class="chapter" style="counter-increment: none">
+  <div class="ch-head"><div><h1>ສາລະບານ<span class="mk">ZZTOCZZ</span></h1><div class="ch-sub">Table of contents</div></div></div>
+  <div class="toc" id="toc"><!--TOC--></div>
+</section>
+
+<!-- =============================== 0 =============================== -->
+<section class="chapter" style="counter-increment: none" data-toc="ກ່ຽວກັບເອກະສານນີ້" data-no="">
+  <div class="ch-head"><div><h1>ກ່ຽວກັບເອກະສານນີ້<span class="mk">ZZC00ZZ</span></h1><div class="ch-sub">About this document</div></div></div>
+  <table class="tbl doc-meta">
+    <tr><td>ຊື່ເອກະສານ</td><td>ຄູ່ມືການໃຊ້ງານ ລະບົບບໍລິຫານໂຮງງານນ້ຳດື່ມ ຈະເລີນຊັບ</td></tr>
+    <tr><td>ລະບົບ</td><td>ລະບົບບໍລິຫານໂຮງງານນ້ຳດື່ມ (Water Plant Management System) ເວີຊັນ 1.0</td></tr>
+    <tr><td>ຜູ້ໃຊ້ເອກະສານ</td><td>ເຈົ້າຂອງກິດຈະການ, ພະນັກງານຫ້ອງການ / ບັນຊີ, ພະນັກງານຂາຍ, ຄົນຂັບລົດສົ່ງນ້ຳ ແລະ ຜູ້ດູແລລະບົບ</td></tr>
+    <tr><td>ວັນທີ</td><td>ພະຈິກ 2026</td></tr>
+    <tr><td>ພາສາໃນລະບົບ</td><td>ລາວ (ຫຼັກ), ໄທ, English — ປ່ຽນໄດ້ທຸກເວລາທີ່ມຸມເທິງຂອງໜ້າຈໍ</td></tr>
+  </table>
+
+  <h2>ເອກະສານນີ້ໃຊ້ແນວໃດ</h2>
+  <ul>
+    <li><b>ບົດທີ 1–4</b> ອະທິບາຍວ່າລະບົບເຮັດຫຍັງໄດ້, ຂອບເຂດ, ຜູ້ໃຊ້ ແລະ ຂະບວນການທຸລະກິດທັງໝົດ ເໝາະສຳລັບການນຳສະເໜີ ແລະ ຜູ້ບໍລິຫານ</li>
+    <li><b>ບົດທີ 5–6</b> ສິ່ງທີ່ຕ້ອງເຮັດກ່ອນເລີ່ມໃຊ້ລະບົບຄັ້ງທຳອິດ ແລະ ວຽກປະຈຳວັນ / ອາທິດ / ເດືອນ</li>
+    <li><b>ບົດທີ 7–19</b> ຄູ່ມືແຕ່ລະເມນູ: ໃຊ້ເຮັດຫຍັງ, ຂັ້ນຕອນ, ຕົວຢ່າງຕົວເລກ ແລະ ຂໍ້ຄວນຮູ້</li>
+    <li><b>ບົດທີ 20–22</b> ການຄວບຄຸມ ແລະ ຄວາມປອດໄພ, ໂຄງສ້າງຂໍ້ມູນ (ERD) ແລະ ການແກ້ບັນຫາ</li>
+  </ul>
+
+  <h2>ສັນຍາລັກໃນເອກະສານ</h2>
+  <table class="tbl">
+    <tr><th style="width:30%">ຮູບແບບ</th><th>ຄວາມໝາຍ</th></tr>
+    <tr><td><span class="ui">ບັນທຶກການຂາຍ</span></td><td>ຊື່ປຸ່ມ, ເມນູ ຫຼື ແຖບ ທີ່ເຫັນໃນໜ້າຈໍ (ຂຽນຕາມພາສາລາວໃນລະບົບ)</td></tr>
+    <tr><td><span class="tag">SL-2026-00001</span></td><td>ເລກເອກະສານທີ່ລະບົບອອກໃຫ້ອັດຕະໂນມັດ</td></tr>
+    <tr><td><div class="call note" style="margin:0;padding:3px 8px"><span class="t">ໝາຍເຫດ</span></div></td><td>ຂໍ້ມູນເພີ່ມເຕີມທີ່ຄວນຮູ້</td></tr>
+    <tr><td><div class="call tip" style="margin:0;padding:3px 8px"><span class="t">ຄຳແນະນຳ</span></div></td><td>ວິທີເຮັດວຽກໃຫ້ໄວ ແລະ ຖືກຕ້ອງ</td></tr>
+    <tr><td><div class="call warn" style="margin:0;padding:3px 8px"><span class="t">ຂໍ້ຄວນລະວັງ</span></div></td><td>ສິ່ງທີ່ເຮັດໃຫ້ຂໍ້ມູນເງິນ ຫຼື ສາງ ຜິດ ຖ້າບໍ່ລະວັງ</td></tr>
+    <tr><td><div class="call ex" style="margin:0;padding:3px 8px"><span class="t">ຕົວຢ່າງ</span></div></td><td>ຕົວຢ່າງການຄິດໄລ່ດ້ວຍຕົວເລກຈິງ</td></tr>
+  </table>
+
+  <div class="call note"><span class="t">ຂໍ້ມູນໃນຮູບປະກອບ</span>
+    <p>ຮູບໜ້າຈໍທັງໝົດຖ່າຍຈາກ <b>ລະບົບທົດສອບ</b> ທີ່ໃສ່ຂໍ້ມູນຕົວຢ່າງ (ຊື່ລູກຄ້າ, ຈຳນວນຕຸກ ແລະ ຈຳນວນເງິນ ສົມມຸດຂຶ້ນເພື່ອອະທິບາຍ) ບໍ່ແມ່ນຂໍ້ມູນຈິງຂອງໂຮງງານ. ລະບົບຈິງຈະສະແດງສະເພາະຂໍ້ມູນທີ່ບັນທຶກແທ້ ຖ້າບໍ່ມີຂໍ້ມູນຈະສະແດງໜ້າວ່າງພ້ອມຄຳແນະນຳ.</p>
+  </div>
+</section>
+
+<!-- =============================== 1 =============================== -->
+<section class="chapter" data-toc="ພາບລວມລະບົບ ແລະ ຂອບເຂດ">
+  <div class="ch-head"><div class="ch-no">1</div><div><h1>ພາບລວມລະບົບ ແລະ ຂອບເຂດ<span class="mk">ZZC01ZZ</span></h1><div class="ch-sub">System overview and scope</div></div></div>
+
+  <h2 data-toc2>ລະບົບນີ້ແມ່ນຫຍັງ</h2>
+  <p><b>ລະບົບບໍລິຫານໂຮງງານນ້ຳດື່ມ ຈະເລີນຊັບ</b> ເປັນລະບົບເວັບທີ່ໃຊ້ຜ່ານໂປຣແກຣມທ່ອງເວັບ ເທິງຄອມພິວເຕີ, ແທັບເລັດ ແລະ ມືຖື ເພື່ອບັນທຶກ ແລະ ຄວບຄຸມວຽກທັງໝົດຂອງໂຮງງານລ້າງຕຸກ ແລະ ເຕີມນ້ຳ 20 ລິດ ຕັ້ງແຕ່ການລ້າງຕຸກ, ການຂາຍໃຫ້ສາຂາ (ຕົວແທນ), ການສົ່ງນ້ຳຕາມບ້ານ, ການຮັບເງິນ, ເງິນທີ່ຢູ່ກັບແຕ່ລະຄົນ, ລາຍຈ່າຍ, ສາງ, ເງິນເດືອນ ຈົນເຖິງລາຍງານກຳໄລ.</p>
+  <p>ລະບົບອອກແບບຕາມວິທີເຮັດວຽກຈິງຂອງໂຮງງານ ທີ່ເຄີຍບັນທຶກໃນປຶ້ມ ແລະ Excel ເຊັ່ນ ຕຸກແຖມ 12% ຂອງສາຂາ, ສາຂາຈ່າຍເງິນເປັນງວດນັບເປັນຕຸກ, ເງິນທີ່ຢູ່ກັບ ແມ່ຕິມ / ປ໋ອບ / ຂຽວ ແລະ ຄ່າລ້າງ 1,000 ກີບຕໍ່ຕຸກ ທີ່ແບ່ງເທົ່າກັນຕາມຄົນລ້າງ.</p>
+
+  <h2 data-toc2>ບັນຫາທີ່ລະບົບແກ້</h2>
+  <table class="tbl">
+    <tr><th style="width:42%">ບັນຫາເມື່ອບັນທຶກໃນປຶ້ມ / Excel</th><th>ລະບົບແກ້ແນວໃດ</th></tr>
+    <tr><td>ຍອດເງິນຂາຍບໍ່ຕົງກັບຈຳນວນຕຸກ ເພາະສູດ Excel ພິມທີລະຊ່ອງ ຕົກຫຼົ່ນງ່າຍ</td><td>ທຸກບິນຄິດເງິນອັດຕະໂນມັດຈາກລາຄາຂອງລູກຄ້າ ພະນັກງານແກ້ລາຄາບໍ່ໄດ້ ຍອດລວມທຸກລາຍງານມາຈາກບິນດຽວກັນ</td></tr>
+    <tr><td>ຕຸກແຖມ 12% ຄິດມື ແລະ ປັດເສດບໍ່ຄືກັນທຸກເດືອນ</td><td>ຄິດໄລ່ສິດຕຸກແຖມໃຫ້ອັດຕະໂນມັດ ປັດເປັນຕຸກໃກ້ສຸດ ແລະ ຕັດສິດຟຣີກ່ອນຄິດເງິນໃນທຸກບິນ</td></tr>
+    <tr><td>ເງິນກະຈາຍຢູ່ຫຼາຍຄົນ ແລະ ບັນຊີສ່ວນຕົວ ບໍ່ຮູ້ວ່າໃຜຖືເທົ່າໃດ</td><td>ມີບັນຊີເງິນຂອງແຕ່ລະຄົນ ທຸກການຮັບ / ຈ່າຍ / ສົ່ງຕໍ່ ປ່ຽນຍອດທັນທີ ແລະ ນັບເງິນສົດທຽບກັບລະບົບໄດ້</td></tr>
+    <tr><td>ບໍ່ໄດ້ທຽບຕຸກທີ່ລ້າງ (ຈ່າຍຄ່າແຮງແລ້ວ) ກັບຕຸກທີ່ຂາຍອອກ</td><td>ລາຍງານ "ຕຸກລ້າງທຽບຕຸກອອກ" ລາຍວັນ ເຫັນສ່ວນຕ່າງທັນທີ</td></tr>
+    <tr><td>ບໍ່ຮູ້ວ່າໃຜຄ້າງເທົ່າໃດ ແລະ ຄ້າງມາຈັກມື້</td><td>ລາຍງານລູກໜີ້ ພ້ອມອາຍຸໜີ້ ແລະ ໃບແຈ້ງໜີ້ສາຂາປະຈຳເດືອນ ພິມສົ່ງໄດ້</td></tr>
+    <tr><td>ລຶບ ຫຼື ແກ້ຂໍ້ມູນເກົ່າໄດ້ ບໍ່ມີຮ່ອງຮອຍ</td><td>ບໍ່ມີການລຶບ ມີແຕ່ "ຍົກເລີກ" ພ້ອມເຫດຜົນ ແລະ ບັນທຶກປະຫວັດທຸກການປ່ຽນແປງ</td></tr>
+  </table>
+
+  <h2 data-toc2>ຈຸດເດັ່ນຂອງລະບົບ</h2>
+  <div class="cards">
+    <div class="card"><div class="ic">1</div><b>ຕົວເລກເງິນຖືກຕ້ອງ</b><span>ເງິນກີບເປັນຈຳນວນເຕັມ ບໍ່ມີທົດສະນິຍົມ ທຸກການຄິດໄລ່ເຮັດໃນລະບົບດຽວ ກວດຄວາມຖືກຕ້ອງໄດ້ທຸກເວລາ</span></div>
+    <div class="card"><div class="ic">2</div><b>ຕາມວິທີເຮັດວຽກຈິງ</b><span>ຕຸກແຖມ 12%, ຈ່າຍເປັນຕຸກ, ເງິນຢູ່ກັບຄົນ, ຄ່າລ້າງຕໍ່ຕຸກ, ມັດຈຳຕຸກ ແລະ ຖ້ຽວສົ່ງນ້ຳ</span></div>
+    <div class="card"><div class="ic">3</div><b>ໃຊ້ໄດ້ທຸກອຸປະກອນ</b><span>ຄອມພິວເຕີ, ແທັບເລັດ ແລະ ມືຖື ໜ້າສົ່ງນ້ຳອອກແບບໃຫ້ຄົນຂັບໃຊ້ມືຖືມືດຽວ</span></div>
+    <div class="card"><div class="ic">4</div><b>ສິດຕາມບົດບາດ</b><span>ເຈົ້າຂອງກຳນົດເອງວ່າໃຜເຫັນ ແລະ ເຮັດຫຍັງໄດ້ ລະບົບກັນທັງໜ້າຈໍ ແລະ ຝັ່ງເຊີບເວີ</span></div>
+    <div class="card"><div class="ic">5</div><b>ບໍ່ມີການລຶບ</b><span>ເອກະສານຜິດໃຫ້ຍົກເລີກພ້ອມເຫດຜົນ ເງິນ ສາງ ແລະ ຕຸກ ຄືນໃຫ້ອັດຕະໂນມັດ ມີປະຫວັດທຸກຢ່າງ</span></div>
+    <div class="card"><div class="ic">6</div><b>3 ພາສາ</b><span>ລາວ, ໄທ ແລະ ອັງກິດ ປ່ຽນໄດ້ທັນທີ ໃຊ້ຟອນ Phetsarath OT ອ່ານງ່າຍ</span></div>
+  </div>
+
+  <h2 data-toc2>ແຜນຜັງໂມດູນ</h2>
+  <div class="modmap">
+    <div class="mod p"><div class="mh">ວຽກປະຈຳວັນ</div><ul>
+      <li>ພາບລວມ (Dashboard)</li><li>ການຂາຍ + ຕຸກແຖມ + ໜີ້ຍົກມາ</li><li>ສົ່ງນ້ຳ (ຖ້ຽວສົ່ງ)</li><li>ຮັບເງິນ</li><li>ສາຂາ ແລະ ລູກຄ້າ (ລາຄາ, ຕຸກ, ມັດຈຳ)</li><li>ລ້າງ ແລະ ບັນຈຸ</li><li>ສາງ + ຊື້ເຂົ້າ</li></ul></div>
+    <div class="mod i"><div class="mh">ການເງິນ</div><ul>
+      <li>ລາຍຈ່າຍ</li><li>ເງິນສົດ ແລະ ບັນຊີ (ສົ່ງຕໍ່ເງິນ, ນັບເງິນ)</li><li>ເງິນເດືອນ + ເບີກລ່ວງໜ້າ</li><li>ລາຍງານ: ສະຫຼຸບການຂາຍ, ລູກໜີ້, ໃບແຈ້ງໜີ້ສາຂາ, ກຳໄລ</li><li>ໃບບິນ 80mm</li></ul></div>
+    <div class="mod"><div class="mh">ລະບົບ</div><ul>
+      <li>ຂໍ້ມູນຮ້ານ</li><li>ພະນັກງານ, ບັນຊີເງິນ, ສິນຄ້າ, ລົດ</li><li>ໝວດລາຍຈ່າຍ, ຜູ້ສະໜອງ</li><li>ສະຖານທີ່ (ແຂວງ › ເມືອງ › ບ້ານ)</li><li>ລາຍການເລືອກ</li><li>ຜູ້ໃຊ້ລະບົບ ແລະ ສິດຂອງບົດບາດ</li></ul></div>
+  </div>
+
+  <h2 data-toc2>ຂອບເຂດຂອງລະບົບ</h2>
+  <table class="tbl">
+    <tr><th style="width:50%">ຢູ່ໃນຂອບເຂດ (ເວີຊັນ 1.0)</th><th>ບໍ່ຢູ່ໃນຂອບເຂດ / ເຮັດນອກລະບົບ</th></tr>
+    <tr><td>
+      <ul style="margin:0">
+        <li>ຂາຍໃຫ້ສາຂາ, ສົ່ງນ້ຳເສົາ-ທິດ ແລະ ຂາຍໃນບ້ານ</li>
+        <li>ຕຸກແຖມ 12% ຂອງສາຂາ ແລະ ການໃຫ້ຟຣີ / ສ່ວນຫຼຸດ (ຕາມສິດ)</li>
+        <li>ຮັບເງິນເປັນງວດ (ເປັນເງິນ ຫຼື ເປັນຕຸກ) ແບບເງິນສົດ ແລະ ໂອນ / QR</li>
+        <li>ໜີ້ຍົກມາຈາກກ່ອນເລີ່ມໃຊ້ລະບົບ</li>
+        <li>ຕຸກຂອງໂຮງງານທີ່ລູກຄ້າຖື ແລະ ມັດຈຳຕຸກ</li>
+        <li>ການລ້າງ, ຄ່າລ້າງລາຍຄົນ ແລະ ທຽບຕຸກ</li>
+        <li>ສາງຝາ, ນ້ຳຢາ, ຕຸກເປົ່າ ແລະ ການຊື້ເຂົ້າ</li>
+        <li>ເງິນທີ່ແຕ່ລະຄົນຖື, ລາຍຈ່າຍ, ເງິນເດືອນ ແລະ ເບີກລ່ວງໜ້າ</li>
+        <li>ລາຍງານ ແລະ ການພິມໃບບິນ / ໃບແຈ້ງໜີ້</li>
+        <li>ຜູ້ໃຊ້, ສິດ, ປະຫວັດການແກ້ໄຂ ແລະ ການສຳຮອງຂໍ້ມູນ</li>
+      </ul></td>
+      <td>
+      <ul style="margin:0">
+        <li>ພາສີມູນຄ່າເພີ່ມ (VAT) — ໂຮງງານເສຍພາສີແບບເໝົາ ບັນທຶກເປັນລາຍຈ່າຍໝວດ "ພາສີ ແລະ ຄ່າທຳນຽມ"</li>
+        <li>ການເຊື່ອມຕໍ່ທະນາຄານອັດຕະໂນມັດ — ເງິນໂອນ / QR ບັນທຶກເອງພ້ອມເລກອ້າງອີງ</li>
+        <li>ການສັ່ງນ້ຳອອນລາຍຂອງລູກຄ້າ</li>
+        <li>ໜີ້ສິນ ແລະ ເງິນກູ້ຂອງໂຮງງານ — ການຊຳລະໜີ້ເກົ່າບັນທຶກເປັນລາຍຈ່າຍໝວດ "ຊຳລະໜີ້ເກົ່າ"</li>
+        <li>ບັນຊີແຍກປະເພດແບບບັນຊີຄູ່ (General Ledger)</li>
+        <li>ຕົ້ນທຶນຕໍ່ໜ່ວຍ — ກຳໄລ = ຍອດຂາຍ − ລາຍຈ່າຍ</li>
+      </ul></td></tr>
+  </table>
+</section>
+
+<!-- =============================== 2 =============================== -->
+<section class="chapter" data-toc="ຜູ້ໃຊ້ ແລະ ສິດການເຂົ້າເຖິງ">
+  <div class="ch-head"><div class="ch-no">2</div><div><h1>ຜູ້ໃຊ້ ແລະ ສິດການເຂົ້າເຖິງ<span class="mk">ZZC02ZZ</span></h1><div class="ch-sub">Users, roles and permissions</div></div></div>
+  <p>ທຸກຄົນທີ່ໃຊ້ລະບົບມີບັນຊີຜູ້ໃຊ້ຂອງຕົນເອງ ແລະ ມີ <b>ບົດບາດ</b> ໜຶ່ງບົດບາດ. ບົດບາດກຳນົດວ່າເຫັນເມນູໃດ ແລະ ເຮັດຫຍັງໄດ້. ເມນູທີ່ບໍ່ມີສິດຈະບໍ່ສະແດງ ແລະ ເຊີບເວີກໍປະຕິເສດຄຳຂໍ ເຖິງວ່າຈະພິມທີ່ຢູ່ໜ້າເອງ.</p>
+
+  <h2 data-toc2>ບົດບາດມາດຕະຖານ</h2>
+  <table class="tbl">
+    <tr><th style="width:22%">ບົດບາດ</th><th style="width:30%">ໃຜ</th><th>ເຮັດຫຍັງໄດ້ (ຄ່າເລີ່ມຕົ້ນ)</th></tr>
+    <tr><td><span class="tag r">ຜູ້ດູແລລະບົບ</span><br><small class="muted">ADMIN</small></td><td>ຜູ້ດູແລລະບົບ / ເຈົ້າຂອງທີ່ຮັບຜິດຊອບລະບົບ</td><td>ທຸກຢ່າງ ລວມທັງຈັດການຜູ້ໃຊ້ ແລະ ກຳນົດສິດຂອງບົດບາດອື່ນ (ສິດຂອງ ADMIN ປ່ຽນບໍ່ໄດ້)</td></tr>
+    <tr><td><span class="tag">ເຈົ້າຂອງ</span><br><small class="muted">OWNER</small></td><td>ເຈົ້າຂອງກິດຈະການ</td><td>ທຸກຢ່າງ ຍົກເວັ້ນການຈັດການບັນຊີຜູ້ໃຊ້ — ເຫັນກຳໄລ, ຕັ້ງຄ່າ, ເງິນເດືອນ</td></tr>
+    <tr><td><span class="tag b">ຫ້ອງການ / ບັນຊີ</span><br><small class="muted">OFFICE</small></td><td>ພະນັກງານບັນຊີ ເຊັ່ນ ແມ່ຕິມ</td><td>ວຽກປະຈຳວັນ ແລະ ການເງິນທັງໝົດ ຍົກເວັ້ນ ກຳໄລ, ຕັ້ງຄ່າ ແລະ ເງິນເດືອນ</td></tr>
+    <tr><td><span class="tag g">ພະນັກງານ</span><br><small class="muted">STAFF</small></td><td>ພະນັກງານຂາຍ, ຄົນຂັບ, ຄົນລ້າງ</td><td>ບັນທຶກການຂາຍ, ສົ່ງນ້ຳ, ບັນທຶກການລ້າງ, ເບິ່ງລູກຄ້າ ແລະ ສາງ — ເຫັນສະເພາະບິນ ແລະ ການຮັບເງິນທີ່ຕົນເອງບັນທຶກ</td></tr>
+  </table>
+
+  <h2 data-toc2>ຕາຕະລາງສິດ (ຄ່າເລີ່ມຕົ້ນ)</h2>
+  <table class="tbl">
+    <tr><th>ເມນູ / ວຽກ</th><th class="c">ຜູ້ດູແລລະບົບ</th><th class="c">ເຈົ້າຂອງ</th><th class="c">ຫ້ອງການ</th><th class="c">ພະນັກງານ</th></tr>
+    <tr><td>ພາບລວມ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+    <tr><td>ບັນທຶກການຂາຍ / ສົ່ງນ້ຳ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+    <tr><td>ສ່ວນຫຼຸດ ແລະ ໃຫ້ຟຣີ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">ຕັ້ງໄດ້</td></tr>
+    <tr><td>ຍົກເລີກບິນ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>ຮັບເງິນ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">ເບິ່ງ</td></tr>
+    <tr><td>ລູກຄ້າ ແລະ ລາຄາ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">ເບິ່ງ</td></tr>
+    <tr><td>ລ້າງ ແລະ ບັນຈຸ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+    <tr><td>ສາງ ແລະ ຊື້ເຂົ້າ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">ເບິ່ງ</td></tr>
+    <tr><td>ລາຍຈ່າຍ, ເງິນສົດ ແລະ ບັນຊີ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>ເງິນເດືອນ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>ລາຍງານ (ຍົກເວັ້ນກຳໄລ)</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>ລາຍງານກຳໄລ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>ຕັ້ງຄ່າ ແລະ ໜີ້ຍົກມາ</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td></tr>
+    <tr><td>ຜູ້ໃຊ້ລະບົບ ແລະ ສິດຂອງບົດບາດ</td><td class="c yes">✓</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td></tr>
+  </table>
+  <div class="call tip"><span class="t">ປັບສິດໄດ້ເອງ</span><p>ຜູ້ດູແລລະບົບໝາຍ / ເອົາເຄື່ອງໝາຍສິດຂອງແຕ່ລະບົດບາດໄດ້ທີ່ <span class="ui">ຕັ້ງຄ່າ › ສິດຂອງບົດບາດ</span> (ບົດທີ 19) ເຊັ່ນ ໃຫ້ພະນັກງານເຫັນບິນຂອງທຸກຄົນ ຫຼື ໃຫ້ສ່ວນຫຼຸດໄດ້.</p></div>
+  <figure><img src="img/14-staff-view.jpg"><figcaption>ພະນັກງານເຫັນສະເພາະເມນູທີ່ມີສິດ ແລະ ບິນທີ່ຕົນເອງບັນທຶກ</figcaption></figure>
+</section>
+
+<!-- =============================== 3 =============================== -->
+<section class="chapter" data-toc="ສະຖາປັດຕະຍະກຳ ແລະ ເທັກໂນໂລຢີ">
+  <div class="ch-head"><div class="ch-no">3</div><div><h1>ສະຖາປັດຕະຍະກຳ ແລະ ເທັກໂນໂລຢີ<span class="mk">ZZC03ZZ</span></h1><div class="ch-sub">Architecture and technology</div></div></div>
+  <p>ລະບົບເປັນແອັບເວັບ (Web Application) ແບບ 3 ຊັ້ນ: ໜ້າຈໍທີ່ເປີດໃນໂປຣແກຣມທ່ອງເວັບ, ເຊີບເວີທີ່ຄິດໄລ່ ແລະ ກວດສິດ, ແລະ ຖານຂໍ້ມູນ. ທຸກການຄິດໄລ່ເງິນເຮັດຢູ່ເຊີບເວີ ໜ້າຈໍບໍ່ສາມາດສົ່ງລາຄາ ຫຼື ຍອດເງິນເອງໄດ້.</p>
+  <div class="diagram">
+    <div class="dt">ແຜນຜັງສະຖາປັດຕະຍະກຳ</div>
+    <div class="arch">
+      <div class="tier"><h4>ຜູ້ໃຊ້</h4><span class="chip">ຄອມພິວເຕີ (ຫ້ອງການ)</span><span class="chip">ແທັບເລັດ (ເຈົ້າຂອງ)</span><span class="chip">ມືຖື (ພະນັກງານ / ຄົນຂັບ)</span><small class="muted">Chrome / Edge / Safari</small></div>
+      <div class="arr">⇄</div>
+      <div class="tier core"><h4>ເຊີບເວີແອັບພລິເຄຊັນ</h4><span class="chip">ໜ້າເວັບ (Vue 3 + Vuetify)</span><span class="chip">API (Node.js + Express)</span><span class="chip">ກວດສິດ · ຄິດໄລ່ເງິນ · ເລກເອກະສານ</span><span class="chip">ບັນທຶກປະຫວັດ (Audit log)</span></div>
+      <div class="arr">⇄</div>
+      <div class="tier"><h4>ຂໍ້ມູນ</h4><span class="chip">ຖານຂໍ້ມູນ MySQL 8</span><span class="chip">ໄຟລ໌ສຳຮອງ (.sql.gz)</span><small class="muted">ສຳຮອງທຸກມື້ ແລະ ກູ້ຄືນໄດ້</small></div>
+    </div>
+  </div>
+  <h2 data-toc2>ເທັກໂນໂລຢີທີ່ໃຊ້</h2>
+  <table class="tbl">
+    <tr><th style="width:26%">ສ່ວນ</th><th style="width:34%">ເທັກໂນໂລຢີ</th><th>ເຫດຜົນ</th></tr>
+    <tr><td>ໜ້າຈໍ (Frontend)</td><td>Vue 3, Vuetify, Pinia, vue-i18n</td><td>ໄວ, ໃຊ້ໄດ້ທຸກຂະໜາດຈໍ, ຮອງຮັບ 3 ພາສາ</td></tr>
+    <tr><td>ເຊີບເວີ (Backend)</td><td>Node.js 24, Express 5, Sequelize</td><td>ມາດຕະຖານ, ດູແລງ່າຍ, ມີຊຸດທົດສອບອັດຕະໂນມັດ</td></tr>
+    <tr><td>ຖານຂໍ້ມູນ</td><td>MySQL 8 (InnoDB, Transaction)</td><td>ຂໍ້ມູນເງິນ ແລະ ສາງ ບັນທຶກພ້ອມກັນ ສຳເລັດທັງໝົດ ຫຼື ບໍ່ບັນທຶກເລີຍ</td></tr>
+    <tr><td>ຟອນ</td><td>Phetsarath OT</td><td>ຟອນລາວມາດຕະຖານ ອ່ານງ່າຍທັງໜ້າຈໍ ແລະ ໃບພິມ</td></tr>
+    <tr><td>ການພິມ</td><td>ໃບບິນ 80mm, ໃບແຈ້ງໜີ້ A4</td><td>ພິມຈາກໂປຣແກຣມທ່ອງເວັບໂດຍກົງ</td></tr>
+  </table>
+  <h2 data-toc2>ຄວາມປອດໄພ</h2>
+  <ul>
+    <li>ເຂົ້າລະບົບດ້ວຍຊື່ຜູ້ໃຊ້ ແລະ ລະຫັດຜ່ານ ລະຫັດຜ່ານເກັບແບບເຂົ້າລະຫັດ (hash) ບໍ່ມີໃຜອ່ານໄດ້</li>
+    <li>ໃສ່ລະຫັດຜິດ 10 ຄັ້ງ ລັອກ 15 ນາທີ · ການເຂົ້າລະບົບໝົດອາຍຸຫຼັງ 8 ຊົ່ວໂມງ</li>
+    <li>ກວດສິດທຸກຄຳຂໍທີ່ເຊີບເວີ ບໍ່ແມ່ນແຕ່ເຊື່ອງປຸ່ມ</li>
+    <li>ປິດໃຊ້ງານຜູ້ໃຊ້ທີ່ອອກວຽກ ລະບົບອອກໃຫ້ທັນທີ</li>
+    <li>ສຳຮອງຂໍ້ມູນ ແລະ ທົດສອບການກູ້ຄືນແລ້ວ</li>
+  </ul>
+</section>
+
+<!-- =============================== 4 =============================== -->
+<section class="chapter" data-toc="ຂະບວນການທຸລະກິດ (Business Process)">
+  <div class="ch-head"><div class="ch-no">4</div><div><h1>ຂະບວນການທຸລະກິດ<span class="mk">ZZC04ZZ</span></h1><div class="ch-sub">Business process overview</div></div></div>
+  <p>ໂຮງງານມີລາຍຮັບ 3 ທາງ ແລະ ທຸກທາງໃຊ້ຂັ້ນຕອນດຽວກັນໃນລະບົບ: <b>ລ້າງຕຸກ → ຂາຍ (ອອກບິນ) → ຮັບເງິນ → ເງິນເຂົ້າບັນຊີຂອງຄົນທີ່ຮັບ → ລາຍງານ</b>.</p>
+  <table class="tbl">
+    <tr><th style="width:24%">ຊ່ອງທາງ</th><th style="width:30%">ໃຜ</th><th>ລັກສະນະ</th></tr>
+    <tr><td><span class="tag">ສາຂາຮັບນ້ຳ</span></td><td>ສາຂາ (ຕົວແທນ) ເຊັ່ນ ອ້າຍກອງ, ອ້າຍລັດ, ທ້າວ ປານີ</td><td>ຂັບລົດມາຮັບທີ່ໂຮງງານ ຮອບເຊົ້າ / ແລງ ຮອບລະ ~120 ຕຸກ ລາຄາຕາມຄົນ ມີຕຸກແຖມ 12% ຈ່າຍເປັນງວດ</td></tr>
+    <tr><td><span class="tag b">ສົ່ງເສົາ-ທິດ</span></td><td>ລູກຄ້າປີກ ຕາມບ້ານ</td><td>ລົດໂຮງງານສົ່ງຕາມຄິວລູກຄ້າໃນເມືອງ / ບ້ານ ຮັບເງິນທັນທີ ຫຼື ຕິດໜີ້</td></tr>
+    <tr><td><span class="tag g">ຂາຍໃນບ້ານ</span></td><td>ລູກຄ້າໃນບ້ານ (ຈັນ-ສຸກ)</td><td>ຂາຍໜ້າໂຮງງານ ເງິນສົດ / ໂອນ / ຕິດໜີ້</td></tr>
+  </table>
+
+  <div class="diagram">
+    <div class="dt">ຂະບວນການຫຼັກ ຕັ້ງແຕ່ລ້າງຕຸກຈົນເຖິງລາຍງານ</div>
+    <div class="lane"><div class="who s">ການຜະລິດ</div>
+      <div class="flow"><div class="box ok"><b>ຊື້ຝາ / ນ້ຳຢາ</b><small>ສາງເພີ່ມ + ລາຍຈ່າຍ</small></div><div class="arr">→</div><div class="box ok"><b>ລ້າງ ແລະ ບັນຈຸ</b><small>ຕັດຝາຈາກສາງ</small></div><div class="arr">→</div><div class="box ok"><b>ຄ່າລ້າງ</b><small>1,000 ກີບ/ຕຸກ ແບ່ງຕາມຄົນ</small></div></div></div>
+    <div class="lane"><div class="who p">ການຂາຍ</div>
+      <div class="flow"><div class="box"><b>ສາຂາຮັບນ້ຳ</b><small>ຕັດຕຸກແຖມກ່ອນ</small></div><div class="arr">→</div><div class="box"><b>ສົ່ງນ້ຳຕາມຖ້ຽວ</b><small>ສົ່ງແລ້ວ = ບິນ</small></div><div class="arr">→</div><div class="box"><b>ຂາຍໃນບ້ານ</b><small>ຕຸກ + ມັດຈຳ</small></div><div class="arr">→</div><div class="box warn"><b>ລູກໜີ້</b><small>ບິນທີ່ຍັງຄ້າງ</small></div></div></div>
+    <div class="lane"><div class="who i">ການເງິນ</div>
+      <div class="flow"><div class="box money"><b>ຮັບເງິນ</b><small>ຕັດບິນເກົ່າສຸດກ່ອນ</small></div><div class="arr">→</div><div class="box money"><b>ບັນຊີເງິນຂອງຄົນ</b><small>ເງິນສົດ / ທະນາຄານ</small></div><div class="arr">→</div><div class="box money"><b>ລາຍຈ່າຍ / ເງິນເດືອນ</b><small>ຈ່າຍຈາກບັນຊີ</small></div><div class="arr">→</div><div class="box money"><b>ນັບເງິນ</b><small>ທຽບກັບລະບົບ</small></div></div></div>
+    <div class="lane"><div class="who">ຜູ້ບໍລິຫານ</div>
+      <div class="flow"><div class="box alt"><b>ພາບລວມ</b><small>ຕົວເລກມື້ນີ້</small></div><div class="arr">→</div><div class="box alt"><b>ລາຍງານ</b><small>ຂາຍ · ໜີ້ · ໃບແຈ້ງໜີ້</small></div><div class="arr">→</div><div class="box alt"><b>ກຳໄລ</b><small>ຂາຍ − ລາຍຈ່າຍ</small></div></div></div>
+  </div>
+
+  <h2 data-toc2>ເງິນໄຫຼແນວໃດໃນລະບົບ</h2>
+  <p>ເງິນທຸກກີບຢູ່ໃນ <b>ບັນຊີເງິນ</b> ໃດໜຶ່ງ ເຊັ່ນ "ເງິນສົດ ປ໋ອບ" ຫຼື "ບັນຊີ BCEL ປ໋ອບ". ທຸກເອກະສານທີ່ກ່ຽວກັບເງິນຈະບັນທຶກການເຄື່ອນໄຫວໃນບັນຊີນັ້ນໃນເວລາດຽວກັນ ຍອດຄົງເຫຼືອຈຶ່ງຖືກຕ້ອງສະເໝີ ແລະ ລະບົບບໍ່ຍອມໃຫ້ຍອດຕິດລົບ.</p>
+  <div class="diagram">
+    <div class="dt">ເງິນເຂົ້າ ແລະ ອອກ ຈາກບັນຊີເງິນ</div>
+    <div class="flow">
+      <div class="box ok"><b>ເງິນເຂົ້າ</b><small>ຮັບເງິນຈາກລູກຄ້າ<br>ຮັບເງິນທັນທີຕອນຂາຍ / ສົ່ງ<br>ມັດຈຳຕຸກ<br>ຍອດຍົກມາ</small></div>
+      <div class="arr">→</div>
+      <div class="box money" style="flex:1.2"><b>ບັນຊີເງິນຂອງແຕ່ລະຄົນ</b><small>ເງິນສົດ ແມ່ຕິມ · ເງິນສົດ ປ໋ອບ<br>ເງິນສົດ ຂຽວ · ບັນຊີ BCEL<br><br>ສົ່ງຕໍ່ເງິນລະຫວ່າງຄົນ<br>ນັບເງິນສົດທຸກແລງ</small></div>
+      <div class="arr">→</div>
+      <div class="box warn"><b>ເງິນອອກ</b><small>ລາຍຈ່າຍ · ຊື້ເຂົ້າ<br>ເບີກລ່ວງໜ້າ · ເງິນເດືອນ<br>ຄືນມັດຈຳຕຸກ</small></div>
+    </div>
+  </div>
+
+  <h2 data-toc2>ສະຖານະຂອງເອກະສານ</h2>
+  <div class="diagram">
+    <div class="dt">ວົງຈອນຂອງບິນຂາຍ</div>
+    <div class="flow">
+      <div class="box"><b>ບັນທຶກບິນ</b><small>ເລກ SL- ອັດຕະໂນມັດ</small></div><div class="arr">→</div>
+      <div class="box warn"><b>ຄ້າງຈ່າຍ</b><small>ຍັງບໍ່ໄດ້ຮັບເງິນ</small></div><div class="arr">→</div>
+      <div class="box warn"><b>ຈ່າຍບາງສ່ວນ</b><small>ຮັບເງິນບາງສ່ວນ</small></div><div class="arr">→</div>
+      <div class="box ok"><b>ຈ່າຍຄົບ</b><small>ຍອດຄ້າງ = 0</small></div>
+    </div>
+    <div class="flow" style="margin-top:10px"><div class="box alt" style="flex:3"><b>ຍົກເລີກ</b><small>ເຮັດໄດ້ເມື່ອບໍ່ມີການຮັບເງິນ (ຍົກເລີກການຮັບເງິນກ່ອນ) · ຕ້ອງໃສ່ເຫດຜົນ · ສາງ, ຕຸກແຖມ, ຕຸກ ແລະ ຍອດໜີ້ ກັບຄືນອັດຕະໂນມັດ · ເອກະສານຍັງຢູ່ໃນລະບົບ</small></div></div>
+  </div>
+</section>
+
+<!-- =============================== 5 =============================== -->
+<section class="chapter" data-toc="ເລີ່ມໃຊ້ລະບົບຄັ້ງທຳອິດ (Go-live)">
+  <div class="ch-head"><div class="ch-no">5</div><div><h1>ເລີ່ມໃຊ້ລະບົບຄັ້ງທຳອິດ<span class="mk">ZZC05ZZ</span></h1><div class="ch-sub">Go-live setup workflow</div></div></div>
+  <p>ກ່ອນບັນທຶກການຂາຍບິນທຳອິດ ຕ້ອງໃສ່ <b>ຂໍ້ມູນຫຼັກ</b> ແລະ <b>ຍອດຍົກມາ</b> ຕາມລຳດັບລຸ່ມນີ້. ລຳດັບສຳຄັນ ເພາະແຕ່ລະຂັ້ນໃຊ້ຂໍ້ມູນຂອງຂັ້ນກ່ອນ ເຊັ່ນ ບັນຊີເງິນຕ້ອງມີຜູ້ຖື (ພະນັກງານ), ລູກຄ້າຕ້ອງມີບ້ານ (ສະຖານທີ່). ແນະນຳໃຫ້ເລືອກ <b>ມື້ເລີ່ມໃຊ້</b> ເປັນມື້ທຳອິດຂອງເດືອນ ແລະ ນັບເງິນ, ສາງ, ຕຸກ ໃນຕອນແລງຂອງມື້ກ່ອນ.</p>
+
+  <div class="phase">ໄລຍະ A — ຕັ້ງຄ່າລະບົບ (ເຈົ້າຂອງ / ຜູ້ດູແລລະບົບ)</div>
+  <div class="golive">
+    <div class="gl ph"><span class="n">1</span><b>ຂໍ້ມູນຮ້ານ</b>ຊື່, ທີ່ຢູ່, ເບີໂທ, ທ້າຍໃບບິນ, ຄ່າລ້າງ/ຕຸກ, ມັດຈຳ/ຕຸກ<small>ຕັ້ງຄ່າ › ຂໍ້ມູນຮ້ານ</small></div>
+    <div class="gl ph"><span class="n">2</span><b>ລາຍການເລືອກ</b>ຕຳແໜ່ງພະນັກງານ ແລະ ເຫດຜົນຂ້າມຈຸດສົ່ງ<small>ຕັ້ງຄ່າ › ລາຍການເລືອກ</small></div>
+    <div class="gl ph"><span class="n">3</span><b>ພະນັກງານ</b>ຊື່ຫຼິ້ນ, ຕຳແໜ່ງ, ເງິນເດືອນ, ໝາຍ "ຄົນລ້າງ"<small>ຕັ້ງຄ່າ › ພະນັກງານ</small></div>
+    <div class="gl ph"><span class="n">4</span><b>ຜູ້ໃຊ້ລະບົບ</b>ບັນຊີເຂົ້າລະບົບຂອງແຕ່ລະຄົນ + ບົດບາດ<small>ຕັ້ງຄ່າ › ຜູ້ໃຊ້ລະບົບ</small></div>
+  </div>
+  <div class="phase">ໄລຍະ B — ຂໍ້ມູນຫຼັກ</div>
+  <div class="golive">
+    <div class="gl ph"><span class="n">5</span><b>ບັນຊີເງິນ</b>ເງິນສົດຂອງແຕ່ລະຄົນ ແລະ ບັນຊີທະນາຄານ<small>ຕັ້ງຄ່າ › ບັນຊີເງິນ</small></div>
+    <div class="gl ph"><span class="n">6</span><b>ສິນຄ້າ ແລະ ລາຄາ</b>ລາຄາຕັ້ງຕົ້ນ, ສິນຄ້າທີ່ນັບສາງ, ຂັ້ນຕ່ຳ<small>ຕັ້ງຄ່າ › ສິນຄ້າ</small></div>
+    <div class="gl ph"><span class="n">7</span><b>ລົດ, ໝວດລາຍຈ່າຍ, ຜູ້ສະໜອງ</b>ຂໍ້ມູນປະກອບ<small>ຕັ້ງຄ່າ</small></div>
+    <div class="gl ph"><span class="n">8</span><b>ສະຖານທີ່</b>ແຂວງ › ເມືອງ › ບ້ານ ທີ່ສົ່ງນ້ຳ<small>ຕັ້ງຄ່າ › ສະຖານທີ່</small></div>
+    <div class="gl ph"><span class="n">9</span><b>ສາຂາ ແລະ ລູກຄ້າ</b>ປະເພດ, ບ້ານ, ຄິວສົ່ງ, ອັດຕາແຖມ, ມັດຈຳ<small>ສາຂາ ແລະ ລູກຄ້າ</small></div>
+    <div class="gl ph"><span class="n">10</span><b>ລາຄາຂອງລູກຄ້າ</b>ລາຄາສະເພາະຄົນ ພ້ອມວັນທີມີຜົນ<small>ສາຂາ ແລະ ລູກຄ້າ › ລາຄາ</small></div>
+  </div>
+  <div class="phase">ໄລຍະ C — ຍອດຍົກມາ (ໃສ່ເທື່ອດຽວ ໃນມື້ເລີ່ມໃຊ້)</div>
+  <div class="golive">
+    <div class="gl ph"><span class="n">11</span><b>ເງິນຍົກມາ</b>ເງິນທີ່ແຕ່ລະຄົນຖື ແລະ ໃນທະນາຄານ<small>ເງິນສົດ ແລະ ບັນຊີ › ຍອດຍົກມາ</small></div>
+    <div class="gl ph"><span class="n">12</span><b>ສາງຍົກມາ</b>ຝາ, ນ້ຳຢາ, ຕຸກເປົ່າ ທີ່ນັບໄດ້<small>ສາງ › ປັບສາງ › ຍອດຍົກມາ</small></div>
+    <div class="gl ph"><span class="n">13</span><b>ໜີ້ຍົກມາ</b>ຍອດທີ່ລູກຄ້າຄ້າງກ່ອນໃຊ້ລະບົບ<small>ການຂາຍ › ໜີ້ຍົກມາ</small></div>
+    <div class="gl ph"><span class="n">14</span><b>ຕຸກແຖມເດືອນທຳອິດ</b>ສິດຕາມຍອດເດືອນກ່ອນໃນປຶ້ມ<small>ການຂາຍ › ຕຸກແຖມ › ກຳນົດເອງ</small></div>
+    <div class="gl ph"><span class="n">15</span><b>ຕຸກທີ່ລູກຄ້າຖື</b>ຕັ້ງຍອດຕຸກ ແລະ ມັດຈຳທີ່ຮັບໄວ້ແລ້ວ<small>ລູກຄ້າ › ປຸ່ມ ຕຸກ › ຕັ້ງຍອດ</small></div>
+    <div class="gl ph" style="border-top-color: var(--success); background: var(--success-soft)"><span class="n" style="background: var(--success)">✓</span><b>ພ້ອມໃຊ້ງານ</b>ເລີ່ມບັນທຶກການຂາຍ, ຮັບເງິນ, ລ້າງ ໄດ້ທັນທີ<small>ກວດກັບລາຍການກວດລຸ່ມນີ້</small></div>
+  </div>
+
+  <h2 data-toc2>ລາຍການກວດກ່ອນເລີ່ມໃຊ້ (Checklist)</h2>
+  <table class="tbl">
+    <tr><th style="width:5%">#</th><th style="width:40%">ກວດ</th><th>ຜ່ານເມື່ອ</th><th class="c" style="width:8%">✓</th></tr>
+    <tr><td>1</td><td>ຂໍ້ມູນຮ້ານ ແລະ ທ້າຍໃບບິນ</td><td>ພິມໃບບິນທົດລອງແລ້ວ ຊື່ ແລະ ເບີໂທຖືກ</td><td class="c">☐</td></tr>
+    <tr><td>2</td><td>ຜູ້ໃຊ້ທຸກຄົນເຂົ້າລະບົບໄດ້</td><td>ແຕ່ລະຄົນເຫັນເມນູຕາມບົດບາດ</td><td class="c">☐</td></tr>
+    <tr><td>3</td><td>ຍອດເງິນຍົກມາ</td><td>ຍອດໃນ <span class="ui">ເງິນສົດ ແລະ ບັນຊີ</span> ເທົ່າກັບເງິນທີ່ນັບໄດ້ຈິງຂອງແຕ່ລະຄົນ</td><td class="c">☐</td></tr>
+    <tr><td>4</td><td>ລາຄາສາຂາທຸກຄົນ</td><td>ລອງບັນທຶກການຂາຍ (ບໍ່ກົດບັນທຶກ) ລາຄາຂຶ້ນຖືກ ບໍ່ມີຂໍ້ຄວາມ "ບໍ່ມີລາຄາ"</td><td class="c">☐</td></tr>
+    <tr><td>5</td><td>ໜີ້ຍົກມາ</td><td>ລາຍງານລູກໜີ້ ເທົ່າກັບຍອດຄ້າງໃນປຶ້ມ</td><td class="c">☐</td></tr>
+    <tr><td>6</td><td>ຕຸກແຖມເດືອນທຳອິດ</td><td>ແຖບຕຸກແຖມ ສະແດງສິດຂອງສາຂາທຸກຄົນ</td><td class="c">☐</td></tr>
+    <tr><td>7</td><td>ສາງຍົກມາ</td><td>ຄົງເຫຼືອ ເທົ່າກັບທີ່ນັບໄດ້</td><td class="c">☐</td></tr>
+    <tr><td>8</td><td>ການສຳຮອງຂໍ້ມູນ</td><td>ມີໄຟລ໌ສຳຮອງຂອງມື້ນີ້</td><td class="c">☐</td></tr>
+  </table>
+  <div class="call warn"><span class="t">ຍອດຍົກມາໃສ່ໄດ້ເທື່ອດຽວ</span><p>ຍອດຍົກມາຂອງບັນຊີເງິນ ແລະ ຂອງສິນຄ້າໃນສາງ ໃສ່ໄດ້ຄັ້ງດຽວຕໍ່ລາຍການ ເມື່ອມີການເຄື່ອນໄຫວແລ້ວຈະໃສ່ອີກບໍ່ໄດ້ — ຖ້າຜິດ ໃຫ້ໃຊ້ <span class="ui">ປັບຍອດ</span> (ເງິນ) ຫຼື <span class="ui">ນັບສາງ</span> (ສາງ) ແທນ.</p></div>
+</section>
+
+<!-- =============================== 6 =============================== -->
+<section class="chapter" data-toc="ວຽກປະຈຳວັນ ອາທິດ ແລະ ເດືອນ">
+  <div class="ch-head"><div class="ch-no">6</div><div><h1>ວຽກປະຈຳວັນ ອາທິດ ແລະ ເດືອນ<span class="mk">ZZC06ZZ</span></h1><div class="ch-sub">Daily, weekly and monthly routine</div></div></div>
+  <div class="diagram">
+    <div class="dt">ວຽກປະຈຳວັນ</div>
+    <div class="lane"><div class="who s">ຕອນເຊົ້າ</div><div class="flow"><div class="box ok"><b>ບັນທຶກການລ້າງ</b><small>ຕຸກ, ຝາ, ຄົນລ້າງ</small></div><div class="arr">→</div><div class="box"><b>ສາຂາຮັບນ້ຳ ຮອບເຊົ້າ</b><small>ບັນທຶກການຂາຍ</small></div><div class="arr">→</div><div class="box"><b>ເປີດຖ້ຽວສົ່ງ</b><small>ເສົາ-ທິດ</small></div></div></div>
+    <div class="lane"><div class="who p">ລະຫວ່າງມື້</div><div class="flow"><div class="box"><b>ສົ່ງແລ້ວ / ຂ້າມ</b><small>ຄົນຂັບໃຊ້ມືຖື</small></div><div class="arr">→</div><div class="box money"><b>ຮັບເງິນ</b><small>ສາຂາຈ່າຍງວດ</small></div><div class="arr">→</div><div class="box warn"><b>ລາຍຈ່າຍ</b><small>ນ້ຳມັນ, ສ້ອມແປງ</small></div></div></div>
+    <div class="lane"><div class="who i">ຕອນແລງ</div><div class="flow"><div class="box"><b>ສາຂາ ຮອບແລງ</b><small>ບັນທຶກການຂາຍ</small></div><div class="arr">→</div><div class="box"><b>ປິດຖ້ຽວ</b><small>ຕຸກເຕັມກັບມາ</small></div><div class="arr">→</div><div class="box money"><b>ສົ່ງຕໍ່ເງິນ</b><small>ໃຫ້ຄົນເກັບເງິນ</small></div><div class="arr">→</div><div class="box money"><b>ນັບເງິນສົດ</b><small>ທຽບກັບລະບົບ</small></div></div></div>
+  </div>
+  <h2 data-toc2>ລາຍການວຽກ</h2>
+  <table class="tbl">
+    <tr><th style="width:16%">ເມື່ອໃດ</th><th>ວຽກ</th><th style="width:22%">ເມນູ</th><th style="width:15%">ໃຜ</th></tr>
+    <tr><td rowspan="6"><b>ທຸກມື້</b></td><td>ບັນທຶກການລ້າງ ແລະ ຄົນລ້າງ</td><td>ລ້າງ ແລະ ບັນຈຸ</td><td>ພະນັກງານ</td></tr>
+    <tr><td>ບັນທຶກທຸກຮອບທີ່ສາຂາມາຮັບ ແລະ ທຸກການຂາຍໃນບ້ານ</td><td>ການຂາຍ</td><td>ພະນັກງານ</td></tr>
+    <tr><td>ບັນທຶກການຮັບເງິນ ເຂົ້າບັນຊີຂອງຄົນທີ່ຮັບແທ້</td><td>ຮັບເງິນ</td><td>ຫ້ອງການ</td></tr>
+    <tr><td>ບັນທຶກລາຍຈ່າຍທີ່ຈ່າຍແລ້ວ</td><td>ລາຍຈ່າຍ</td><td>ຫ້ອງການ</td></tr>
+    <tr><td>ສົ່ງຕໍ່ເງິນ ແລະ ນັບເງິນສົດຂອງແຕ່ລະຄົນ</td><td>ເງິນສົດ ແລະ ບັນຊີ</td><td>ຫ້ອງການ</td></tr>
+    <tr><td>ເບິ່ງ "ຕຸກລ້າງທຽບຕຸກອອກ" ຖ້າມີສ່ວນຕ່າງໃຫ້ກວດ</td><td>ລ້າງ ແລະ ບັນຈຸ</td><td>ເຈົ້າຂອງ</td></tr>
+    <tr><td rowspan="3"><b>ເສົາ-ທິດ</b></td><td>ເປີດຖ້ຽວສົ່ງຕາມເມືອງ / ບ້ານ</td><td>ສົ່ງນ້ຳ</td><td>ຄົນຂັບ</td></tr>
+    <tr><td>ກົດ ສົ່ງແລ້ວ / ຂ້າມ ທຸກຈຸດ ແລະ ຮັບເງິນ</td><td>ສົ່ງນ້ຳ</td><td>ຄົນຂັບ</td></tr>
+    <tr><td>ປິດຖ້ຽວ ຈຸດທີ່ເຫຼືອຍົກໄປຖ້ຽວຕໍ່ໄປ</td><td>ສົ່ງນ້ຳ</td><td>ຄົນຂັບ</td></tr>
+    <tr><td rowspan="5"><b>ທ້າຍ / ຕົ້ນເດືອນ</b></td><td>ຄິດໄລ່ຕຸກແຖມຂອງເດືອນໃໝ່ (ຫຼັງເດືອນກ່ອນສິ້ນສຸດ)</td><td>ການຂາຍ › ຕຸກແຖມ</td><td>ເຈົ້າຂອງ</td></tr>
+    <tr><td>ພິມໃບແຈ້ງໜີ້ສົ່ງສາຂາ</td><td>ລາຍງານ</td><td>ຫ້ອງການ</td></tr>
+    <tr><td>ນັບສາງ</td><td>ສາງ › ປັບສາງ</td><td>ຫ້ອງການ</td></tr>
+    <tr><td>ຈ່າຍເງິນເດືອນ ແລະ ຄ່າລ້າງ</td><td>ເງິນເດືອນ</td><td>ເຈົ້າຂອງ</td></tr>
+    <tr><td>ເບິ່ງກຳໄລຂອງເດືອນ</td><td>ລາຍງານ › ກຳໄລ</td><td>ເຈົ້າຂອງ</td></tr>
+    <tr><td><b>ທຸກອາທິດ</b></td><td>ກັອບປີ້ໄຟລ໌ສຳຮອງອອກໄປເກັບບ່ອນອື່ນ (USB / Cloud)</td><td>—</td><td>ຜູ້ດູແລລະບົບ</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 7 =============================== -->
+<section class="chapter" data-toc="ເຂົ້າລະບົບ ແລະ ໜ້າຈໍຫຼັກ">
+  <div class="ch-head"><div class="ch-no">7</div><div><h1>ເຂົ້າລະບົບ ແລະ ໜ້າຈໍຫຼັກ<span class="mk">ZZC07ZZ</span></h1><div class="ch-sub">Sign in and main screen</div></div></div>
+  <figure><img src="img/01-login.jpg"><figcaption>ໜ້າເຂົ້າລະບົບ</figcaption></figure>
+  <ol class="steps">
+    <li>ເປີດທີ່ຢູ່ເວັບທີ່ຜູ້ດູແລລະບົບໃຫ້ (ເຊັ່ນ <code>http://192.168.1.10:3210</code>) ໃນ Chrome, Edge ຫຼື Safari</li>
+    <li>ໃສ່ <b>ຊື່ຜູ້ໃຊ້</b> ແລະ <b>ລະຫັດຜ່ານ</b> ແລ້ວກົດ <span class="ui">ເຂົ້າສູ່ລະບົບ</span></li>
+    <li>ປ່ຽນພາສາໄດ້ທີ່ປຸ່ມ <span class="ui">ລາວ · ໄທ · EN</span> ມຸມເທິງຂວາ</li>
+    <li>ເລີກວຽກແລ້ວ ກົດຊື່ຕົນເອງມຸມເທິງຂວາ › <span class="ui">ອອກຈາກລະບົບ</span></li>
+  </ol>
+  <h2 data-toc2>ສ່ວນປະກອບຂອງໜ້າຈໍ</h2>
+  <table class="tbl">
+    <tr><th style="width:28%">ສ່ວນ</th><th>ໃຊ້ເຮັດຫຍັງ</th></tr>
+    <tr><td>ເມນູດ້ານຊ້າຍ</td><td>ແບ່ງເປັນ 3 ກຸ່ມ: ວຽກປະຈຳວັນ, ການເງິນ, ລະບົບ — ສະແດງສະເພາະເມນູທີ່ມີສິດ ເທິງມືຖືກົດ ☰ ເພື່ອເປີດ</td></tr>
+    <tr><td>ແຖບເທິງ</td><td>ບອກວ່າຢູ່ໜ້າໃດ, ປ່ຽນພາສາ ແລະ ເມນູຜູ້ໃຊ້</td></tr>
+    <tr><td>ຫົວໜ້າ</td><td>ຊື່ໜ້າ ແລະ ປຸ່ມຫຼັກ (ສີເຂັ້ມ) ເຊັ່ນ <span class="ui">ບັນທຶກການຂາຍ</span></td></tr>
+    <tr><td>ແຖບຕົວກອງ</td><td>ກອງຕາມວັນທີ, ລູກຄ້າ, ສະຖານະ — ລາຍການປ່ຽນທັນທີ</td></tr>
+    <tr><td>ຕາຕະລາງ</td><td>ກົດແຖວເພື່ອເບິ່ງລາຍລະອຽດ · ແບ່ງໜ້າຢູ່ລຸ່ມ</td></tr>
+  </table>
+  <div class="call note"><span class="t">ການແຈ້ງເຕືອນ</span><p>ບັນທຶກສຳເລັດຈະມີແຖບສີຂຽວມຸມເທິງ ພ້ອມເລກເອກະສານ. ຖ້າບັນທຶກບໍ່ໄດ້ ລະບົບສະແດງຂໍ້ຄວາມສີແດງໃນກ່ອງ ບອກເຫດຜົນ ເຊັ່ນ "ເງິນໃນບັນຊີນີ້ບໍ່ພໍ (ມີ 0 ກີບ)" — ອ່ານແລ້ວແກ້ຕາມ ຂໍ້ມູນຈະບໍ່ຖືກບັນທຶກເຄິ່ງໆ.</p></div>
+</section>
+
+<!-- =============================== 8 =============================== -->
+<section class="chapter" data-toc="ພາບລວມ (Dashboard)">
+  <div class="ch-head"><div class="ch-no">8</div><div><h1>ພາບລວມ<span class="mk">ZZC08ZZ</span></h1><div class="ch-sub">Dashboard — ຕອບວ່າມື້ນີ້ເປັນແນວໃດ ໃນ 5 ວິນາທີ</div></div></div>
+  <figure><img src="img/02-dashboard.jpg"><figcaption>ໜ້າພາບລວມ</figcaption></figure>
+  <table class="tbl">
+    <tr><th style="width:30%">ສ່ວນ</th><th>ຄວາມໝາຍ</th></tr>
+    <tr><td>ຕຸກອອກ</td><td>ຕຸກທີ່ອອກຈາກໂຮງງານໃນມື້ທີ່ເລືອກ ແຍກເປັນຄິດເງິນ / ແຖມ</td></tr>
+    <tr><td>ລ້າງແລ້ວ</td><td>ຕຸກທີ່ລ້າງ ທຽບກັບຕຸກອອກ ຖ້າບໍ່ເທົ່າກັນຈະເຕືອນສ່ວນຕ່າງ</td></tr>
+    <tr><td>ຍອດຂາຍ</td><td>ຍອດບິນຂອງມື້ (ບໍ່ລວມມັດຈຳ ແລະ ໜີ້ຍົກມາ) ທຽບກັບມື້ກ່ອນ</td></tr>
+    <tr><td>ຮັບເງິນ</td><td>ເງິນທີ່ຮັບເຂົ້າໃນມື້</td></tr>
+    <tr><td>ລູກໜີ້ທັງໝົດ</td><td>ຍອດທີ່ລູກຄ້າທຸກຄົນຍັງຄ້າງ ແລະ ຈຳນວນຄົນ</td></tr>
+    <tr><td>ກຣາຟ 7 ວັນ</td><td>ຍອດຂາຍ / ຕຸກ ຂອງ 7 ວັນລ່າສຸດ</td></tr>
+    <tr><td>ຕ້ອງຈັດການ</td><td>ສິ່ງທີ່ຕ້ອງເບິ່ງ ເຊັ່ນ ຕຸກລ້າງບໍ່ເທົ່າຕຸກອອກ, ສາງໃກ້ໝົດ, ໜີ້ເກີນກຳນົດ</td></tr>
+    <tr><td>ສາຂາຮັບນ້ຳ / ເງິນທີ່ຮັບ</td><td>ໃຜຮັບນ້ຳຮອບໃດ ແລະ ເງິນທີ່ຮັບເຂົ້າແຕ່ລະບັນຊີ</td></tr>
+  </table>
+  <div class="call tip"><span class="t">ເບິ່ງມື້ອື່ນ</span><p>ປ່ຽນວັນທີທີ່ມຸມເທິງຂວາ ເພື່ອເບິ່ງພາບລວມຂອງມື້ໃດກໍໄດ້. ກົດກ່ອງ "ຕ້ອງຈັດການ" ຈະພາໄປໜ້າທີ່ກ່ຽວຂ້ອງ. ຕົວເລກເງິນເຫັນສະເພາະຜູ້ທີ່ມີສິດເບິ່ງລາຍງານ.</p></div>
+</section>
+
+<!-- =============================== 9 =============================== -->
+<section class="chapter" data-toc="ການຂາຍ">
+  <div class="ch-head"><div class="ch-no">9</div><div><h1>ການຂາຍ<span class="mk">ZZC09ZZ</span></h1><div class="ch-sub">Sales, bonus tanks, opening debt and receipts</div></div></div>
+  <p>ທຸກຄັ້ງທີ່ນ້ຳອອກຈາກໂຮງງານ ຕ້ອງມີບິນຂາຍ. ລາຄາມາຈາກລາຄາຂອງລູກຄ້າແຕ່ລະຄົນ ຫຼື ລາຄາຕັ້ງຕົ້ນຂອງສິນຄ້າ — ພະນັກງານແກ້ລາຄາບໍ່ໄດ້.</p>
+  <figure><img src="img/03-sales-list.jpg"><figcaption>ລາຍການຂາຍ ກອງຕາມວັນທີ, ລູກຄ້າ, ຊ່ອງທາງ ແລະ ການຈ່າຍ</figcaption></figure>
+
+  <h2 data-toc2>ບັນທຶກການຂາຍ</h2>
+  <figure><img src="img/03-sales-form.jpg"><figcaption>ຟອມບັນທຶກການຂາຍ — ລະບົບສະແດງສິດຕຸກແຖມ ແລະ ຄິດເງິນໃຫ້</figcaption></figure>
+  <ol class="steps">
+    <li>ກົດ <span class="ui">ບັນທຶກການຂາຍ</span></li>
+    <li>ເລືອກ <b>ລູກຄ້າ</b>, <b>ວັນທີ</b> ແລະ <b>ຮອບ</b> (ຮອບເຊົ້າ / ຮອບແລງ / ຮອບພິເສດ)</li>
+    <li>ເລືອກ <b>ສິນຄ້າ</b> ແລະ ໃສ່ <b>ຈຳນວນ</b> — ລາຄາ ແລະ ຍອດເງິນຂຶ້ນເອງ ກົດ <span class="ui">ເພີ່ມລາຍການ</span> ຖ້າມີຫຼາຍສິນຄ້າ (ເຊັ່ນ ຝາ)</li>
+    <li>ສາຂາທີ່ມີຕຸກແຖມ ຈະເຫັນແຖວ "ຕຸກແຖມເດືອນນີ້ … ໃຊ້ແລ້ວ … ບິນນີ້ … ເຫຼືອ …" ລະບົບຕັດສິດຟຣີກ່ອນ ແລ້ວຈຶ່ງຄິດເງິນສ່ວນທີ່ເກີນ</li>
+    <li>ຖ້າລູກຄ້າຈ່າຍທັນທີ ໝາຍ <span class="ui">ຮັບເງິນທັນທີ</span> ເລືອກວິທີຈ່າຍ ແລະ ບັນຊີທີ່ຮັບເຂົ້າ</li>
+    <li>ກົດ <span class="ui">ບັນທຶກ</span> — ໄດ້ເລກບິນ <span class="tag">SL-2026-…</span></li>
+  </ol>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ: ສາຂາຮັບ 120 ຕຸກ ມີສິດແຖມເຫຼືອ 34 ຕຸກ ລາຄາ 3,500</span>
+    <div class="calc"><span>ຕຸກທັງໝົດ</span><span class="r">120 ຕຸກ</span><span>ຕັດສິດແຖມ (ຟຣີ)</span><span class="r">− 34 ຕຸກ</span><span>ຕຸກທີ່ຄິດເງິນ</span><span class="r">86 ຕຸກ</span><span class="tot">ຍອດບິນ 86 × 3,500</span><span class="r tot">301,000 ກີບ</span></div>
+  </div>
+  <div class="call note"><span class="t">ສ່ວນຫຼຸດ ແລະ ໃຫ້ຟຣີ</span><p>ຊ່ອງ <b>ໃຫ້ຟຣີ</b> ແລະ <b>ສ່ວນຫຼຸດ</b> ໃຊ້ໄດ້ສະເພາະຜູ້ທີ່ມີສິດ "ສ່ວນຫຼຸດ ແລະ ໃຫ້ຟຣີ". ການໃຫ້ຟຣີແຍກຈາກຕຸກແຖມ 12% ແລະ ສະແດງໃນບິນວ່າ "ໃຫ້ຟຣີ".</p></div>
+
+  <h3>ຂາຍນ້ຳໃຫ້ລູກຄ້າປີກ: ຕຸກ ແລະ ມັດຈຳ</h3>
+  <p>ນ້ຳດື່ມ ຈະເລີນຊັບ 20L ໃຊ້ຕຸກຂອງໂຮງງານ. ຕອນຂາຍ ລະບົບບັນທຶກ <b>ຕຸກອອກ</b> ແລະ <b>ຕຸກເປົ່າຮັບຄືນ</b> (ຄ່າເລີ່ມຕົ້ນ = ສະຫຼັບເທົ່າທີ່ລູກຄ້າຖືຢູ່). ລູກຄ້າທີ່ຕັ້ງ "ຕ້ອງຈ່າຍມັດຈຳ" (ເຊັ່ນ ຫ້ອງເຊົ່າ, ຫໍພັກ) ຈ່າຍມັດຈຳຕໍ່ຕຸກທີ່ຖືເພີ່ມ. ມັດຈຳຢູ່ໃນຍອດບິນ ແຕ່ບໍ່ນັບເປັນລາຍຮັບ.</p>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ: ຫ້ອງເຊົ່າ ຊື້ຄັ້ງທຳອິດ 2 ຕຸກ (ຍັງບໍ່ມີຕຸກ) ລາຄາ 10,000 ມັດຈຳ 50,000/ຕຸກ</span>
+    <div class="calc"><span>ຄ່ານ້ຳ 2 × 10,000</span><span class="r">20,000</span><span>ມັດຈຳ 2 ຕຸກ × 50,000</span><span class="r">100,000</span><span class="tot">ຍອດບິນ</span><span class="r tot">120,000 ກີບ</span><span class="muted">ຄັ້ງຕໍ່ໄປເອົາຕຸກເປົ່າ 2 ມາແລກ</span><span class="r muted">ຈ່າຍແຕ່ຄ່ານ້ຳ 20,000</span></div>
+  </div>
+
+  <h2 data-toc2>ເບິ່ງ, ພິມ ແລະ ຍົກເລີກບິນ</h2>
+  <div class="pair">
+    <figure><img src="img/03-sales-detail.jpg"><figcaption>ລາຍລະອຽດບິນ</figcaption></figure>
+    <figure><img src="img/03-print-slip.jpg"><figcaption>ໃບບິນ 80mm</figcaption></figure>
+  </div>
+  <ul>
+    <li>ກົດແຖວໃນລາຍການ ເພື່ອເບິ່ງລາຍລະອຽດ, ການຮັບເງິນ ແລະ ຍອດຄ້າງ</li>
+    <li><span class="ui">ພິມ</span> ເປີດໃບບິນ 80mm ສຳລັບເຄື່ອງພິມໃບບິນ (ຊື່ຮ້ານ ແລະ ທ້າຍບິນມາຈາກຂໍ້ມູນຮ້ານ)</li>
+    <li><span class="ui">ຍົກເລີກບິນ</span> ຕ້ອງໃສ່ເຫດຜົນ ສາງ, ຕຸກແຖມ, ຕຸກ ແລະ ຍອດໜີ້ ກັບຄືນໃຫ້</li>
+  </ul>
+  <div class="call warn"><span class="t">ບິນທີ່ຮັບເງິນແລ້ວ</span><p>ຍົກເລີກບໍ່ໄດ້ຈົນກວ່າຈະຍົກເລີກການຮັບເງິນຂອງບິນນັ້ນກ່ອນ (ເມນູ ຮັບເງິນ) — ເພື່ອບໍ່ໃຫ້ເງິນໃນບັນຊີເພີ້ຍນ.</p></div>
+
+  <h2 data-toc2>ຕຸກແຖມ 12% ຂອງສາຂາ</h2>
+  <figure><img src="img/03-sales-bonus.jpg"><figcaption>ແຖບຕຸກແຖມ — ສິດ, ໃຊ້ແລ້ວ ແລະ ເຫຼືອ ຂອງແຕ່ລະສາຂາ</figcaption></figure>
+  <div class="diagram">
+    <div class="dt">ວົງຈອນຕຸກແຖມປະຈຳເດືອນ</div>
+    <div class="flow">
+      <div class="box"><b>ເດືອນກ່ອນ</b><small>ລວມຕຸກທີ່ຄິດເງິນ</small></div><div class="arr">→</div>
+      <div class="box"><b>ຕົ້ນເດືອນ</b><small>ກົດ ຄິດໄລ່ຕຸກແຖມ</small></div><div class="arr">→</div>
+      <div class="box ok"><b>ສິດ = ຕຸກ × 12%</b><small>ປັດເປັນຕຸກໃກ້ສຸດ</small></div><div class="arr">→</div>
+      <div class="box"><b>ທຸກບິນ</b><small>ຕັດສິດຟຣີກ່ອນ</small></div><div class="arr">→</div>
+      <div class="box alt"><b>ສິ້ນເດືອນ</b><small>ສິດທີ່ເຫຼືອບໍ່ຍົກໄປ</small></div>
+    </div>
+  </div>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ</span><p>ເດືອນ 10 ອ້າຍກອງ ຄິດເງິນ 1,500 ຕຸກ → 1,500 × 12% = <b>180 ຕຸກແຖມ</b> ໃນເດືອນ 11. ຖ້າຄິດໄດ້ 6,249 × 12% = 749.88 → ປັດເປັນ <b>750 ຕຸກ</b>.</p></div>
+  <ul>
+    <li><span class="ui">ຄິດໄລ່ຕຸກແຖມ</span>: ກົດຫຼັງເດືອນກ່ອນສິ້ນສຸດ ຖ້າບໍ່ກົດ ສາຂາຈະຖືກຄິດເງິນທຸກຕຸກ</li>
+    <li><span class="ui">ກຳນົດເອງ</span>: ເດືອນທຳອິດທີ່ໃຊ້ລະບົບ ໃສ່ສິດຕາມຍອດໃນປຶ້ມ</li>
+    <li>ອັດຕາແຖມຂອງແຕ່ລະສາຂາຕັ້ງໄດ້ທີ່ຂໍ້ມູນລູກຄ້າ (ປົກກະຕິ 12%)</li>
+  </ul>
+
+  <h2 data-toc2>ໜີ້ຍົກມາ</h2>
+  <figure class="half"><img src="img/03-sales-opening.jpg"><figcaption>ບັນທຶກໜີ້ທີ່ລູກຄ້າຄ້າງກ່ອນເລີ່ມໃຊ້ລະບົບ</figcaption></figure>
+  <ol class="steps">
+    <li>ໜ້າການຂາຍ ກົດ <span class="ui">ໜີ້ຍົກມາ</span> (ສະເພາະຜູ້ມີສິດຕັ້ງຄ່າ)</li>
+    <li>ເລືອກລູກຄ້າ, <b>ຍອດ ຮອດວັນທີ</b> (ມື້ກ່ອນເລີ່ມໃຊ້) ແລະ ຍອດໜີ້ຕາມປຶ້ມ</li>
+    <li>ກົດ <span class="ui">ບັນທຶກ</span> — ໄດ້ບິນ <span class="tag">OB-2026-…</span> ທີ່ບໍ່ມີລາຍການສິນຄ້າ</li>
+  </ol>
+  <p>ໜີ້ຍົກມາຮັບເງິນໄດ້ຄືບິນປົກກະຕິ (ຕັດບິນເກົ່າສຸດກ່ອນ) ແຕ່ <b>ບໍ່ນັບເປັນຍອດຂາຍ ແລະ ກຳໄລ</b> ແລະ ສະແດງເປັນແຖວ "ໜີ້ຍົກມາ" ໃນໃບແຈ້ງໜີ້ສາຂາ. ໃສ່ຜິດໃຫ້ຍົກເລີກຄືບິນ.</p>
+</section>
+
+<!-- =============================== 10 =============================== -->
+<section class="chapter" data-toc="ສົ່ງນ້ຳ (ຖ້ຽວສົ່ງ)">
+  <div class="ch-head"><div class="ch-no">10</div><div><h1>ສົ່ງນ້ຳ<span class="mk">ZZC10ZZ</span></h1><div class="ch-sub">Delivery runs — ສົ່ງຕາມຄິວລູກຄ້າໃນເມືອງ ແລະ ບ້ານ</div></div></div>
+  <p>ໜຶ່ງ <b>ຖ້ຽວ</b> = ລົດໜຶ່ງຄັນອອກສົ່ງໜຶ່ງຄັ້ງ. ເລືອກເມືອງ ແລະ ບ້ານ ລະບົບດຶງລູກຄ້າປີກມາລຽງຕາມຄິວ. ຈຸດທີ່ "ສົ່ງແລ້ວ" ກາຍເປັນບິນຂາຍທັນທີ ໂດຍໃຊ້ລາຄາຂອງລູກຄ້າ.</p>
+  <div class="diagram">
+    <div class="dt">ວົງຈອນຂອງຖ້ຽວສົ່ງ</div>
+    <div class="flow">
+      <div class="box"><b>ເປີດຖ້ຽວ</b><small>ວັນ, ຮອບ, ລົດ, ຄົນຂັບ, ຕຸກຂຶ້ນລົດ, ເມືອງ/ບ້ານ</small></div><div class="arr">→</div>
+      <div class="box"><b>ຄິວລູກຄ້າ</b><small>ຈຸດຄ້າງຈາກຖ້ຽວກ່ອນຢູ່ຕົ້ນຄິວ</small></div><div class="arr">→</div>
+      <div class="box ok"><b>ສົ່ງແລ້ວ</b><small>= ບິນຂາຍ + ຮັບເງິນໄດ້</small></div><div class="arr">→</div>
+      <div class="box warn"><b>ຂ້າມ</b><small>ຕ້ອງເລືອກເຫດຜົນ</small></div><div class="arr">→</div>
+      <div class="box alt"><b>ປິດຖ້ຽວ</b><small>ຕຸກເຕັມກັບມາ · ຈຸດເຫຼືອຍົກໄປ</small></div>
+    </div>
+  </div>
+  <figure><img src="img/04-delivery-list.jpg"><figcaption>ລາຍການຖ້ຽວສົ່ງ</figcaption></figure>
+  <h2 data-toc2>ເປີດຖ້ຽວສົ່ງ</h2>
+  <figure><img src="img/04-delivery-newrun.jpg"><figcaption>ເປີດຖ້ຽວ — ເລືອກເມືອງ ແລະ ບ້ານ ລະບົບລຽງລູກຄ້າຕາມຄິວ</figcaption></figure>
+  <ol class="steps">
+    <li>ກົດ <span class="ui">ເປີດຖ້ຽວສົ່ງ</span> ໃສ່ວັນທີ, ຮອບ, ລົດ, ຄົນຂັບ ແລະ ຕຸກຂຶ້ນລົດ</li>
+    <li>ເລືອກ <b>ເມືອງ</b> ແລະ <b>ບ້ານ</b> — ລູກຄ້າຂຶ້ນລຽງຕາມຄິວ ເອົາເຄື່ອງໝາຍອອກສຳລັບຄົນທີ່ບໍ່ໄປ</li>
+    <li>ຈຸດທີ່ຄ້າງຈາກຖ້ຽວກ່ອນ ຈະຢູ່ຕົ້ນຄິວ</li>
+    <li>ກົດ <span class="ui">ເປີດຖ້ຽວສົ່ງ</span></li>
+  </ol>
+  <h2 data-toc2>ສົ່ງຕາມຈຸດ (ມືຖືຄົນຂັບ)</h2>
+  <div class="pair">
+    <figure class="phone"><img src="img/04-delivery-run-mobile.jpg"><figcaption>ຖ້ຽວທີ່ກຳລັງສົ່ງ ເທິງມືຖື</figcaption></figure>
+    <figure class="phone"><img src="img/04-delivery-deliver-mobile.jpg"><figcaption>ກົດ ສົ່ງແລ້ວ: ຈຳນວນ, ຕຸກເປົ່າ ແລະ ການຈ່າຍ</figcaption></figure>
+  </div>
+  <ol class="steps">
+    <li>ແຕ່ລະຈຸດມີປຸ່ມ ໂທ, ນຳທາງ, ເລື່ອນຄິວ, <span class="ui">ຂ້າມ</span> ແລະ <span class="ui">ສົ່ງແລ້ວ</span></li>
+    <li><span class="ui">ສົ່ງແລ້ວ</span>: ໃສ່ຈຳນວນ (ປຸ່ມ − / +), ຕຸກເປົ່າຮັບຄືນ, ເລືອກ <b>ເງິນສົດ</b>, <b>ໂອນ / QR</b> ຫຼື <b>ຄ້າງຈ່າຍ</b> ແລ້ວກົດ <span class="ui">ສົ່ງແລ້ວ</span></li>
+    <li><span class="ui">ຂ້າມ</span>: ເລືອກເຫດຜົນ ເຊັ່ນ "ບໍ່ຢູ່ເຮືອນ" — ເປີດຄືນໄດ້ຖ້າກັບໄປສົ່ງອີກ</li>
+    <li>ລູກຄ້າທີ່ມີໜີ້ເກົ່າ ຈະເຫັນປ້າຍ "ຄ້າງເກົ່າ" ໃຫ້ເກັບເງິນໄປພ້ອມ</li>
+    <li>ສົ່ງຄົບແລ້ວ ກົດ <span class="ui">ປິດຖ້ຽວ</span> ໃສ່ຕຸກເຕັມທີ່ກັບມາ — ຈຸດທີ່ຍັງບໍ່ສົ່ງຈະຍົກໄປຖ້ຽວຕໍ່ໄປ</li>
+  </ol>
+  <figure><img src="img/04-delivery-run.jpg"><figcaption>ສະຫຼຸບຖ້ຽວ: ສົ່ງແລ້ວ, ຕຸກທີ່ສົ່ງ, ເຫຼືອເທິງລົດ, ຍອດບິນ, ຮັບເງິນ ແລະ ຍັງຄ້າງ</figcaption></figure>
+  <div class="call note"><span class="t">ສົ່ງເກີນຈຳນວນທີ່ສັ່ງ</span><p>ຈຸດໜຶ່ງສົ່ງເກີນຈຳນວນທີ່ວາງແຜນໄດ້ ຕາບໃດທີ່ຍັງມີຕຸກເທິງລົດ. ຍົກເລີກບິນຂອງຈຸດທີ່ສົ່ງແລ້ວ ຈຸດນັ້ນຈະກັບມາລໍຖ້າສົ່ງ.</p></div>
+</section>
+
+<!-- =============================== 11 =============================== -->
+<section class="chapter" data-toc="ຮັບເງິນ">
+  <div class="ch-head"><div class="ch-no">11</div><div><h1>ຮັບເງິນ<span class="mk">ZZC11ZZ</span></h1><div class="ch-sub">Customer payments — ເງິນສົດ ແລະ ໂອນ / QR</div></div></div>
+  <figure><img src="img/05-payments-list.jpg"><figcaption>ລາຍການຮັບເງິນ</figcaption></figure>
+  <h2 data-toc2>ບັນທຶກການຮັບເງິນ</h2>
+  <figure><img src="img/05-payments-form.jpg"><figcaption>ຮັບເງິນ — ເລືອກລູກຄ້າ ຈະເຫັນຍອດຄ້າງ ແລະ ບິນທີ່ຄ້າງ</figcaption></figure>
+  <ol class="steps">
+    <li>ກົດ <span class="ui">ຮັບເງິນ</span> ແລະ ເລືອກລູກຄ້າ — ເຫັນຍອດຄ້າງທັງໝົດ ແລະ ບິນທີ່ຄ້າງ</li>
+    <li>ເລືອກ <b>ຈ່າຍເປັນ</b>: <span class="ui">ຈຳນວນຕຸກ</span> (ສາຂາຈ່າຍເປັນງວດນັບເປັນຕຸກ) ຫຼື <span class="ui">ຈຳນວນເງິນ</span></li>
+    <li>ເລືອກວິທີຈ່າຍ <b>ເງິນສົດ</b> ຫຼື <b>ໂອນ / QR</b> ແລະ <b>ຮັບເຂົ້າ</b> ບັນຊີຂອງຄົນທີ່ຮັບເງິນແທ້</li>
+    <li>ເງິນໂອນ ໃສ່ເລກອ້າງອີງຈາກໃບໂອນ</li>
+    <li>ກົດ <span class="ui">ບັນທຶກ</span> — ໄດ້ເລກ <span class="tag">PM-2026-…</span> ແລະ ຍອດບັນຊີເພີ່ມທັນທີ</li>
+  </ol>
+  <div class="pair">
+    <div class="call ex"><span class="t">ຈ່າຍເປັນຕຸກ</span><div class="calc"><span>ສາຂາຈ່າຍ</span><span class="r">120 ຕຸກ</span><span>ລາຄາປັດຈຸບັນ</span><span class="r">3,500</span><span class="tot">ຈຳນວນເງິນ</span><span class="r tot">420,000 ກີບ</span></div></div>
+    <div class="call ex"><span class="t">ຕັດບິນເກົ່າສຸດກ່ອນ (FIFO)</span><div class="calc"><span>ບິນ 1 (ເກົ່າ)</span><span class="r">300,000</span><span>ບິນ 2</span><span class="r">420,000</span><span>ຮັບເງິນ</span><span class="r">500,000</span><span class="tot">ບິນ 1 ຈ່າຍຄົບ · ບິນ 2 ຄ້າງ</span><span class="r tot">220,000</span></div></div>
+  </div>
+  <div class="call warn"><span class="t">ຂໍ້ຄວນຮູ້</span><ul><li>ຮັບເງິນເກີນຍອດທີ່ລູກຄ້າຄ້າງບໍ່ໄດ້ (ບໍ່ມີການຈ່າຍລ່ວງໜ້າ)</li><li>ການຈ່າຍມີ 2 ແບບເທົ່ານັ້ນ: ເງິນສົດ ແລະ ໂອນ / QR (QR ນັບເປັນເງິນໂອນ)</li><li>ຮັບເງິນຜິດ: ເປີດລາຍການ › ຍົກເລີກ ພ້ອມເຫດຜົນ ບິນຈະກັບມາຄ້າງ ແລະ ເງິນອອກຈາກບັນຊີ</li></ul></div>
+</section>
+
+<!-- =============================== 12 =============================== -->
+<section class="chapter" data-toc="ສາຂາ ແລະ ລູກຄ້າ">
+  <div class="ch-head"><div class="ch-no">12</div><div><h1>ສາຂາ ແລະ ລູກຄ້າ<span class="mk">ZZC12ZZ</span></h1><div class="ch-sub">Agents, customers, prices and tanks</div></div></div>
+  <figure><img src="img/06-customers.jpg"><figcaption>ລາຍຊື່ສາຂາ ແລະ ລູກຄ້າ — ລະຫັດ, ບ້ານ, ຕຸກທີ່ຖື ແລະ ຍອດຄ້າງ</figcaption></figure>
+  <h2 data-toc2>ເພີ່ມ / ແກ້ລູກຄ້າ</h2>
+  <figure class="half"><img src="img/06-customers-form.jpg"><figcaption>ຟອມລູກຄ້າ</figcaption></figure>
+  <table class="tbl">
+    <tr><th style="width:28%">ຊ່ອງ</th><th>ຄຳອະທິບາຍ</th></tr>
+    <tr><td>ລະຫັດ</td><td>ລະບົບອອກໃຫ້ເອງ: <b>A001…</b> ສຳລັບສາຂາ, <b>C001…</b> ສຳລັບລູກຄ້າ ແກ້ບໍ່ໄດ້</td></tr>
+    <tr><td>ປະເພດ</td><td><b>ສາຂາ</b> (ຕົວແທນ ມີຕຸກແຖມ) ຫຼື <b>ລູກຄ້າ</b> (ປີກ / ສົ່ງຕາມບ້ານ)</td></tr>
+    <tr><td>ແຂວງ › ເມືອງ › ບ້ານ</td><td>ເລືອກຈາກສະຖານທີ່ ກົດ + ເພື່ອເພີ່ມບ້ານໃໝ່ໄດ້ທັນທີ</td></tr>
+    <tr><td>ຄິວສົ່ງ</td><td>ລຳດັບໃນຖ້ຽວສົ່ງ (ນ້ອຍໄປກ່ອນ)</td></tr>
+    <tr><td>ອັດຕາແຖມ</td><td>ເປີເຊັນຕຸກແຖມຂອງສາຂາ (ປົກກະຕິ 12)</td></tr>
+    <tr><td>ຕ້ອງຈ່າຍມັດຈຳຕຸກ</td><td>ສຳລັບຫ້ອງເຊົ່າ / ຫໍພັກ ທີ່ຕ້ອງວາງມັດຈຳຕໍ່ຕຸກ</td></tr>
+    <tr><td>ພິກັດ lat / lng</td><td>ຕຳແໜ່ງໃນ Google Maps ໃຊ້ກັບປຸ່ມນຳທາງເວລາສົ່ງນ້ຳ</td></tr>
+  </table>
+  <h2 data-toc2>ລາຄາຂອງລູກຄ້າ</h2>
+  <figure class="half"><img src="img/06-customers-prices.jpg"><figcaption>ລາຄາສະເພາະຄົນ ພ້ອມວັນທີມີຜົນ</figcaption></figure>
+  <p>ກົດ <span class="ui">ລາຄາ</span> ໃນແຖວລູກຄ້າ ເລືອກສິນຄ້າ, ລາຄາ ແລະ <b>ມີຜົນແຕ່</b>. ບິນທີ່ບັນທຶກກ່ອນວັນນັ້ນຍັງໃຊ້ລາຄາເດີມ. ລຳດັບການເລືອກລາຄາ: <b>ລາຄາຂອງລູກຄ້າ → ລາຄາຕັ້ງຕົ້ນຂອງສິນຄ້າ</b>. ຖ້າບໍ່ມີທັງສອງ ລະບົບບໍ່ໃຫ້ບັນທຶກບິນ.</p>
+  <h2 data-toc2>ຕຸກຂອງໂຮງງານ ແລະ ມັດຈຳ</h2>
+  <p>ປຸ່ມ <span class="ui">ຕຸກ</span> ໃນແຖວລູກຄ້າປີກ ສະແດງຕຸກທີ່ຖື, ມັດຈຳທີ່ຮັບໄວ້ ແລະ ປະຫວັດ. ໃຊ້ <b>ຮັບຕຸກຄືນ</b> ເມື່ອລູກຄ້າເລີກໃຊ້ (ຄືນມັດຈຳຈາກບັນຊີທີ່ເລືອກ) ແລະ <b>ຕັ້ງຍອດ</b> ເມື່ອເລີ່ມໃຊ້ລະບົບ ຫຼື ນັບຕຸກໃໝ່.</p>
+</section>
+
+<!-- =============================== 13 =============================== -->
+<section class="chapter" data-toc="ລ້າງ ແລະ ບັນຈຸ">
+  <div class="ch-head"><div class="ch-no">13</div><div><h1>ລ້າງ ແລະ ບັນຈຸ<span class="mk">ZZC13ZZ</span></h1><div class="ch-sub">Washing, wash wages and tank reconciliation</div></div></div>
+  <figure><img src="img/07-production.jpg"><figcaption>ລາຍການການລ້າງ ພ້ອມຄົນລ້າງ ແລະ ຄ່າລ້າງ</figcaption></figure>
+  <h2 data-toc2>ບັນທຶກການລ້າງ</h2>
+  <figure class="half"><img src="img/07-production-form.jpg"><figcaption>ບັນທຶກການລ້າງ: ນັບແຍກຄົນ ຫຼື ນັບລວມ</figcaption></figure>
+  <ol class="steps">
+    <li>ກົດ <span class="ui">ບັນທຶກການລ້າງ</span> ເລືອກວັນທີ ແລະ ຮອບ</li>
+    <li>ເລືອກວິທີນັບ: <b>ນັບແຍກຄົນ</b> (ໃສ່ຕຸກຂອງແຕ່ລະຄົນ) ຫຼື <b>ນັບລວມ</b> (ໃສ່ຕຸກລວມ ແລ້ວແບ່ງເທົ່າກັນ)</li>
+    <li>ເລືອກຄົນລ້າງທຸກຄົນທີ່ມາເຮັດວຽກ ແລະ ໃສ່ຝາທີ່ໃຊ້ (ຕັດຈາກສາງ)</li>
+    <li>ກົດ <span class="ui">ບັນທຶກ</span> — ໄດ້ເລກ <span class="tag">PD-2026-…</span></li>
+  </ol>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ: ນັບລວມ ລ້າງ 240 ຕຸກ 3 ຄົນ ຄ່າລ້າງ 1,000 ກີບ/ຕຸກ</span>
+    <div class="calc"><span>ຄ່າລ້າງລວມ 240 × 1,000</span><span class="r">240,000</span><span class="tot">ແບ່ງ 3 ຄົນ</span><span class="r tot">80,000 ກີບ/ຄົນ</span></div></div>
+  <div class="call warn"><span class="t">ຝາບໍ່ພໍ / ເດືອນທີ່ຈ່າຍແລ້ວ</span><p>ຖ້າຝາໃນສາງບໍ່ພໍ ບັນທຶກການລ້າງບໍ່ໄດ້ — ໃຫ້ບັນທຶກການຊື້ກ່ອນ. ເດືອນທີ່ຈ່າຍເງິນເດືອນໃຫ້ຄົນນັ້ນແລ້ວ ຈະເພີ່ມ ຫຼື ຍົກເລີກການລ້າງຂອງເຂົາບໍ່ໄດ້.</p></div>
+  <h2 data-toc2>ຕຸກລ້າງທຽບຕຸກອອກ</h2>
+  <figure><img src="img/07-production-reconcile.jpg"><figcaption>ທຽບຕຸກທີ່ລ້າງ (ຈ່າຍຄ່າແຮງ) ກັບຕຸກທີ່ອອກໃນບິນ ລາຍວັນ</figcaption></figure>
+  <p>ຖ້າ <b>ສ່ວນຕ່າງ</b> ບໍ່ແມ່ນ 0 ໝາຍຄວາມວ່າ ລ້າງແລ້ວແຕ່ບໍ່ໄດ້ອອກບິນ ຫຼື ອອກບິນແຕ່ບໍ່ໄດ້ບັນທຶກການລ້າງ — ໃຫ້ກວດທັນທີ. ນີ້ແມ່ນຈຸດທີ່ກັນເງິນຮົ່ວໄຫຼໄດ້ດີທີ່ສຸດ.</p>
+  <h2 data-toc2>ຄ່າລ້າງປະຈຳເດືອນ</h2>
+  <figure><img src="img/07-production-wages.jpg"><figcaption>ຄ່າລ້າງຂອງແຕ່ລະຄົນໃນເດືອນ</figcaption></figure>
+</section>
+
+<!-- =============================== 14 =============================== -->
+<section class="chapter" data-toc="ສາງ ແລະ ຊື້ເຂົ້າ">
+  <div class="ch-head"><div class="ch-no">14</div><div><h1>ສາງ ແລະ ຊື້ເຂົ້າ<span class="mk">ZZC14ZZ</span></h1><div class="ch-sub">Stock on hand, counts and purchases</div></div></div>
+  <figure><img src="img/08-stock.jpg"><figcaption>ຄົງເຫຼືອ — ສິນຄ້າທີ່ຕ່ຳກວ່າຂັ້ນຕ່ຳຈະຂຶ້ນ "ໃກ້ໝົດ"</figcaption></figure>
+  <h2 data-toc2>ປັບສາງ</h2>
+  <table class="tbl">
+    <tr><th style="width:22%">ແບບ</th><th>ໃຊ້ເມື່ອ</th><th style="width:34%">ຜົນ</th></tr>
+    <tr><td><b>ຍອດຍົກມາ</b></td><td>ມື້ທຳອິດ ໃສ່ຈຳນວນທີ່ມີຢູ່</td><td>ໃສ່ໄດ້ເທື່ອດຽວຕໍ່ສິນຄ້າ</td></tr>
+    <tr><td><b>ນັບສາງ</b></td><td>ທ້າຍເດືອນ ໃສ່ຈຳນວນທີ່ນັບໄດ້ຈິງ</td><td>ລະບົບບັນທຶກສ່ວນຕ່າງໃຫ້</td></tr>
+    <tr><td><b>ເສຍຫາຍ</b></td><td>ຂອງແຕກ / ເສຍ</td><td>ຕ້ອງໃສ່ເຫດຜົນ</td></tr>
+  </table>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ: ນັບສາງ</span><p>ລະບົບມີຝາ 3,102 ອັນ ນັບໄດ້ຈິງ 3,090 → ລະບົບບັນທຶກປັບ −12 ອັນ ແລະ ຄົງເຫຼືອກາຍເປັນ 3,090.</p></div>
+  <h2 data-toc2>ຊື້ເຂົ້າ</h2>
+  <figure><img src="img/08-stock-purchases.jpg"><figcaption>ແຖບຊື້ເຂົ້າ</figcaption></figure>
+  <ol class="steps">
+    <li>ແຖບ <span class="ui">ຊື້ເຂົ້າ</span> › ກົດ <span class="ui">ບັນທຶກການຊື້</span></li>
+    <li>ເລືອກຜູ້ສະໜອງ, ໝວດລາຍຈ່າຍ ແລະ ບັນຊີທີ່ຈ່າຍ</li>
+    <li>ໃສ່ສິນຄ້າ, ຈຳນວນ ແລະ ລາຄາຕໍ່ໜ່ວຍ — ຈ່າຍເປັນບາດ / ໂດລາ ໃສ່ສະກຸນ ແລະ ຈຳນວນເດີມໄດ້</li>
+    <li>ກົດ <span class="ui">ບັນທຶກ</span> — ລະບົບເພີ່ມສາງ, ລົງລາຍຈ່າຍ ແລະ ຕັດເງິນໃຫ້ພ້ອມກັນ <b>ບໍ່ຕ້ອງລົງລາຍຈ່າຍຊ້ຳ</b></li>
+  </ol>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ</span><div class="calc"><span>ຝາ 1,000 × 1,050</span><span class="r">1,050,000</span><span>ນ້ຳຢາ 4 × 85,000</span><span class="r">340,000</span><span class="tot">ລາຍຈ່າຍ EX + ຕັດເງິນ</span><span class="r tot">1,390,000 ກີບ</span></div></div>
+  <div class="call warn"><span class="t">ຍົກເລີກການຊື້</span><p>ສາງ ແລະ ເງິນຄືນໃຫ້ອັດຕະໂນມັດ — ແຕ່ຖ້າຂອງຖືກໃຊ້ໄປແລ້ວ (ສາງບໍ່ພໍຈະເອົາອອກ) ຈະຍົກເລີກບໍ່ໄດ້.</p></div>
+</section>
+
+<!-- =============================== 15 =============================== -->
+<section class="chapter" data-toc="ລາຍຈ່າຍ">
+  <div class="ch-head"><div class="ch-no">15</div><div><h1>ລາຍຈ່າຍ<span class="mk">ZZC15ZZ</span></h1><div class="ch-sub">Expenses</div></div></div>
+  <figure><img src="img/09-expenses.jpg"><figcaption>ລາຍການລາຍຈ່າຍ ກອງຕາມໝວດ ແລະ ບັນຊີທີ່ຈ່າຍ</figcaption></figure>
+  <figure class="half"><img src="img/09-expenses-form.jpg"><figcaption>ບັນທຶກລາຍຈ່າຍ</figcaption></figure>
+  <ol class="steps">
+    <li>ກົດ <span class="ui">ບັນທຶກລາຍຈ່າຍ</span></li>
+    <li>ເລືອກວັນທີ, <b>ໝວດ</b> ແລະ ໃສ່ລາຍລະອຽດ</li>
+    <li>ໃສ່ຈຳນວນເງິນເປັນກີບ ແລະ <b>ຈ່າຍຈາກ</b> ບັນຊີຂອງຄົນທີ່ຈ່າຍແທ້</li>
+    <li>ຈ່າຍເປັນບາດ ຫຼື ໂດລາ ເລືອກສະກຸນ ແລະ ໃສ່ຈຳນວນຕາມສະກຸນເດີມ ເຊັ່ນ 300 ບາດ = 315,000 ກີບ</li>
+    <li>ລາຍຈ່າຍຂອງລົດ ເລືອກລົດໄດ້ — ກົດ <span class="ui">ບັນທຶກ</span> ໄດ້ເລກ <span class="tag">EX-2026-…</span></li>
+  </ol>
+  <h2 data-toc2>ໝວດລາຍຈ່າຍມາດຕະຖານ</h2>
+  <table class="tbl">
+    <tr><th>ໝວດ</th><th>ຕົວຢ່າງ</th></tr>
+    <tr><td>ຄ່າລ້າງຕຸກ · ເງິນເດືອນ ແລະ ຄ່າແຮງ</td><td>ລະບົບລົງໃຫ້ເອງເມື່ອຈ່າຍເງິນເດືອນ</td></tr>
+    <tr><td>ຝາ, ນ້ຳຢາ ແລະ ວັດຖຸດິບ</td><td>ລະບົບລົງໃຫ້ເອງເມື່ອບັນທຶກການຊື້</td></tr>
+    <tr><td>ຄ່າໄຟຟ້າ ແລະ ນ້ຳປະປາ · ຄ່ານ້ຳມັນລົດ</td><td>ໄຟຟ້າ, ເດີນໄຟ 3 ເຟສ, ນ້ຳມັນ</td></tr>
+    <tr><td>ສ້ອມແປງລົດ ແລະ ເຄື່ອງຈັກ · ຊື້ຕຸກ ແລະ ອຸປະກອນ</td><td>ສ້ອມປໍ້າ, ບາດານ, ຊື້ຕຸກໃໝ່</td></tr>
+    <tr><td>ຊຳລະໜີ້ເກົ່າ · ພາສີ ແລະ ຄ່າທຳນຽມ · ອື່ນໆ</td><td>ຜ່ອນໜີ້, ພາສີເໝົາ, ຄ່າສະມາຄົມ, ຄ່າຈອດລົດ</td></tr>
+  </table>
+  <div class="call note"><span class="t">ຂໍ້ຄວນຮູ້</span><p>ຈ່າຍເກີນເງິນທີ່ມີໃນບັນຊີບໍ່ໄດ້. ລາຍຈ່າຍທີ່ມາຈາກການຊື້ ຫຼື ເງິນເດືອນ ຕ້ອງຍົກເລີກຜ່ານເອກະສານຕົ້ນທາງ (ໃບຊື້ / ໃບຈ່າຍເງິນເດືອນ).</p></div>
+</section>
+
+<!-- =============================== 16 =============================== -->
+<section class="chapter" data-toc="ເງິນສົດ ແລະ ບັນຊີ">
+  <div class="ch-head"><div class="ch-no">16</div><div><h1>ເງິນສົດ ແລະ ບັນຊີ<span class="mk">ZZC16ZZ</span></h1><div class="ch-sub">Cash held by people and bank accounts</div></div></div>
+  <figure><img src="img/10-money.jpg"><figcaption>ເງິນທີ່ແຕ່ລະຄົນຖື ແລະ ໃນທະນາຄານ ພ້ອມການເຄື່ອນໄຫວ</figcaption></figure>
+  <table class="tbl">
+    <tr><th style="width:22%">ປຸ່ມ</th><th>ໃຊ້ເຮັດຫຍັງ</th><th style="width:30%">ຕົວຢ່າງ</th></tr>
+    <tr><td><span class="ui">ສົ່ງຕໍ່ເງິນ</span></td><td>ເງິນຍ້າຍຈາກຄົນໜຶ່ງໄປອີກຄົນ ຫຼື ຝາກເຂົ້າທະນາຄານ</td><td>ປ໋ອບສົ່ງເງິນຂາຍ 1,500,000 ໃຫ້ແມ່ຕິມ</td></tr>
+    <tr><td><span class="ui">ຍອດຍົກມາ / ປັບຍອດ</span></td><td>ຍອດຍົກມາ = ເງິນໃນມື້ທຳອິດ (ເທື່ອດຽວ) · ປັບຍອດ = ແກ້ສ່ວນຕ່າງທີ່ເຈົ້າຂອງຍອມຮັບ (ໃສ່ລົບເພື່ອຫຼຸດ)</td><td>ຍອດຍົກມາ ແມ່ຕິມ 5,000,000</td></tr>
+    <tr><td><span class="ui">ນັບເງິນສົດ</span></td><td>ນັບເງິນໃນມືທຸກແລງ ລະບົບບັນທຶກສ່ວນຕ່າງ ແຕ່ບໍ່ປ່ຽນຍອດ</td><td>ເບິ່ງຕົວຢ່າງລຸ່ມ</td></tr>
+  </table>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ: ນັບເງິນສົດຕອນແລງ</span><div class="calc"><span>ຍອດໃນລະບົບ</span><span class="r">1,250,000</span><span>ນັບໄດ້ຈິງ</span><span class="r">1,240,000</span><span class="tot">ສ່ວນຕ່າງ (ໃຫ້ຫາສາເຫດ)</span><span class="r tot">− 10,000</span></div></div>
+  <div class="call tip"><span class="t">ຫຼັກການ</span><p>ທຸກກີບຕ້ອງຢູ່ໃນບັນຊີໃດໜຶ່ງ. ເມື່ອເງິນປ່ຽນມື ໃຫ້ບັນທຶກ <span class="ui">ສົ່ງຕໍ່ເງິນ</span> ທຸກຄັ້ງ ຍອດຂອງແຕ່ລະຄົນຈະຕົງກັບເງິນໃນມືສະເໝີ.</p></div>
+</section>
+
+<!-- =============================== 17 =============================== -->
+<section class="chapter" data-toc="ເງິນເດືອນ ແລະ ເບີກລ່ວງໜ້າ">
+  <div class="ch-head"><div class="ch-no">17</div><div><h1>ເງິນເດືອນ ແລະ ເບີກລ່ວງໜ້າ<span class="mk">ZZC17ZZ</span></h1><div class="ch-sub">Payroll and salary advances</div></div></div>
+  <figure><img src="img/11-payroll.jpg"><figcaption>ເງິນເດືອນປະຈຳເດືອນ: ຄ່າລ້າງ + ເງິນເດືອນ − ເບີກລ່ວງໜ້າ</figcaption></figure>
+  <div class="diagram">
+    <div class="dt">ສູດຄິດເງິນເດືອນ</div>
+    <div class="flow">
+      <div class="box ok"><b>ຄ່າລ້າງຂອງເດືອນ</b><small>ຈາກການລ້າງ</small></div><div class="arr">+</div>
+      <div class="box ok"><b>ເງິນເດືອນ</b><small>ຕັ້ງທີ່ພະນັກງານ</small></div><div class="arr">+</div>
+      <div class="box ok"><b>ເງິນເພີ່ມ / ໂບນັດ</b><small>ໃສ່ຕອນຈ່າຍ</small></div><div class="arr">−</div>
+      <div class="box warn"><b>ເບີກລ່ວງໜ້າ</b><small>ທີ່ຍັງບໍ່ຫັກ</small></div><div class="arr">=</div>
+      <div class="box money"><b>ຮັບສຸດທິ</b><small>ເງິນອອກຈາກບັນຊີ</small></div>
+    </div>
+  </div>
+  <h2 data-toc2>ຈ່າຍເງິນເດືອນ</h2>
+  <figure class="half"><img src="img/11-payroll-pay.jpg"><figcaption>ຈ່າຍເງິນເດືອນຂອງໜຶ່ງຄົນ</figcaption></figure>
+  <ol class="steps">
+    <li>ເລືອກ <b>ເດືອນ</b> — ເຫັນທຸກຄົນທີ່ມີຄ່າລ້າງ, ເງິນເດືອນ ຫຼື ເບີກລ່ວງໜ້າ</li>
+    <li>ກົດ <span class="ui">ຈ່າຍ</span> ໃນແຖວຂອງຄົນນັ້ນ ໃສ່ເງິນເພີ່ມ (ຖ້າມີ), ວັນທີຈ່າຍ ແລະ ບັນຊີທີ່ຈ່າຍ</li>
+    <li>ກົດ <span class="ui">ຈ່າຍ … ກີບ</span> — ໄດ້ເລກ <span class="tag">PY-2026-…</span></li>
+  </ol>
+  <div class="call ex"><span class="t">ຕົວຢ່າງ</span><div class="calc"><span>ຄ່າລ້າງ 100 ຕຸກ</span><span class="r">100,000</span><span>ເງິນເດືອນ</span><span class="r">1,500,000</span><span>ເງິນເພີ່ມ</span><span class="r">50,000</span><span>ຫັກເບີກລ່ວງໜ້າ</span><span class="r">− 500,000</span><span class="tot">ຮັບສຸດທິ</span><span class="r tot">1,150,000 ກີບ</span></div>
+  <p style="margin-top:6px">ລະບົບລົງລາຍຈ່າຍ <b>ຄ່າລ້າງຕຸກ 100,000</b> ແລະ <b>ເງິນເດືອນ 1,550,000</b> ແຕ່ຕັດເງິນຈາກບັນຊີພຽງ <b>1,150,000</b> ເພາະເງິນເບີກ 500,000 ອອກໄປແລ້ວຕອນເບີກ.</p></div>
+  <h2 data-toc2>ເບີກລ່ວງໜ້າ</h2>
+  <ol class="steps">
+    <li>ກົດ <span class="ui">ເບີກລ່ວງໜ້າ</span> ເລືອກພະນັກງານ, ວັນທີ, ຈຳນວນ ແລະ ບັນຊີທີ່ຈ່າຍ — ເງິນອອກທັນທີ</li>
+    <li>ແຖບ <span class="ui">ເບີກລ່ວງໜ້າ</span> ສະແດງ <span class="tag o">ຍັງບໍ່ຫັກ</span> / <span class="tag g">ຫັກແລ້ວ</span></li>
+    <li>ຕອນຈ່າຍເງິນເດືອນ ລະບົບຫັກທຸກຍອດເບີກທີ່ຍັງບໍ່ຫັກ ຮອດທ້າຍເດືອນນັ້ນ</li>
+  </ol>
+  <div class="call warn"><span class="t">ຂໍ້ຄວນຮູ້</span><ul><li>ຈ່າຍຊ້ຳເດືອນດຽວກັນບໍ່ໄດ້ · ຖ້າເບີກເກີນຄ່າແຮງ ຈະຂຶ້ນ "ເບີກເກີນຄ່າແຮງ" ແລະ ຈ່າຍບໍ່ໄດ້</li><li>ຍົກເລີກໃບຈ່າຍ: ເງິນ, ລາຍຈ່າຍ ແລະ ຍອດເບີກ ກັບຄືນທັງໝົດ</li><li>ຍອດເບີກທີ່ຫັກແລ້ວ ຍົກເລີກບໍ່ໄດ້ ຈົນກວ່າຈະຍົກເລີກໃບຈ່າຍກ່ອນ</li></ul></div>
+</section>
+
+<!-- =============================== 18 =============================== -->
+<section class="chapter" data-toc="ລາຍງານ">
+  <div class="ch-head"><div class="ch-no">18</div><div><h1>ລາຍງານ<span class="mk">ZZC18ZZ</span></h1><div class="ch-sub">Reports — ນັບສະເພາະເອກະສານທີ່ບໍ່ຖືກຍົກເລີກ</div></div></div>
+  <h2 data-toc2>ສະຫຼຸບການຂາຍ</h2>
+  <figure><img src="img/12-reports-sales.jpg"><figcaption>ຍອດຂາຍ, ຕຸກອອກ, ຮັບເງິນ ແຍກຕາມຊ່ອງທາງ ແລະ ລູກຄ້າ</figcaption></figure>
+  <h2 data-toc2>ລູກໜີ້</h2>
+  <figure><img src="img/12-reports-receivables.jpg"><figcaption>ໃຜຄ້າງເທົ່າໃດ ແລະ ບິນເກົ່າສຸດຄ້າງມາຈັກມື້</figcaption></figure>
+  <h2 data-toc2>ໃບແຈ້ງໜີ້ສາຂາປະຈຳເດືອນ</h2>
+  <figure><img src="img/12-reports-statement.jpg"><figcaption>ຍອດຍົກມາ, ຮັບນ້ຳ, ຕຸກແຖມ, ຈ່າຍ ແລະ ຍອດຄ້າງ — ກົດ ພິມ ເພື່ອສົ່ງໃຫ້ສາຂາ</figcaption></figure>
+  <h2 data-toc2>ກຳໄລ</h2>
+  <figure><img src="img/12-reports-profit.jpg"><figcaption>ກຳໄລ = ຍອດຂາຍ − ລາຍຈ່າຍ (ເຈົ້າຂອງເທົ່ານັ້ນ)</figcaption></figure>
+  <div class="call note"><span class="t">ກຳໄລຄິດແນວໃດ</span><p>ຍອດຂາຍ = ຍອດບິນທີ່ບໍ່ຍົກເລີກ (ບໍ່ລວມມັດຈຳຕຸກ ແລະ ໜີ້ຍົກມາ) · ລາຍຈ່າຍ = ລາຍຈ່າຍທຸກໝວດໃນຊ່ວງວັນທີ. ຄ່າລ້າງທີ່ຍັງບໍ່ຈ່າຍ ສະແດງເປັນໝາຍເຫດ ແລະ ຈະນັບເປັນລາຍຈ່າຍເມື່ອຈ່າຍເງິນເດືອນແລ້ວ.</p></div>
+</section>
+
+<!-- =============================== 19 settings =============================== -->
+<section class="chapter" data-toc="ຕັ້ງຄ່າ">
+  <div class="ch-head"><div class="ch-no">19</div><div><h1>ຕັ້ງຄ່າ<span class="mk">ZZC19ZZ</span></h1><div class="ch-sub">Settings — ເຈົ້າຂອງ ແລະ ຜູ້ດູແລລະບົບ</div></div></div>
+  <p>ລາຍການທີ່ບໍ່ໃຊ້ແລ້ວ ໃຫ້ <b>ປິດໃຊ້ງານ</b> ບໍ່ຕ້ອງລຶບ — ເອກະສານເກົ່າທີ່ອ້າງເຖິງຍັງສະແດງຖືກຕ້ອງ.</p>
+  <h2 data-toc2>ຂໍ້ມູນຮ້ານ</h2>
+  <figure><img src="img/13-settings-00.jpg"><figcaption>ຊື່ຮ້ານ, ທີ່ຢູ່, ເບີໂທ, ທ້າຍໃບບິນ (ເບິ່ງຕົວຢ່າງໃບບິນດ້ານຂວາ), ຄ່າລ້າງ/ຕຸກ, ມື້ເຕືອນໜີ້, ມັດຈຳ/ຕຸກ</figcaption></figure>
+  <div class="call ex"><span class="t">ປ່ຽນຄ່າລ້າງ</span><p>ປ່ຽນ 1,000 ເປັນ 1,200 → ລ້າງ 240 ຕຸກມື້ຕໍ່ມາ = 288,000 ກີບ ສ່ວນການລ້າງກ່ອນໜ້ານັ້ນຍັງເປັນ 240,000 (ມີຜົນສະເພາະການລ້າງທີ່ບັນທຶກຫຼັງປ່ຽນ).</p></div>
+  <h2 data-toc2>ພະນັກງານ ແລະ ບັນຊີເງິນ</h2>
+  <figure><img src="img/13-settings-01.jpg"><figcaption>ພະນັກງານ: ລະຫັດ E001… ອອກໃຫ້ເອງ, ຕຳແໜ່ງ, ເງິນເດືອນ, ຄົນລ້າງ</figcaption></figure>
+  <figure><img src="img/13-settings-02.jpg"><figcaption>ບັນຊີເງິນ: ເງິນສົດຂອງແຕ່ລະຄົນ ແລະ ບັນຊີທະນາຄານ ພ້ອມຜູ້ຖື</figcaption></figure>
+  <h2 data-toc2>ສິນຄ້າ ແລະ ຂໍ້ມູນປະກອບ</h2>
+  <figure><img src="img/13-settings-03.jpg"><figcaption>ສິນຄ້າ: ປະເພດ, ລາຄາຕັ້ງຕົ້ນ, ຂາຍໄດ້, ນັບສາງ, ຂັ້ນຕ່ຳ</figcaption></figure>
+  <table class="tbl">
+    <tr><th style="width:24%">ແຖບ</th><th>ຂໍ້ມູນ</th></tr>
+    <tr><td>ລົດ</td><td>ທະບຽນລົດ ໃຊ້ກັບຖ້ຽວສົ່ງ ແລະ ລາຍຈ່າຍລົດ</td></tr>
+    <tr><td>ໝວດລາຍຈ່າຍ</td><td>ເພີ່ມໝວດໄດ້ ໝວດຂອງລະບົບປ່ຽນລະຫັດບໍ່ໄດ້</td></tr>
+    <tr><td>ລາຍການເລືອກ</td><td>ຕຳແໜ່ງພະນັກງານ ແລະ ເຫດຜົນຂ້າມຈຸດສົ່ງ — ແກ້ ແລະ ເພີ່ມໄດ້ເອງ</td></tr>
+    <tr><td>ຜູ້ສະໜອງ</td><td>ຮ້ານທີ່ຊື້ຝາ, ນ້ຳຢາ, ຕຸກ</td></tr>
+  </table>
+  <h2 data-toc2>ສະຖານທີ່</h2>
+  <figure><img src="img/13-settings-08.jpg"><figcaption>ແຂວງ › ເມືອງ › ບ້ານ ໃຊ້ກັບລູກຄ້າ ແລະ ຖ້ຽວສົ່ງ</figcaption></figure>
+  <h2 data-toc2>ຜູ້ໃຊ້ລະບົບ</h2>
+  <figure><img src="img/13-settings-09.jpg"><figcaption>ບັນຊີຜູ້ໃຊ້ (ຜູ້ດູແລລະບົບເທົ່ານັ້ນ)</figcaption></figure>
+  <ol class="steps">
+    <li><span class="ui">ເພີ່ມຜູ້ໃຊ້</span>: ຊື່ຜູ້ໃຊ້ (ອັງກິດ / ຕົວເລກ), ລະຫັດຜ່ານຢ່າງໜ້ອຍ 8 ຕົວ, ບົດບາດ ແລະ ພະນັກງານ (ບໍ່ບັງຄັບ)</li>
+    <li>ກົດແຖວເພື່ອປ່ຽນບົດບາດ ຫຼື <b>ປິດໃຊ້ງານ</b> ຄົນທີ່ອອກວຽກ — ລະບົບອອກໃຫ້ທັນທີ</li>
+    <li>ລືມລະຫັດ: <span class="ui">ຕັ້ງລະຫັດໃໝ່</span> ແລ້ວແຈ້ງໃຫ້ເຈົ້າຕົວໂດຍກົງ</li>
+  </ol>
+  <div class="call note"><span class="t">ກົດປ້ອງກັນ</span><p>ບໍ່ມີການລຶບບັນຊີຜູ້ໃຊ້ · ປ່ຽນບົດບາດ ຫຼື ປິດບັນຊີຂອງຕົນເອງບໍ່ໄດ້ · ຕ້ອງມີຜູ້ດູແລລະບົບທີ່ໃຊ້ງານຢ່າງໜ້ອຍ 1 ຄົນສະເໝີ.</p></div>
+  <h2 data-toc2>ສິດຂອງບົດບາດ</h2>
+  <figure><img src="img/13-settings-10.jpg"><figcaption>ໝາຍສິດຂອງແຕ່ລະບົດບາດ ແລ້ວກົດ ບັນທຶກ — ມີຜົນທັນທີ</figcaption></figure>
+  <p>ບາງສິດຕ້ອງມີສິດອື່ນກ່ອນ ເຊັ່ນ <b>ຍົກເລີກບິນ</b> ຕ້ອງມີ <b>ເບິ່ງການຂາຍ</b> — ລະບົບໝາຍໃຫ້ເອງ. ຕົວຢ່າງ: ຢາກໃຫ້ພະນັກງານເຫັນບິນຂອງທຸກຄົນ → ໝາຍ "ເຫັນບິນ ແລະ ການຮັບເງິນທີ່ຄົນອື່ນບັນທຶກ" ໃນຖັນພະນັກງານ.</p>
+</section>
+
+<!-- =============================== 20 controls =============================== -->
+<section class="chapter" data-toc="ການຄວບຄຸມ ແລະ ຄວາມຖືກຕ້ອງຂອງຂໍ້ມູນ">
+  <div class="ch-head"><div class="ch-no">20</div><div><h1>ການຄວບຄຸມ ແລະ ຄວາມຖືກຕ້ອງຂອງຂໍ້ມູນ<span class="mk">ZZC20ZZ</span></h1><div class="ch-sub">Internal controls and data integrity</div></div></div>
+  <table class="tbl">
+    <tr><th style="width:30%">ການຄວບຄຸມ</th><th>ລາຍລະອຽດ</th></tr>
+    <tr><td>ບໍ່ມີການລຶບເອກະສານ</td><td>ຍົກເລີກພ້ອມເຫດຜົນ ເອກະສານຍັງຢູ່ ແລະ ສາງ / ເງິນ / ຕຸກ ກັບຄືນດ້ວຍລາຍການກັບຄືນ</td></tr>
+    <tr><td>ລາຄາຈາກລະບົບເທົ່ານັ້ນ</td><td>ໜ້າຈໍບໍ່ສົ່ງລາຄາ ເຊີບເວີເລືອກລາຄາຂອງລູກຄ້າ / ສິນຄ້າເອງ</td></tr>
+    <tr><td>ເລກເອກະສານອັດຕະໂນມັດ</td><td>ລຽງຕໍ່ເນື່ອງຕາມປີ ບໍ່ຊ້ຳ ບໍ່ຂ້າມ</td></tr>
+    <tr><td>Transaction</td><td>ບິນ, ສາງ, ຕຸກ, ເງິນ ແລະ ຍອດໜີ້ ບັນທຶກພ້ອມກັນ — ສຳເລັດທັງໝົດ ຫຼື ບໍ່ບັນທຶກເລີຍ</td></tr>
+    <tr><td>ກັນກົດຊ້ຳ</td><td>ກົດບັນທຶກຊ້ຳ ຫຼື ສອງຄົນບັນທຶກພ້ອມກັນ ບໍ່ເຮັດໃຫ້ເງິນເກີນ ຫຼື ຕິດລົບ</td></tr>
+    <tr><td>ເງິນ ແລະ ສາງ ບໍ່ຕິດລົບ</td><td>ຈ່າຍເກີນເງິນໃນບັນຊີ ຫຼື ໃຊ້ເກີນສາງ ລະບົບປະຕິເສດ</td></tr>
+    <tr><td>ປະຫວັດການແກ້ໄຂ</td><td>ບັນທຶກວ່າໃຜເຮັດຫຍັງ ເມື່ອໃດ ທັງຄ່າກ່ອນ ແລະ ຫຼັງ</td></tr>
+    <tr><td>ກວດຄວາມຖືກຕ້ອງ 12 ຂໍ້</td><td>ຄຳສັ່ງກວດຍອດ cache ກັບເອກະສານ (ຍອດໜີ້, ຍອດເງິນ, ສາງ, ຕຸກແຖມ, ເງິນເດືອນ …) ອ່ານຢ່າງດຽວ ໃຊ້ກັບຖານຈິງໄດ້</td></tr>
+    <tr><td>ສຳຮອງ ແລະ ກູ້ຄືນ</td><td>ໄຟລ໌ສຳຮອງ .sql.gz ທົດສອບກູ້ຄືນແລ້ວ checksum ຕົງທຸກຕາຕະລາງ</td></tr>
+  </table>
+  <h2 data-toc2>ເລກເອກະສານ</h2>
+  <table class="tbl">
+    <tr><th style="width:16%">ຄຳນຳໜ້າ</th><th>ເອກະສານ</th><th style="width:16%">ຄຳນຳໜ້າ</th><th>ເອກະສານ</th></tr>
+    <tr><td><span class="tag">SL</span></td><td>ບິນຂາຍ</td><td><span class="tag">PD</span></td><td>ການລ້າງ</td></tr>
+    <tr><td><span class="tag">OB</span></td><td>ໜີ້ຍົກມາ</td><td><span class="tag">PR</span></td><td>ການຊື້ເຂົ້າ</td></tr>
+    <tr><td><span class="tag">PM</span></td><td>ຮັບເງິນ</td><td><span class="tag">EX</span></td><td>ລາຍຈ່າຍ</td></tr>
+    <tr><td><span class="tag">DR</span></td><td>ຖ້ຽວສົ່ງ</td><td><span class="tag">PY</span></td><td>ໃບຈ່າຍເງິນເດືອນ</td></tr>
+    <tr><td><span class="tag">MT</span></td><td>ສົ່ງຕໍ່ເງິນ</td><td></td><td></td></tr>
+  </table>
+  <h2 data-toc2>ສະຖານະ</h2>
+  <table class="tbl">
+    <tr><th style="width:24%">ສະຖານະ</th><th>ຄວາມໝາຍ</th></tr>
+    <tr><td><span class="tag r">ຄ້າງຈ່າຍ</span> <span class="tag o">ຈ່າຍບາງສ່ວນ</span> <span class="tag g">ຈ່າຍຄົບ</span></td><td>ການຈ່າຍເງິນຂອງບິນ</td></tr>
+    <tr><td><span class="tag g">ໃຊ້ງານ</span> <span class="tag n">ຍົກເລີກ</span></td><td>ເອກະສານປົກກະຕິ / ຖືກຍົກເລີກ (ບໍ່ນັບໃນລາຍງານ)</td></tr>
+    <tr><td><span class="tag b">ເປີດ</span> <span class="tag n">ປິດແລ້ວ</span></td><td>ຖ້ຽວສົ່ງທີ່ກຳລັງສົ່ງ / ປິດແລ້ວ</td></tr>
+    <tr><td><span class="tag n">ລໍຖ້າ</span> <span class="tag g">ສົ່ງແລ້ວ</span> <span class="tag o">ຂ້າມ</span> <span class="tag b">ຍົກໄປຖ້ຽວຕໍ່ໄປ</span></td><td>ສະຖານະຂອງຈຸດສົ່ງ</td></tr>
+  </table>
+</section>
+
+<!-- =============================== 21 ERD =============================== -->
+<section class="chapter" data-toc="ໂຄງສ້າງຂໍ້ມູນ (ERD)">
+  <div class="ch-head"><div class="ch-no">21</div><div><h1>ໂຄງສ້າງຂໍ້ມູນ (ERD)<span class="mk">ZZC21ZZ</span></h1><div class="ch-sub">Entity relationship diagram — 35 ຕາຕະລາງທຸລະກິດ</div></div></div>
+  <p>ຂໍ້ມູນແບ່ງເປັນ 5 ກຸ່ມ. ແຜນຜັງລຸ່ມນີ້ສະແດງຕາຕະລາງຫຼັກ ແລະ ຄວາມສຳພັນ (1 ຕໍ່ ຫຼາຍ). ເງິນທຸກຊ່ອງເປັນຈຳນວນເຕັມ (BIGINT, ກີບ).</p>
+  <table class="tbl">
+    <tr><th style="width:20%">ກຸ່ມ</th><th>ຕາຕະລາງ</th></tr>
+    <tr><td>ລະບົບ</td><td>company_settings, roles, role_permissions, users, audit_logs, document_sequences, list_items</td></tr>
+    <tr><td>ຂໍ້ມູນຫຼັກ</td><td>employees, customers, areas, products, customer_prices, vehicles, suppliers, expense_categories, money_accounts</td></tr>
+    <tr><td>ການຂາຍ</td><td>sales, sale_items, bonus_periods, payments, payment_allocations, tank_movements, delivery_runs, delivery_stops</td></tr>
+    <tr><td>ຜະລິດ / ສາງ</td><td>production_batches, production_workers, stock_movements, purchases, purchase_items</td></tr>
+    <tr><td>ເງິນ</td><td>expenses, money_movements, money_transfers, cash_counts, payrolls, salary_advances</td></tr>
+  </table>
+  <div class="erd-box"><div class="dt">A. ລູກຄ້າ ການຂາຍ ແລະ ການຮັບເງິນ</div>
+<pre class="mermaid">
+erDiagram
+  areas ||--o{ customers : "village"
+  customers ||--o{ customer_prices : "price"
+  products ||--o{ customer_prices : ""
+  customers ||--o{ bonus_periods : "monthly bonus"
+  customers ||--o{ sales : "bills"
+  sales ||--o{ sale_items : "lines"
+  products ||--o{ sale_items : ""
+  customers ||--o{ payments : ""
+  payments ||--|{ payment_allocations : "FIFO"
+  sales ||--o{ payment_allocations : ""
+  customers ||--o{ tank_movements : "tanks, deposit"
+  delivery_runs ||--o{ delivery_stops : "queue"
+  delivery_stops |o--o| sales : "delivered"
+  customers {
+    string code "A001 / C001"
+    enum category "AGENT / RETAIL"
+    int bonus_bp "1200 = 12%"
+    bigint balance_due "cache"
+    int tanks_held
+  }
+  sales {
+    string sale_no "SL / OB"
+    bigint total "revenue"
+    bigint deposit_amount
+    bigint opening_amount
+    bigint balance_due
+    enum status
+  }
+  payments {
+    string payment_no "PM"
+    bigint amount
+    enum method "CASH / TRANSFER"
+  }
+</pre></div>
+  <div class="erd-box"><div class="dt">B. ການຜະລິດ ສາງ ແລະ ເງິນ</div>
+<pre class="mermaid">
+erDiagram
+  production_batches ||--|{ production_workers : "wage share"
+  employees ||--o{ production_workers : ""
+  products ||--o{ stock_movements : "in / out"
+  suppliers ||--o{ purchases : ""
+  purchases ||--|{ purchase_items : ""
+  purchases ||--o| expenses : "books"
+  expense_categories ||--o{ expenses : ""
+  employees ||--o{ money_accounts : "holder"
+  money_accounts ||--o{ money_movements : "ledger"
+  money_accounts ||--o{ cash_counts : ""
+  employees ||--o{ payrolls : ""
+  employees ||--o{ salary_advances : ""
+  payrolls ||--o{ salary_advances : "deducts"
+  payrolls ||--o{ expenses : "WASH, PAYROLL"
+  money_accounts {
+    string name
+    enum type "CASH / BANK"
+    bigint balance "cache"
+  }
+  money_movements {
+    bigint amount "+ in / - out"
+    string source
+    string ref_table
+  }
+  payrolls {
+    string payroll_no "PY"
+    bigint wash_amount
+    bigint advance_deducted
+    bigint net_amount
+  }
+</pre></div>
+</section>
+
+<!-- =============================== 22 FAQ =============================== -->
+<section class="chapter" data-toc="ຄຳຖາມທີ່ພົບເລື້ອຍ ແລະ ການແກ້ບັນຫາ">
+  <div class="ch-head"><div class="ch-no">22</div><div><h1>ຄຳຖາມທີ່ພົບເລື້ອຍ ແລະ ການແກ້ບັນຫາ<span class="mk">ZZC22ZZ</span></h1><div class="ch-sub">FAQ and troubleshooting</div></div></div>
+  <h2 data-toc2>ຂໍ້ຄວາມແຈ້ງເຕືອນທີ່ພົບເລື້ອຍ</h2>
+  <table class="tbl">
+    <tr><th style="width:38%">ຂໍ້ຄວາມ</th><th style="width:30%">ສາເຫດ</th><th>ວິທີແກ້</th></tr>
+    <tr><td>ບໍ່ມີລາຄາສຳລັບລູກຄ້າ ແລະ ສິນຄ້ານີ້</td><td>ຍັງບໍ່ໄດ້ຕັ້ງລາຄາ</td><td>ຕັ້ງລາຄາທີ່ ສາຂາ ແລະ ລູກຄ້າ › ລາຄາ ຫຼື ລາຄາຕັ້ງຕົ້ນຂອງສິນຄ້າ</td></tr>
+    <tr><td>ເງິນໃນບັນຊີນີ້ບໍ່ພໍ (ມີ … ກີບ)</td><td>ບັນຊີທີ່ເລືອກມີເງິນໜ້ອຍກວ່າທີ່ຈະຈ່າຍ</td><td>ເລືອກບັນຊີອື່ນ ຫຼື ສົ່ງຕໍ່ເງິນເຂົ້າບັນຊີນີ້ກ່ອນ</td></tr>
+    <tr><td>ສາງບໍ່ພໍ (ມີ …)</td><td>ຝາ / ສິນຄ້າໃນສາງບໍ່ພໍ</td><td>ບັນທຶກການຊື້ ຫຼື ຍອດຍົກມາກ່ອນ</td></tr>
+    <tr><td>ຫຼາຍກວ່າທີ່ລູກຄ້າຄ້າງ</td><td>ຮັບເງິນເກີນຍອດໜີ້</td><td>ໃສ່ເທົ່າກັບ ຫຼື ໜ້ອຍກວ່າຍອດຄ້າງ</td></tr>
+    <tr><td>ຍົກເລີກການຮັບເງິນຂອງບິນນີ້ກ່ອນ</td><td>ບິນມີການຮັບເງິນແລ້ວ</td><td>ຍົກເລີກການຮັບເງິນທີ່ ຮັບເງິນ ແລ້ວຈຶ່ງຍົກເລີກບິນ</td></tr>
+    <tr><td>ລູກຄ້າບໍ່ໄດ້ຖືຕຸກຫຼາຍຂະໜາດນັ້ນ</td><td>ຕຸກເປົ່າຮັບຄືນຫຼາຍກວ່າທີ່ລູກຄ້າຖື</td><td>ກວດຈຳນວນຕຸກເປົ່າ ຫຼື ຕັ້ງຍອດຕຸກຂອງລູກຄ້າ</td></tr>
+    <tr><td>ຈ່າຍຄ່າແຮງຂອງເດືອນນີ້ແລ້ວ</td><td>ເດືອນນັ້ນຈ່າຍເງິນເດືອນແລ້ວ</td><td>ຍົກເລີກໃບຈ່າຍກ່ອນ ຖ້າຕ້ອງແກ້ການລ້າງ</td></tr>
+    <tr><td>ເບີກລ່ວງໜ້າຫຼາຍກວ່າຄ່າແຮງຂອງເດືອນນີ້</td><td>ຍອດເບີກ &gt; ຄ່າແຮງລວມ</td><td>ໃສ່ເງິນເພີ່ມ ຫຼື ຍົກເລີກການເບີກທີ່ຜິດ</td></tr>
+    <tr><td>ທ່ານບໍ່ມີສິດເຂົ້າໜ້ານີ້</td><td>ບົດບາດບໍ່ມີສິດ</td><td>ໃຫ້ຜູ້ດູແລລະບົບກວດສິດຂອງບົດບາດ</td></tr>
+    <tr><td>ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີ</td><td>ເນັດ / ເຊີບເວີ ບໍ່ເຮັດວຽກ</td><td>ກວດ Wi-Fi ແລ້ວລອງໃໝ່ ຖ້າບໍ່ໄດ້ແຈ້ງຜູ້ດູແລລະບົບ</td></tr>
+  </table>
+  <h2 data-toc2>ຄຳຖາມທີ່ພົບເລື້ອຍ</h2>
+  <h4>ບັນທຶກບິນຜິດລູກຄ້າ ຫຼື ຜິດຈຳນວນ ແກ້ແນວໃດ?</h4>
+  <p>ເປີດບິນ › ຍົກເລີກບິນ (ໃສ່ເຫດຜົນ) ແລ້ວບັນທຶກບິນໃໝ່ທີ່ຖືກຕ້ອງ. ຖ້າມີການຮັບເງິນ ໃຫ້ຍົກເລີກການຮັບເງິນກ່ອນ.</p>
+  <h4>ສາຂາຈ່າຍເງິນໃຫ້ຄົນໜຶ່ງ ແຕ່ເງິນຢູ່ກັບອີກຄົນ?</h4>
+  <p>ບັນທຶກຮັບເງິນເຂົ້າບັນຊີຂອງຄົນທີ່ຮັບແທ້ ແລ້ວບັນທຶກ <span class="ui">ສົ່ງຕໍ່ເງິນ</span> ເມື່ອເງິນປ່ຽນມື.</p>
+  <h4>ລືມກົດຄິດໄລ່ຕຸກແຖມ ແລະ ບັນທຶກບິນໄປແລ້ວ?</h4>
+  <p>ກົດ <span class="ui">ຄິດໄລ່ຕຸກແຖມ</span> ທັນທີ ບິນຕໍ່ໆໄປຈະຕັດສິດໃຫ້. ບິນທີ່ບັນທຶກໄປແລ້ວ ຖ້າຕ້ອງການໃຫ້ຟຣີ ໃຫ້ຍົກເລີກແລ້ວບັນທຶກໃໝ່.</p>
+  <h4>ໃຊ້ເທິງມືຖືໄດ້ບໍ່?</h4>
+  <p>ໄດ້ທຸກໜ້າ. ໜ້າສົ່ງນ້ຳອອກແບບສຳລັບມືຖືໂດຍສະເພາະ ປຸ່ມໃຫຍ່ ກົດງ່າຍມືດຽວ.</p>
+  <h4>ຂໍ້ມູນຈະຫາຍບໍ່ ຖ້າຄອມພິວເຕີເພ?</h4>
+  <p>ຂໍ້ມູນຢູ່ເຊີບເວີ ບໍ່ແມ່ນຢູ່ຄອມພິວເຕີທີ່ໃຊ້. ລະບົບສຳຮອງທຸກມື້ ແລະ ຄວນກັອບປີ້ໄຟລ໌ສຳຮອງອອກໄປເກັບບ່ອນອື່ນທຸກອາທິດ.</p>
+
+  <div class="keep"><h2 data-toc2>ຄຳສັບ</h2>
+  <table class="tbl">
+    <tr><th style="width:26%">ຄຳ</th><th>ຄວາມໝາຍ</th></tr>
+    <tr><td>ສາຂາ</td><td>ຕົວແທນທີ່ມາຮັບນ້ຳໄປຂາຍຕໍ່ ມີລາຄາສະເພາະ ແລະ ຕຸກແຖມ</td></tr>
+    <tr><td>ຕຸກແຖມ</td><td>ຕຸກຟຣີຂອງສາຂາ = ຕຸກທີ່ຄິດເງິນເດືອນກ່ອນ × ອັດຕາແຖມ</td></tr>
+    <tr><td>ໃຫ້ຟຣີ</td><td>ຕຸກຟຣີທີ່ໃຫ້ເປັນກໍລະນີ (ຕ້ອງມີສິດ) ແຍກຈາກຕຸກແຖມ</td></tr>
+    <tr><td>ຖ້ຽວ / ຈຸດສົ່ງ</td><td>ການອອກສົ່ງນ້ຳໜຶ່ງຄັ້ງ / ລູກຄ້າແຕ່ລະຄົນໃນຖ້ຽວ</td></tr>
+    <tr><td>ຍອດຍົກມາ</td><td>ຍອດເງິນ / ສາງ / ໜີ້ ທີ່ມີກ່ອນເລີ່ມໃຊ້ລະບົບ</td></tr>
+    <tr><td>ມັດຈຳຕຸກ</td><td>ເງິນທີ່ລູກຄ້າວາງໄວ້ຕໍ່ຕຸກຂອງໂຮງງານ ຄືນເມື່ອສົ່ງຕຸກຄືນ ບໍ່ແມ່ນລາຍຮັບ</td></tr>
+    <tr><td>FIFO</td><td>ເງິນທີ່ຮັບຕັດບິນເກົ່າສຸດກ່ອນ</td></tr>
+    <tr><td>ຍົກເລີກ (Void)</td><td>ເຮັດໃຫ້ເອກະສານບໍ່ມີຜົນ ໂດຍບໍ່ລຶບ ແລະ ກັບຄືນທຸກຢ່າງທີ່ກ່ຽວຂ້ອງ</td></tr>
+  </table></div>
+
+  <div class="sign"><div>ຜູ້ນຳສະເໜີ / ຜູ້ພັດທະນາລະບົບ</div><div>ເຈົ້າຂອງກິດຈະການ</div></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'loose',
+    themeVariables: { fontFamily: 'Segoe UI, sans-serif', fontSize: '13px', primaryColor: '#e6f3f6', primaryBorderColor: '#0b6e85', primaryTextColor: '#0f1b2d', lineColor: '#5d6b82', tertiaryColor: '#f8f9fb' },
+    er: { useMaxWidth: true, layoutDirection: 'LR' } });
+  mermaid.run({ querySelector: '.mermaid' }).then(() => { document.body.dataset.ready = '1'; }).catch((e) => { document.body.dataset.ready = 'err:' + e.message; });
+</script>
+</body>
+</html>

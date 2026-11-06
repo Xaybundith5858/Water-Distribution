@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: 'Phetsarath OT'; src: url('../../frontend/src/assets/fonts/PhetsarathOT.woff2') format('woff2'); }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; width: 210mm; height: 297mm; font-family: 'Segoe UI', 'Phetsarath OT', sans-serif; color: #0f1b2d; position: relative; overflow: hidden; background: #fff; }
+.band { position: absolute; inset: 0 0 auto 0; height: 150mm; background: linear-gradient(160deg, #0f1b2d 0%, #0b3a4d 55%, #0b6e85 100%); }
+.top { position: absolute; top: 22mm; left: 20mm; right: 20mm; color: #fff; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 12pt; font-weight: 600; opacity: .95; }
+.logo { width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; }
+.kicker { margin-top: 26mm; font-size: 11pt; letter-spacing: 1px; color: #9fd3e0; font-weight: 600; }
+h1 { margin: 6px 0 0; font-size: 32pt; line-height: 1.35; font-weight: 700; }
+.sub { margin-top: 8px; font-size: 14pt; color: #d5ecf2; line-height: 1.6; }
+.shot { position: absolute; top: 112mm; left: 20mm; right: 20mm; border-radius: 10px; overflow: hidden; border: 1px solid #d5dbe4; box-shadow: 0 10px 30px rgba(15,27,45,.25); background: #fff; }
+.shot img { display: block; width: 100%; }
+.bottom { position: absolute; left: 20mm; right: 20mm; bottom: 20mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; border-top: 2px solid #0b6e85; padding-top: 10px; }
+.bottom div { font-size: 9pt; color: #5d6b82; line-height: 1.5; }
+.bottom b { display: block; font-size: 10.5pt; color: #0f1b2d; }
+</style>
+</head>
+<body>
+  <div class="band"></div>
+  <div class="top">
+    <div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c-.3 0-.6.2-.8.4C9.6 5 5.5 10.3 5.5 14a6.5 6.5 0 0 0 13 0c0-3.7-4.1-9-5.7-11.1-.2-.2-.5-.4-.8-.4z"/></svg></div>ໂຮງງານນ້ຳດື່ມ ຈະເລີນຊັບ</div>
+    <div class="kicker">USER MANUAL · ຄູ່ມືການໃຊ້ງານ</div>
+    <h1>ລະບົບບໍລິຫານ<br>ໂຮງງານນ້ຳດື່ມ</h1>
+    <div class="sub">ການຂາຍ · ສົ່ງນ້ຳ · ຮັບເງິນ · ລ້າງ ແລະ ບັນຈຸ · ສາງ · ເງິນ · ເງິນເດືອນ · ລາຍງານ</div>
+  </div>
+  <div class="shot"><img src="img/02-dashboard.jpg"></div>
+  <div class="bottom">
+    <div><b>ເວີຊັນ 1.0</b>Water Plant Management System</div>
+    <div><b>ພະຈິກ 2026</b>ວັນທີອອກເອກະສານ</div>
+    <div><b>3 ພາສາ</b>ລາວ · ໄທ · English</div>
+    <div><b>ທຸກອຸປະກອນ</b>ຄອມພິວເຕີ · ແທັບເລັດ · ມືຖື</div>
+  </div>
+</body>
+</html>

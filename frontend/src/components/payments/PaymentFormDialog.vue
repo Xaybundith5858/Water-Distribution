@@ -21,7 +21,7 @@
         </div>
 
         <div class="form-grid">
-          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="t('payments.tankHint')" persistent-hint />
+          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="t('payments.tankHint')" persistent-hint class="has-hint" />
           <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
           <v-text-field v-model="form.paid_at" type="datetime-local" :label="t('payments.paidAt')" />
           <v-select v-model="form.method" :items="methodItems" :label="t('payments.method')" />
@@ -177,6 +177,9 @@ function close() {
   font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--c-navy);
+}
+.has-hint {
+  margin-bottom: var(--sp-3);
 }
 .hint {
   font-size: var(--fs-xs);
