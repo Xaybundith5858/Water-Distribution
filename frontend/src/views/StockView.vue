@@ -35,9 +35,9 @@
           <template #item.min_stock="{ item }"><span class="num text-muted">{{ item.min_stock ? qty(item.min_stock) : '' }}</span></template>
           <template #item.low="{ item }"><v-chip v-if="item.low" color="warning" size="small" variant="tonal" label>{{ t('stock.low') }}</v-chip></template>
           <template #item.actions="{ item }">
-            <span class="row-actions">
-              <v-btn variant="text" size="small" prepend-icon="mdi-history" @click="showMoves(item)">{{ t('stock.history') }}</v-btn>
-              <v-btn v-if="canAdjust" variant="text" size="small" prepend-icon="mdi-clipboard-check-outline" @click="openAdjust(item)">{{ t('stock.adjust') }}</v-btn>
+            <span class="row-acts">
+              <RowAction :icon="ICON.history" :tip="t('stock.history')" @click="showMoves(item)" />
+              <RowAction v-if="canAdjust" :icon="ICON.count" :tip="t('stock.adjust')" @click="openAdjust(item)" />
             </span>
           </template>
           <template #no-data>
@@ -51,8 +51,8 @@
         <div class="filter-bar">
           <v-select v-model="moves.filters.product_id" :items="overview.rows" item-title="name" item-value="id" :label="t('sales.product')" density="compact" hide-details clearable class="grow" />
           <v-select v-model="moves.filters.type" :items="typeItems" :label="t('stock.type')" density="compact" hide-details clearable />
-          <v-text-field v-model="moves.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-          <v-text-field v-model="moves.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+          <DateField v-model="moves.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+          <DateField v-model="moves.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         </div>
         <v-alert v-if="moves.error.value" type="error" density="compact" class="ma-4">{{ moves.error.value }}</v-alert>
         <v-data-table-server
@@ -84,7 +84,7 @@
     <!-- Count / damage / opening -->
     <v-dialog v-model="adjustOpen" max-width="480" persistent>
       <v-card v-if="adjustItem">
-        <v-card-title class="dlg-title">{{ t('stock.adjust') }} · {{ adjustItem.name }}</v-card-title>
+        <DialogHeader :title="`${t('stock.adjust')} · ${adjustItem.name}`" :icon="ICON.adjust" :disabled="adjusting" @close="adjustOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="adjustError" type="error" density="compact" class="mb-3">{{ adjustError }}</v-alert>
           <v-btn-toggle v-model="adj.mode" mandatory color="primary" variant="outlined" density="comfortable" class="mb-4 mode-toggle">
@@ -95,7 +95,7 @@
           <p class="text-muted hint">{{ t(`stock.modeHint.${adj.mode}`) }}</p>
           <div class="grid-2">
             <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" :error-messages="stockMsg" autofocus />
-            <v-text-field v-model="adj.date" type="date" :label="t('common.date')" :max="today" />
+            <DateField v-model="adj.date" :label="t('common.date')" :max="today" />
           </div>
           <v-text-field v-model="adj.note" :label="adj.mode === 'DAMAGE' ? `${t('stock.reason')} *` : t('common.note')" />
           <p v-if="preview" class="preview">{{ preview }}</p>
@@ -103,7 +103,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="adjusting" @click="adjustOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="adjusting" :disabled="!canAdjustSave" @click="saveAdjust">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="adjusting" :disabled="!canAdjustSave" @click="saveAdjust">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -122,6 +122,10 @@ import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PurchasesTab from '@/components/stock/PurchasesTab.vue';
 import { qty, shortDate, todayISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
+import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

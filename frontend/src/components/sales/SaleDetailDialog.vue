@@ -1,13 +1,10 @@
 <template>
   <v-dialog :model-value="!!saleId" max-width="760" scrollable @update:model-value="!$event && $emit('close')">
     <v-card>
-      <v-card-title class="dlg-title d-flex align-center">
-        <span>{{ sale ? sale.sale_no : t('common.loading') }}</span>
-        <StatusChip v-if="sale" :value="sale.status" class="ml-3" />
-        <StatusChip v-if="sale && sale.status !== 'VOID'" :value="sale.payment_status" class="ml-2" />
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="$emit('close')" />
-      </v-card-title>
+      <DialogHeader :title="sale ? sale.sale_no : t('common.loading')" :icon="ICON.sale" @close="$emit('close')">
+        <StatusChip v-if="sale" :value="sale.status" />
+        <StatusChip v-if="sale && sale.status !== 'VOID'" :value="sale.payment_status" />
+      </DialogHeader>
       <v-card-text>
         <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
         <v-skeleton-loader v-else-if="!sale" type="article" />
@@ -93,6 +90,8 @@ import { useApiError } from '@/composables/useApiError';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import { kip, qty, shortDate, shortDateTime } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 const props = defineProps({ saleId: { type: [Number, String], default: null } });
 const emit = defineEmits(['close', 'changed']);

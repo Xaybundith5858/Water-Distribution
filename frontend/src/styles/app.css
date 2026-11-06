@@ -235,23 +235,6 @@ td .sub,
 .row-click tbody tr {
   cursor: pointer;
 }
-/* Row buttons stay quiet until the row is hovered; touch screens always see them */
-.row-actions {
-  display: inline-flex;
-  gap: var(--sp-1);
-  justify-content: flex-end;
-  white-space: nowrap;
-}
-@media (hover: hover) {
-  .row-actions {
-    opacity: 0.6;
-    transition: opacity 0.12s;
-  }
-  tr:hover .row-actions,
-  .row-actions:focus-within {
-    opacity: 1;
-  }
-}
 /* Lists use one fixed page size, so the per-page picker is noise */
 .v-data-table-footer__items-per-page {
   display: none !important;
@@ -407,4 +390,144 @@ td .sub,
 /* A field in error keeps room under its message so the next field's floating label is not covered */
 .v-input--error .v-input__details {
   margin-bottom: var(--sp-2);
+}
+
+/* ---------- Dialogs: header (DialogHeader), body, footer bar ---------- */
+.v-overlay__content > .v-card > .v-card-text {
+  padding: var(--sp-5) var(--sp-6) var(--sp-2) !important;
+}
+.v-overlay__content > .v-card > .v-card-actions {
+  padding: var(--sp-3) var(--sp-6) !important;
+  min-height: 0;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--c-divider);
+  background: var(--c-surface-2);
+}
+.form-section {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-text-muted);
+  margin: 0 0 var(--sp-3);
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--sp-4);
+  align-items: start;
+}
+.grid-2 > .span-2 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Row actions: icon-only buttons in fixed slots (RowAction) ---------- */
+.row-acts {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.row-act.v-btn {
+  color: var(--c-text-faint);
+}
+tr:hover .row-act.v-btn,
+.row-act.v-btn:focus-visible {
+  color: var(--c-text-muted);
+}
+.row-act.v-btn:hover {
+  color: var(--c-primary);
+}
+.row-act.danger.v-btn:hover {
+  color: var(--c-error);
+}
+.row-act-ghost {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+}
+
+/* ---------- Report layout: filter card, KPI row, chart + table blocks ---------- */
+.range-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  margin-bottom: var(--sp-4);
+}
+.range-bar > .v-input {
+  flex: 0 1 220px;
+  min-width: 160px;
+}
+.range-bar > .v-input.grow {
+  flex: 1 1 260px;
+}
+.r-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.r-kpis.r-kpis-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.r-kpis:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.r-skel {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+.r-two {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  align-items: start;
+}
+.r-gap {
+  margin-bottom: var(--sp-4);
+}
+.rsec .code {
+  font-size: var(--fs-xs);
+  margin-left: var(--sp-2);
+}
+.rsec .strong {
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.rsec tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--c-border);
+}
+@media (max-width: 1100px) {
+  .r-kpis,
+  .r-kpis.r-kpis-5,
+  .r-kpis:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .r-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .r-kpis,
+  .r-kpis.r-kpis-5 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .r-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rsec {
+    break-inside: avoid;
+  }
 }

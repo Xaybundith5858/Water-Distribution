@@ -1,13 +1,13 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="760" scrollable persistent :fullscreen="smAndDown" @update:model-value="close">
     <v-card>
-      <v-card-title class="dlg-title">{{ t('delivery.newRun') }}</v-card-title>
+      <DialogHeader :title="t('delivery.newRun')" :subtitle="t('dlg.run')" :icon="ICON.delivery" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
         <v-alert v-if="lookupsReady && (!vehicleItems.length || !driverItems.length)" type="warning" density="compact" class="mb-4">{{ t('delivery.noVehicle') }}</v-alert>
 
         <div class="form-grid">
-          <v-text-field v-model="form.run_date" type="date" :label="t('common.date')" />
+          <DateField v-model="form.run_date" :label="t('common.date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
           <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="t('delivery.vehicle')" />
           <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="t('delivery.driver')" />
@@ -90,6 +90,9 @@ import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { nowLocalInput, todayISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);

@@ -17,29 +17,24 @@
           <AreaPicker v-model="form.village_id" :province-id="form.province_id" :district-id="form.district_id" />
         </template>
         <template #row-actions="{ item }">
-          <span class="row-actions">
-            <v-btn size="small" variant="text" prepend-icon="mdi-tag-outline" @click.stop="priceFor = item">{{ t('customers.prices') }}</v-btn>
-            <v-btn v-if="item.category === 'RETAIL'" size="small" variant="text" prepend-icon="mdi-water-outline" @click.stop="tankFor = item">{{ t('tanks.button') }}</v-btn>
-          </span>
+          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" @click="tankFor = item" />
+          <RowAction v-else ghost />
+          <RowAction :icon="ICON.price" :tip="t('customers.prices')" @click="priceFor = item" />
         </template>
       </MasterCrud>
     </v-card>
 
     <v-dialog :model-value="!!priceFor" max-width="640" scrollable @update:model-value="!$event && (priceFor = null)">
       <v-card v-if="priceFor">
-        <v-card-title class="dlg-title d-flex align-center">
-          {{ t('customers.prices') }} · {{ priceFor.name }}
-          <v-spacer />
-          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="priceFor = null" />
-        </v-card-title>
+        <DialogHeader :title="`${t('customers.prices')} · ${priceFor.name}`" :icon="ICON.price" @close="priceFor = null" />
         <v-card-text>
           <p class="text-muted hint">{{ t('customers.priceHint') }}</p>
           <v-alert v-if="priceError" type="error" density="compact" class="mb-3">{{ priceError }}</v-alert>
           <div v-if="auth.can('customers.manage')" class="price-form">
             <v-select v-model="newPrice.product_id" :items="sellable" item-title="name" item-value="id" :label="t('sales.product')" density="compact" hide-details />
             <v-text-field v-model.number="newPrice.price" type="number" min="0" :label="t('sales.unitPrice')" :suffix="t('common.kip')" density="compact" hide-details />
-            <v-text-field v-model="newPrice.effective_from" type="date" :label="t('customers.effectiveFrom')" density="compact" hide-details />
-            <v-btn color="primary" variant="flat" :loading="priceSaving" :disabled="!newPrice.product_id || !Number.isInteger(newPrice.price) || !newPrice.effective_from" @click="savePrice">{{ t('common.save') }}</v-btn>
+            <DateField v-model="newPrice.effective_from" :label="t('customers.effectiveFrom')" density="compact" hide-details />
+            <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="priceSaving" :disabled="!newPrice.product_id || !Number.isInteger(newPrice.price) || !newPrice.effective_from" @click="savePrice">{{ t('common.save') }}</v-btn>
           </div>
           <v-table density="compact">
             <thead>
@@ -75,6 +70,10 @@ import MasterCrud from '@/components/MasterCrud.vue';
 import AreaPicker from '@/components/AreaPicker.vue';
 import TankDialog from '@/components/customers/TankDialog.vue';
 import { kip, shortDate, todayISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
+import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

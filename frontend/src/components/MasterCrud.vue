@@ -34,7 +34,10 @@
         <StatusChip v-if="!value" value="INACTIVE" />
       </template>
       <template #item.actions="{ item }">
-        <slot name="row-actions" :item="item" />
+        <span class="row-acts">
+          <slot name="row-actions" :item="item" />
+          <RowAction v-if="canWrite" :icon="ICON.edit" :tip="t('common.edit')" @click="edit(item)" />
+        </span>
       </template>
       <template #no-data>
         <EmptyState :icon="icon" :title="t('master.empty')" :body="canWrite ? t('master.emptyBody') : ''" />
@@ -43,7 +46,7 @@
 
     <v-dialog v-model="dialog" :max-width="dialogWidth" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ editing ? t('common.edit') : t('common.add') }} · {{ title }}</v-card-title>
+        <DialogHeader :title="`${editing ? t('common.edit') : t('common.add')} · ${title}`" :icon="icon || (editing ? ICON.edit : ICON.add)" :disabled="saving" @close="dialog = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div :key="formKey" class="grid-2">
@@ -80,7 +83,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="dialog = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="save">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -99,6 +102,9 @@ import { clearLookups } from '@/composables/useLookups';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import { kip } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import RowAction from '@/components/RowAction.vue';
 
 // fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
 //           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?,
@@ -145,6 +151,8 @@ const headers = computed(() => [
   ...columns.value.map((c) => ({ title: t(c.label), key: c.key, sortable: false, align: ['lak', 'int', 'bp'].includes(c.type) ? 'end' : 'start' })),
   { title: '', key: 'is_active', sortable: false },
   ...props.extraHeaders,
+  // icon buttons sit at the row end; edit is always the last one
+  ...(canWrite.value && !props.extraHeaders.some((h) => h.key === 'actions') ? [{ title: '', key: 'actions', align: 'end', sortable: false }] : []),
 ]);
 
 const optionsOf = (f) => (typeof f.options === 'function' ? f.options(t) : f.options);

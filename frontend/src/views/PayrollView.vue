@@ -22,7 +22,7 @@
       <v-window v-model="tab">
         <v-window-item value="month">
           <div class="filter-bar">
-            <v-text-field v-model="period" type="month" :label="t('payroll.period')" :max="thisMonth" density="compact" hide-details />
+            <MonthField v-model="period" :label="t('payroll.period')" :max="thisMonth" density="compact" hide-details />
           </div>
           <v-alert v-if="error" type="error" density="compact" class="ma-4">{{ error }}</v-alert>
           <v-data-table :headers="headers" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
@@ -48,7 +48,7 @@
               <span v-else class="text-muted">{{ t('payroll.unpaid') }}</span>
             </template>
             <template #item.actions="{ item }">
-              <v-btn v-if="item.payroll" size="small" variant="text" color="error" @click="voidTarget = item">{{ t('common.void') }}</v-btn>
+              <span v-if="item.payroll" class="row-acts"><RowAction :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
               <span v-else-if="item.net_amount < 0" class="text-warning sub">{{ t('payroll.overAdvanced') }}</span>
               <v-btn v-else size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
             </template>
@@ -87,7 +87,7 @@
               <v-chip v-else size="small" variant="tonal" color="warning">{{ t('payroll.open') }}</v-chip>
             </template>
             <template #item.actions="{ item }">
-              <v-btn v-if="item.status === 'ACTIVE' && !item.payroll_id" size="small" variant="text" color="error" @click="advVoidTarget = item">{{ t('common.void') }}</v-btn>
+              <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && !item.payroll_id" :icon="ICON.void" :tip="t('common.void')" danger @click="advVoidTarget = item" /></span>
             </template>
             <template #no-data>
               <EmptyState icon="mdi-cash-minus" :title="t('payroll.advEmptyTitle')" :body="t('payroll.advEmptyBody')" />
@@ -100,7 +100,7 @@
     <!-- Pay one person for the month -->
     <v-dialog v-model="payOpen" max-width="520" persistent>
       <v-card v-if="payRow">
-        <v-card-title class="dlg-title">{{ t('payroll.payTitle', { name: payRow.nickname, period: shownPeriod }) }}</v-card-title>
+        <DialogHeader :title="t('payroll.payTitle', { name: payRow.nickname, period: shownPeriod })" :subtitle="t('dlg.payrollPay')" :icon="ICON.payroll" :disabled="saving" @close="payOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="payError" type="error" density="compact" class="mb-3">{{ payError }}</v-alert>
           <div class="lines">
@@ -114,7 +114,7 @@
           <v-alert v-else-if="payFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ payFundsMsg }}</v-alert>
           <v-text-field v-model.number="payForm.extra_amount" type="number" min="0" :label="t('payroll.extra')" :suffix="t('common.kip')" />
           <div class="grid-2">
-            <v-text-field v-model="payForm.paid_on" type="date" :label="t('payroll.paidOn')" :max="today" />
+            <DateField v-model="payForm.paid_on" :label="t('payroll.paidOn')" :max="today" />
             <v-select v-if="accounts.items.value.length > 1 && payNet > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="t('expenses.paidFrom')" />
           </div>
           <v-text-field v-model="payForm.note" :label="t('common.note')" />
@@ -130,12 +130,12 @@
     <!-- Advance (ເບີກລ່ວງໜ້າ) -->
     <v-dialog v-model="advOpen" max-width="520" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ t('payroll.newAdvance') }}</v-card-title>
+        <DialogHeader :title="t('payroll.newAdvance')" :subtitle="t('dlg.advance')" :icon="ICON.payroll" :disabled="saving" @close="advOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="advError" type="error" density="compact" class="mb-3">{{ advError }}</v-alert>
           <v-select v-model="advForm.employee_id" :items="activeEmployees.items.value" :item-title="empTitle" item-value="id" :label="t('payroll.employee')" />
           <div class="grid-2">
-            <v-text-field v-model="advForm.advanced_at" type="date" :label="t('common.date')" :max="today" />
+            <DateField v-model="advForm.advanced_at" :label="t('common.date')" :max="today" />
             <v-text-field v-model.number="advForm.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
           </div>
           <v-select v-if="accounts.items.value.length > 1" v-model="advForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="t('expenses.paidFrom')" />
@@ -145,7 +145,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="advOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canAdvance" @click="saveAdvance">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canAdvance" @click="saveAdvance">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -170,6 +170,11 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import { kip, share, shortDate, todayISO, monthISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
+import MonthField from '@/components/MonthField.vue';
+import RowAction from '@/components/RowAction.vue';
 
 // Monthly pay: wash wages + salary + extra − open advances. Paying books the expenses; the account loses the net.
 const { t } = useI18n();

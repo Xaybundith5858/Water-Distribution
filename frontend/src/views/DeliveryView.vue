@@ -10,8 +10,8 @@
 
     <v-card>
       <div class="filter-bar">
-        <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-        <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+        <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
       </div>
       <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
@@ -70,6 +70,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import RunFormDialog from '@/components/delivery/RunFormDialog.vue';
 import { addDays, qty, shortDate, todayISO } from '@/utils/format';
+import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
 const router = useRouter();

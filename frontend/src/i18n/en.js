@@ -32,9 +32,13 @@ export default {
   },
   common: {
     logout: 'Sign out', language: 'Language', loading: 'Loading...',
+    time: 'Time', done: 'Done', badDate: 'Not a valid date (DD/MM/YYYY)', dateOutOfRange: 'Date must be between {min} and {max}', reset: 'Reset', print: 'Print', exportCsv: 'Download CSV', showAll: 'Show all {n}', showLess: 'Show less',
     save: 'Save', cancel: 'Cancel', close: 'Close', add: 'Add', edit: 'Edit', remove: 'Remove', search: 'Search',
     date: 'Date', from: 'From', to: 'To', amount: 'Amount', note: 'Note', status: 'Status', total: 'Total',
     kip: 'kip', tanks: 'tanks', void: 'Void', saved: 'Saved', voided: 'Voided', recordedBy: 'Recorded by',
+  },
+  dlg: {
+    sale: 'Price comes from the customer or product price and cannot be changed here', payment: 'Money goes into the chosen account and pays the open bills', expense: 'Money leaves the chosen account as soon as it is saved', purchase: 'Adds to stock and records the expense together', wash: 'Wash pay is counted from the tanks washed', openingDebt: 'Debt from before the system started; not counted as revenue', run: 'Pick the customers and set the queue before the truck leaves', deliver: 'Price comes from the system; no more than is left on the truck', closeRun: 'Count the full tanks that came back; stops not reached wait for the next run', payrollPay: 'Pays the net amount as an expense from the chosen account', advance: 'Taken off the pay for that month',
   },
   dashboard: {
     greeting: 'Hello, {name}', today: 'Today',
@@ -66,8 +70,10 @@ export default {
   },
   reports: {
     subtitle: 'Summed from real documents; voided bills excluded',
+    desc: { sales: 'Revenue, filled tanks out and money still owed, by channel, customer and day', receivables: 'Customers who still owe as of today, and how old the debt is', statement: 'Monthly statement for an agent: water taken, payments and balance', tanks: 'Plant tanks: at the plant, with customers, on trucks, and out/back in the range', profit: 'Revenue minus expenses in the chosen range' },
+    vsPrev: 'vs {range}', customersN: '{n} customers', avgBill: 'Average bill', avgBillSub: 'Revenue ÷ number of bills', dailyRevenue: 'Revenue by day', channelShare: 'Share of revenue', openBillsN: '{n} open bills', aging: 'Debt age', agingSub: 'From the oldest unpaid bill', age: { a: '0–7 days', b: '8–30 days', c: '31–60 days', d: 'Over 60 days' }, expenseShare: 'Share of expenses', items: 'Items', nothingToExport: 'Nothing to download',
     tabSales: 'Sales summary', tabReceivables: 'Receivables', tabStatement: 'Agent statement', tabProfit: 'Profit', tabTanks: 'Plant tanks',
-    preset: { today: 'Today', thisMonth: 'This month', lastMonth: 'Last month' },
+    preset: { today: 'Today', thisWeek: 'This week', thisMonth: 'This month', lastMonth: 'Last month' },
     revenue: 'Sales', bills: 'Bills', billsN: '{n} bills', fillOut: 'Fill tanks out', fillSplit: 'Charged {charged} · bonus {bonus}',
     bonus: 'Bonus', gift: 'Gift', owing: 'Owing', owingInRange: 'Still owed on these bills',
     byChannel: 'By channel', byCustomer: 'By customer', byDay: 'By day', noSales: 'No sales in this range',
@@ -311,7 +317,7 @@ export default {
   method: { CASH: 'Cash', TRANSFER: 'Transfer / QR' },
   void: { hint: 'The document stays on record marked void. Please give a reason.', reason: 'Reason', confirm: 'Void' },
   sales: {
-    subtitle: 'Agent pickups, weekend delivery and village sales',
+    quoteHint: 'Pick a customer and a product to see prices and the total here', subtitle: 'Agent pickups, weekend delivery and village sales',
     new: 'New sale', tabList: 'Sales', tabBonus: 'Free tanks',
     customer: 'Customer', shift: 'Shift', channel: 'Channel', items: 'Items', product: 'Product',
     qty: 'Qty', gift: 'Gift', free: 'Free', unitPrice: 'Price', addItem: 'Add item',

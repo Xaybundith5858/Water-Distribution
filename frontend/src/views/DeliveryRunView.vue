@@ -124,7 +124,7 @@
     <!-- Skip: one tap for the usual reasons -->
     <v-dialog :model-value="!!skipping" max-width="440" @update:model-value="!$event && (skipping = null)">
       <v-card v-if="skipping">
-        <v-card-title class="dlg-title">{{ t('delivery.skipTitle', { name: skipping.customer.name }) }}</v-card-title>
+        <DialogHeader :title="t('delivery.skipTitle', { name: skipping.customer.name })" icon="mdi-skip-next-outline" tone="warning" :disabled="saving" @close="skipping = null" />
         <v-card-text>
           <v-alert v-if="dlgError" type="error" density="compact" class="mb-3">{{ dlgError }}</v-alert>
           <div class="reasons">
@@ -143,7 +143,7 @@
     <!-- Add an on-call stop -->
     <v-dialog v-model="addOpen" max-width="480">
       <v-card>
-        <v-card-title class="dlg-title">{{ t('delivery.addStop') }}</v-card-title>
+        <DialogHeader :title="t('delivery.addStop')" :icon="ICON.customer" :disabled="saving" @close="addOpen = false" />
         <v-card-text>
           <p class="text-muted hint">{{ t('delivery.addStopHint') }}</p>
           <v-alert v-if="dlgError" type="error" density="compact" class="mb-3">{{ dlgError }}</v-alert>
@@ -162,7 +162,7 @@
     <!-- Close: count the full tanks back -->
     <v-dialog v-model="closeOpen" max-width="440">
       <v-card v-if="run">
-        <v-card-title class="dlg-title">{{ t('delivery.closeRun') }} · {{ run.run_no }}</v-card-title>
+        <DialogHeader :title="`${t('delivery.closeRun')} · ${run.run_no}`" :subtitle="t('dlg.closeRun')" icon="mdi-flag-checkered" :disabled="saving" @close="closeOpen = false" />
         <v-card-text>
           <p class="text-muted hint">{{ t('delivery.closeHint') }}</p>
           <v-alert v-if="dlgError" type="error" density="compact" class="mb-3">{{ dlgError }}</v-alert>
@@ -201,6 +201,8 @@ import VoidDialog from '@/components/VoidDialog.vue';
 import DeliverDialog from '@/components/delivery/DeliverDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import { kip, qty, shortDate } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 const { t } = useI18n();
 const route = useRoute();

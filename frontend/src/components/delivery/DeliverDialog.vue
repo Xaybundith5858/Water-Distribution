@@ -1,7 +1,7 @@
 <template>
   <v-dialog :model-value="!!stop" max-width="560" scrollable persistent :fullscreen="xs" @update:model-value="close">
     <v-card v-if="stop">
-      <v-card-title class="dlg-title">{{ t('delivery.deliverTitle', { name: stop.customer.name }) }}</v-card-title>
+      <DialogHeader :title="t('delivery.deliverTitle', { name: stop.customer.name })" :subtitle="t('dlg.deliver')" :icon="ICON.delivery" :disabled="saving" @close="close" />
       <v-card-text class="pt-3">
         <div class="who text-muted">
           {{ [stop.customer.village, stop.customer.address].filter(Boolean).join(' · ') }}
@@ -92,6 +92,8 @@ import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty } from '@/utils/format';
 import TankSwap from '@/components/sales/TankSwap.vue';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 // stop: the stop being delivered (null = closed); run: its run, for date and shift
 const props = defineProps({ run: { type: Object, default: null }, stop: { type: Object, default: null } });

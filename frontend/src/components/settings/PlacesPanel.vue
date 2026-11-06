@@ -43,7 +43,7 @@
 
     <v-dialog v-model="editOpen" max-width="400">
       <v-card v-if="editing">
-        <v-card-title class="dlg-title">{{ t('common.edit') }} · {{ t(editing.lv.label) }}</v-card-title>
+        <DialogHeader :title="`${t('common.edit')} · ${t(editing.lv.label)}`" :icon="ICON.place" :disabled="saving" @close="editOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="editError" type="error" density="compact" class="mb-3">{{ editError }}</v-alert>
           <v-text-field v-model="editing.name" :label="t('master.name')" autofocus @keyup.enter="saveEdit" />
@@ -52,7 +52,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="editOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!editing.name.trim()" @click="saveEdit">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!editing.name.trim()" @click="saveEdit">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -66,6 +66,8 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 // Province | district | village in three columns: pick one to see what is inside it.
 // Places are never deleted (customers point at them); an unused one can be switched off.

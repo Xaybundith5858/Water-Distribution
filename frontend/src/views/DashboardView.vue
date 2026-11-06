@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('dashboard.greeting', { name: auth.displayName })" :subtitle="longDate">
-      <v-text-field v-model="day" type="date" :max="today" hide-details class="day-input" :aria-label="t('common.date')" />
+      <DateField v-model="day" :max="today" hide-details class="day-input" :aria-label="t('common.date')" />
       <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
       <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production' }" class="d-none d-md-flex">{{ t('production.new') }}</v-btn>
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'sales' }">{{ t('sales.new') }}</v-btn>
@@ -174,6 +174,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import { formatLongDate } from '@/utils/date';
 import { addDays, kip, qty, shortDate, todayISO } from '@/utils/format';
+import DateField from '@/components/DateField.vue';
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();

@@ -28,7 +28,7 @@
 
     <v-dialog v-model="adding" max-width="400">
       <v-card v-if="addLevel">
-        <v-card-title class="dlg-title">{{ t('places.add', { what: t(addLevel.label) }) }}</v-card-title>
+        <DialogHeader :title="t('places.add', { what: t(addLevel.label) })" :icon="ICON.place" @close="adding = false" />
         <v-card-text class="pt-4">
           <p v-if="addParentName" class="text-muted mb-3">{{ t('places.inside', { name: addParentName }) }}</p>
           <v-alert v-if="addError" type="error" density="compact" class="mb-3">{{ addError }}</v-alert>
@@ -37,7 +37,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="addSaving" @click="adding = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="addSaving" :disabled="!addName.trim()" @click="saveAdd">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="addSaving" :disabled="!addName.trim()" @click="saveAdd">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -50,6 +50,8 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useApiError } from '@/composables/useApiError';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 // Province > district > village. v-model is the village id; picking a district lists only its villages.
 // provinceId / districtId seed the upper selects when an existing customer is opened.

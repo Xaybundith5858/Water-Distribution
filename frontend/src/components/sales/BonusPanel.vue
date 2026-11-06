@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="filter-bar">
-      <v-text-field v-model="period" type="month" :label="t('bonus.period')" density="compact" hide-details />
+      <MonthField v-model="period" :label="t('bonus.period')" density="compact" hide-details />
       <v-spacer />
       <v-btn v-if="auth.can('settings.manage')" variant="text" prepend-icon="mdi-pencil-outline" @click="manualOpen = true">{{ t('bonus.manual') }}</v-btn>
       <v-btn v-if="auth.can('customers.manage')" color="primary" variant="flat" prepend-icon="mdi-calculator-variant-outline" :loading="generating" :disabled="period > thisMonth" @click="generate">
@@ -29,19 +29,19 @@
 
     <v-dialog v-model="manualOpen" max-width="480">
       <v-card>
-        <v-card-title class="dlg-title">{{ t('bonus.manual') }}</v-card-title>
+        <DialogHeader :title="t('bonus.manual')" :icon="ICON.bonus" @close="manualOpen = false" />
         <v-card-text class="pt-4">
           <p class="text-muted mb-4">{{ t('bonus.manualHint') }}</p>
           <v-alert v-if="manualError" type="error" density="compact" class="mb-3">{{ manualError }}</v-alert>
           <v-select v-model="manual.customer_id" :items="agents" item-title="label" item-value="id" :label="t('sales.customer')" />
-          <v-text-field v-model="manual.period" type="month" :label="t('bonus.period')" />
+          <MonthField v-model="manual.period" :label="t('bonus.period')" />
           <v-text-field v-model.number="manual.entitled_qty" type="number" min="0" :label="t('bonus.entitled')" />
           <v-text-field v-model="manual.note" :label="t('common.note')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="manualOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="manualSaving" :disabled="!manual.customer_id || !Number.isInteger(manual.entitled_qty) || !manual.note" @click="saveManual">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="manualSaving" :disabled="!manual.customer_id || !Number.isInteger(manual.entitled_qty) || !manual.note" @click="saveManual">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -59,6 +59,9 @@ import { useLookup } from '@/composables/useLookups';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import { monthISO, qty } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import MonthField from '@/components/MonthField.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

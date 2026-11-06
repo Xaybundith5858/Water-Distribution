@@ -1,11 +1,11 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="720" scrollable persistent @update:model-value="close">
     <v-card>
-      <v-card-title class="dlg-title">{{ t('payments.new') }}</v-card-title>
+      <DialogHeader :title="t('payments.new')" :subtitle="t('dlg.payment')" :icon="ICON.payment" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
-        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" autofocus />
+        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" autofocus />
 
         <div v-if="customer" class="owed">
           <span class="text-muted">{{ t('payments.owed') }}</span>
@@ -21,10 +21,10 @@
         </div>
 
         <div class="form-grid">
-          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="t('payments.tankCount')" :hint="tankHint" persistent-hint :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" class="has-hint" />
-          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" :class="{ 'has-hint': overOwed }" />
-          <v-text-field v-model="form.paid_at" type="datetime-local" :label="t('payments.paidAt')" />
-          <v-select v-model="form.method" :items="methodItems" :label="t('payments.method')" />
+          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" class="has-hint" />
+          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" :class="{ 'has-hint': overOwed }" />
+          <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" />
+          <v-select v-model="form.method" :items="methodItems" :label="req(t('payments.method'))" />
           <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
           <v-text-field v-if="form.method === 'TRANSFER'" v-model="form.transfer_ref" :label="t('payments.transferRef')" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
@@ -58,7 +58,7 @@
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -70,7 +70,10 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, nowLocalInput, shortDate } from '@/utils/format';
+import { kip, nowLocalInput, shortDate, req } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -188,6 +191,7 @@ function close() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--sp-3);
+  align-items: start;
 }
 @media (max-width: 600px) {
   .form-grid {

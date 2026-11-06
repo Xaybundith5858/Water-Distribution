@@ -14,8 +14,8 @@
 
       <template v-if="tab === 'list'">
         <div class="filter-bar">
-          <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-          <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+          <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+          <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
           <v-autocomplete v-model="list.filters.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" density="compact" hide-details clearable class="grow" />
           <v-select v-model="list.filters.channel" :items="channelItems" :label="t('sales.channel')" density="compact" hide-details clearable />
           <v-select v-model="list.filters.payment_status" :items="payStatusItems" :label="t('sales.paymentStatus')" density="compact" hide-details clearable />
@@ -75,6 +75,7 @@ import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
 import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
 import { addDays, kip, shortDate, todayISO } from '@/utils/format';
+import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

@@ -80,7 +80,7 @@
         <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
         <template #item.status="{ value }"><StatusChip :value="value" /></template>
         <template #item.actions="{ item }">
-          <v-btn v-if="item.status === 'ACTIVE' && auth.can('money.manage')" size="small" variant="text" color="error" @click="voidTarget = item">{{ t('common.void') }}</v-btn>
+          <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && auth.can('money.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
         </template>
         <template #no-data><EmptyState icon="mdi-swap-horizontal" :title="t('money.noTransfers')" /></template>
       </v-data-table-server>
@@ -107,7 +107,7 @@
     <!-- Transfer / adjust / count -->
     <v-dialog v-model="action.open" max-width="480" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ t(`money.${action.kind}`) }}</v-card-title>
+        <DialogHeader :title="t(`money.${action.kind}`)" :icon="ICON[action.kind] || ICON.money" :disabled="action.saving" @close="action.open = false" />
         <v-card-text class="pt-4">
           <p class="text-muted mb-4 hint">{{ t(`money.${action.kind}Hint`) }}</p>
           <v-alert v-if="action.error" type="error" density="compact" class="mb-3">{{ action.error }}</v-alert>
@@ -133,7 +133,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="action.saving" @click="action.open = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="action.saving" :disabled="!actionValid" @click="submitAction">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="action.saving" :disabled="!actionValid" @click="submitAction">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -157,6 +157,9 @@ import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import { kip, shortDateTime } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

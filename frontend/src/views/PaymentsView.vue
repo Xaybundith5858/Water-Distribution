@@ -6,8 +6,8 @@
 
     <v-card>
       <div class="filter-bar">
-        <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-        <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+        <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         <v-autocomplete v-model="list.filters.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" density="compact" hide-details clearable class="grow" />
         <v-select v-model="list.filters.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('payments.account')" density="compact" hide-details clearable />
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
@@ -48,11 +48,7 @@
 
     <v-dialog :model-value="!!openId" max-width="620" @update:model-value="!$event && (openId = null)">
       <v-card v-if="detail">
-        <v-card-title class="dlg-title d-flex align-center">
-          {{ detail.payment_no }} <StatusChip :value="detail.status" class="ml-3" />
-          <v-spacer />
-          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="openId = null" />
-        </v-card-title>
+        <DialogHeader :title="detail.payment_no" :icon="ICON.payment" @close="openId = null"><StatusChip :value="detail.status" /></DialogHeader>
         <v-card-text>
           <dl class="kv">
             <dt>{{ t('sales.customer') }}</dt><dd>{{ detail.customer.code }} · {{ detail.customer.name }}</dd>
@@ -112,6 +108,9 @@ import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
 import { addDays, kip, qty, shortDate, shortDateTime, todayISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();

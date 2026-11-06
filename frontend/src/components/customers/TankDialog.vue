@@ -1,11 +1,7 @@
 <template>
   <v-dialog :model-value="!!customer" max-width="680" scrollable @update:model-value="!$event && $emit('close')">
     <v-card v-if="customer">
-      <v-card-title class="dlg-title d-flex align-center">
-        {{ t('tanks.title') }} · {{ customer.name }}
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="$emit('close')" />
-      </v-card-title>
+      <DialogHeader :title="`${t('tanks.title')} · ${customer.name}`" :icon="ICON.tanks" @close="$emit('close')" />
       <v-card-text>
         <v-alert v-if="error" type="error" density="compact" class="mb-3">{{ error }}</v-alert>
         <v-progress-linear v-if="loading && !data" indeterminate color="primary" />
@@ -53,7 +49,7 @@
               <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" />
             </div>
             <div class="panel-actions">
-              <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canAdjust" @click="doAdjust">{{ t('common.save') }}</v-btn>
+              <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canAdjust" @click="doAdjust">{{ t('common.save') }}</v-btn>
             </div>
           </div>
 
@@ -93,6 +89,8 @@ import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import { kip, shortDateTime } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 // Plant tanks one customer holds: history, giving tanks back (with the deposit refund), and setting
 // the counts they had before the system.

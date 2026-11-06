@@ -1,0 +1,24 @@
+<template>
+  <span v-if="ghost" class="row-act-ghost" aria-hidden="true" />
+  <v-tooltip v-else :text="tip" location="top" open-delay="250">
+    <template #activator="{ props: tipProps }">
+      <v-btn v-bind="tipProps" :icon="icon" :to="to" :href="href" :target="href ? '_blank' : undefined" :disabled="disabled" :aria-label="tip"
+        variant="text" size="small" class="row-act" :class="{ danger }" @click.stop="$emit('click', $event)" />
+    </template>
+  </v-tooltip>
+</template>
+
+<script setup>
+// One icon-only button in a table row, named by a tooltip. `ghost` keeps the slot empty so the
+// buttons of every row line up even when a row has fewer actions.
+defineProps({
+  icon: { type: String, default: '' },
+  tip: { type: String, default: '' },
+  to: { type: [String, Object], default: undefined },
+  href: { type: String, default: undefined },
+  disabled: { type: Boolean, default: false },
+  danger: { type: Boolean, default: false },
+  ghost: { type: Boolean, default: false },
+});
+defineEmits(['click']);
+</script>

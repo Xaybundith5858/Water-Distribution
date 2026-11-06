@@ -1,13 +1,13 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="520" persistent @update:model-value="$emit('update:modelValue', $event)">
     <v-card>
-      <v-card-title class="dlg-title">{{ t('opening.title') }}</v-card-title>
+      <DialogHeader :title="t('opening.title')" :subtitle="t('dlg.openingDebt')" :icon="ICON.openingDebt" :disabled="saving" @close="$emit('update:modelValue', false)" />
       <v-card-text class="pt-4">
         <v-alert type="info" variant="tonal" density="compact" class="mb-4">{{ t('opening.hint') }}</v-alert>
         <v-alert v-if="error" type="error" density="compact" class="mb-3">{{ error }}</v-alert>
         <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="t('sales.customer')" />
         <div class="grid-2">
-          <v-text-field v-model="form.sale_date" type="date" :label="t('opening.asOf')" :max="today" />
+          <DateField v-model="form.sale_date" :label="t('opening.asOf')" :max="today" />
           <v-text-field v-model.number="form.amount" type="number" min="1" :label="t('opening.amount')" :suffix="t('common.kip')" />
         </div>
         <v-text-field v-model="form.note" :label="t('common.note')" />
@@ -15,7 +15,7 @@
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="$emit('update:modelValue', false)">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -29,6 +29,9 @@ import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { todayISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 
 const props = defineProps({ modelValue: { type: Boolean, default: false } });
 const emit = defineEmits(['update:modelValue', 'saved']);

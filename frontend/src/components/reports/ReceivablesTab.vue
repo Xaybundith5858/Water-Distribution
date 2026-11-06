@@ -1,35 +1,69 @@
 <template>
-  <div class="report-body">
+  <div>
     <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
-    <v-skeleton-loader v-else-if="!data" type="table" />
-    <EmptyState v-else-if="!data.customers.length" icon="mdi-check-circle-outline" :title="t('reports.noOwing')" />
+    <div v-else-if="!data" class="r-kpis"><v-skeleton-loader v-for="i in 3" :key="i" type="article" class="r-skel" /></div>
+    <ReportSection v-else-if="!data.customers.length"><EmptyState icon="mdi-check-circle-outline" :title="t('reports.noOwing')" /></ReportSection>
     <template v-else>
-      <div class="figures">
-        <div class="figure"><span class="text-muted">{{ t('reports.owingTotal') }}</span><span class="num big text-error">{{ kip(data.total) }}</span></div>
-        <div class="figure"><span class="text-muted">{{ t('reports.owingCustomers') }}</span><span class="num big">{{ qty(data.customers.length) }}</span></div>
-        <div class="figure"><span class="text-muted">{{ t('reports.overdueCustomers', { n: data.alert_days }) }}</span><span class="num big" :class="{ 'text-warning': overdue > 0 }">{{ qty(overdue) }}</span></div>
+      <div class="r-kpis">
+        <KpiCard :label="t('reports.owingTotal')" :value="kip(data.total)" :unit="t('common.kip')" :icon="ICON.receivables" tone="error" alert>
+          {{ t('reports.asOf', { date: shortDate(data.as_of) }) }}
+        </KpiCard>
+        <KpiCard :label="t('reports.owingCustomers')" :value="qty(data.customers.length)" :icon="ICON.customer" tone="info">
+          {{ t('reports.openBillsN', { n: qty(openBills) }) }}
+        </KpiCard>
+        <KpiCard :label="t('reports.overdueCustomers', { n: data.alert_days })" :value="qty(overdue.length)" :icon="'mdi-alert-circle-outline'" tone="warning" :empty="!overdue.length">
+          <template v-if="overdue.length">{{ kip(overdueAmount) }} {{ t('common.kip') }}</template>
+        </KpiCard>
       </div>
-      <v-table density="comfortable">
-        <thead>
-          <tr><th>{{ t('sales.customer') }}</th><th>{{ t('master.phone') }}</th><th class="num">{{ t('reports.openBills') }}</th><th>{{ t('reports.oldest') }}</th><th class="num">{{ t('reports.owing') }}</th><th /></tr>
-        </thead>
-        <tbody>
-          <tr v-for="c in data.customers" :key="c.customer_id">
-            <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
-            <td>{{ c.phone }}</td>
-            <td class="num">{{ qty(c.open_bills) }}</td>
-            <td>
-              {{ shortDate(c.oldest_bill) }}
-              <span :class="c.overdue ? 'text-warning' : 'text-muted'" class="days">{{ t('reports.daysAgo', { n: c.days_oldest }) }}</span>
-            </td>
-            <td class="num strong">{{ kip(c.owing) }}</td>
-            <td class="num">
-              <v-btn v-if="c.category === 'AGENT'" size="small" variant="text" @click="$emit('statement', c.customer_id)">{{ t('reports.statement') }}</v-btn>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
-      <p class="text-muted as-of">{{ t('reports.asOf', { date: shortDate(data.as_of) }) }}</p>
+
+      <div class="r-two">
+        <ReportSection :title="t('reports.byCustomer')" :sub="t('reports.customersN', { n: qty(data.customers.length) })">
+          <template v-if="lim.more.value" #actions>
+            <v-btn variant="text" size="small" @click="lim.all.value = !lim.all.value">{{ lim.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
+          </template>
+          <v-table density="comfortable">
+            <thead>
+              <tr>
+                <th class="sortable" @click="s.by('name')">{{ t('sales.customer') }} <v-icon :icon="s.icon('name')" size="14" /></th>
+                <th>{{ t('master.phone') }}</th>
+                <th class="num sortable" @click="s.by('open_bills')">{{ t('reports.openBills') }} <v-icon :icon="s.icon('open_bills')" size="14" /></th>
+                <th class="sortable" @click="s.by('days_oldest')">{{ t('reports.oldest') }} <v-icon :icon="s.icon('days_oldest')" size="14" /></th>
+                <th class="num sortable" @click="s.by('owing')">{{ t('reports.owing') }} <v-icon :icon="s.icon('owing')" size="14" /></th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in lim.shown.value" :key="c.customer_id">
+                <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
+                <td class="text-muted">{{ c.phone }}</td>
+                <td class="num">{{ qty(c.open_bills) }}</td>
+                <td>
+                  {{ shortDate(c.oldest_bill) }}
+                  <span :class="c.overdue ? 'age warn' : 'age'">{{ t('reports.daysAgo', { n: Math.max(0, c.days_oldest) }) }}</span>
+                </td>
+                <td class="num strong">{{ kip(c.owing) }}</td>
+                <td>
+                  <span class="row-acts">
+                    <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" @click="$emit('statement', c.customer_id)" />
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">{{ t('common.total') }}</td>
+                <td class="num">{{ qty(openBills) }}</td>
+                <td />
+                <td class="num">{{ kip(data.total) }}</td>
+                <td />
+              </tr>
+            </tfoot>
+          </v-table>
+        </ReportSection>
+        <ReportSection :title="t('reports.aging')" :sub="t('reports.agingSub')" pad>
+          <ShareList :items="aging" tone="error" />
+        </ReportSection>
+      </div>
     </template>
   </div>
 </template>
@@ -38,11 +72,58 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
+import KpiCard from '@/components/KpiCard.vue';
+import RowAction from '@/components/RowAction.vue';
+import ReportSection from './ReportSection.vue';
+import ShareList from './ShareList.vue';
 import { useReport } from './useReport';
+import { useLimit, useSort } from './reportTools';
 import { kip, qty, shortDate } from '@/utils/format';
+import { ICON } from '@/utils/icons';
 
 defineEmits(['statement']);
 const { t } = useI18n();
 const { data, error } = useReport(() => '/reports/receivables');
-const overdue = computed(() => data.value.customers.filter((c) => c.overdue).length);
+const rows = computed(() => data.value?.customers || []);
+const overdue = computed(() => rows.value.filter((c) => c.overdue));
+const overdueAmount = computed(() => overdue.value.reduce((s, c) => s + c.owing, 0));
+const openBills = computed(() => rows.value.reduce((s, c) => s + c.open_bills, 0));
+const s = useSort(rows);
+const lim = useLimit(s.sorted);
+
+// Debt grouped by how old each customer's oldest unpaid bill is
+const BUCKETS = [
+  { key: 'a', max: 7 },
+  { key: 'b', max: 30 },
+  { key: 'c', max: 60 },
+  { key: 'd', max: Infinity },
+];
+const aging = computed(() => BUCKETS.map((b, i) => {
+  const lo = i ? BUCKETS[i - 1].max : -Infinity;
+  const list = rows.value.filter((c) => c.days_oldest > lo && c.days_oldest <= b.max);
+  const value = list.reduce((sum, c) => sum + c.owing, 0);
+  return { key: b.key, label: `${t(`reports.age.${b.key}`)} · ${t('reports.customersN', { n: list.length })}`, value, text: kip(value) };
+}));
+
+defineExpose({
+  csv: () => ({
+    name: `receivables-${data.value?.as_of || ''}`,
+    rows: [
+      [t('sales.customer'), t('master.phone'), t('reports.openBills'), t('reports.oldest'), t('reports.owing')],
+      ...rows.value.map((c) => [`${c.name} (${c.code})`, c.phone, c.open_bills, c.oldest_bill, c.owing]),
+    ],
+  }),
+});
 </script>
+
+<style scoped>
+.age {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  margin-left: var(--sp-2);
+}
+.age.warn {
+  color: var(--c-warning);
+  font-weight: 600;
+}
+</style>

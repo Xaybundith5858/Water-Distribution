@@ -29,8 +29,8 @@
         <StatusChip v-if="!value" value="INACTIVE" />
       </template>
       <template #item.actions="{ item }">
-        <span class="row-actions">
-          <v-btn variant="text" size="small" prepend-icon="mdi-lock-reset" @click.stop="openPassword(item)">{{ t('users.resetPassword') }}</v-btn>
+        <span class="row-acts">
+          <RowAction :icon="ICON.password" :tip="t('users.resetPassword')" @click="openPassword(item)" />
         </span>
       </template>
       <template #no-data>
@@ -41,7 +41,7 @@
     <!-- Add / edit account -->
     <v-dialog v-model="dialog" max-width="520" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ editing ? `${t('common.edit')} · ${editing.username}` : t('users.add') }}</v-card-title>
+        <DialogHeader :title="editing ? `${t('common.edit')} · ${editing.username}` : t('users.add')" :icon="ICON.user" :disabled="saving" @close="dialog = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <v-text-field v-if="!editing" v-model="form.username" :label="`${t('users.username')} *`" :hint="t('users.usernameHint')" persistent-hint autocomplete="off" class="mb-4" />
@@ -54,7 +54,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="dialog = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -62,7 +62,7 @@
     <!-- New password -->
     <v-dialog v-model="pwDialog" max-width="440" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ t('users.resetPassword') }} · {{ pwUser?.username }}</v-card-title>
+        <DialogHeader :title="`${t('users.resetPassword')} · ${pwUser?.username || ''}`" :icon="ICON.password" :disabled="saving" @close="pwDialog = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="pwError" type="error" density="compact" class="mb-3">{{ pwError }}</v-alert>
           <PasswordField v-model="newPassword" :label="`${t('users.newPassword')} *`" />
@@ -70,7 +70,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="pwDialog = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="newPassword.length < 8" @click="savePassword">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="newPassword.length < 8" @click="savePassword">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -90,6 +90,9 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import PasswordField from './PasswordField.vue';
 import { shortDateTime } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import RowAction from '@/components/RowAction.vue';
 
 const { t, te } = useI18n();
 const auth = useAuthStore();

@@ -14,8 +14,8 @@
 
       <template v-if="tab === 'batches'">
         <div class="filter-bar">
-          <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-          <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+          <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+          <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
           <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
         </div>
         <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
@@ -47,8 +47,8 @@
 
       <template v-else-if="tab === 'reconcile'">
         <div class="filter-bar">
-          <v-text-field v-model="rec.from" type="date" :label="t('common.from')" density="compact" hide-details />
-          <v-text-field v-model="rec.to" type="date" :label="t('common.to')" density="compact" hide-details />
+          <DateField v-model="rec.from" :label="t('common.from')" density="compact" hide-details />
+          <DateField v-model="rec.to" :label="t('common.to')" density="compact" hide-details />
         </div>
         <p class="text-muted hint">{{ t('production.reconcileHint') }}</p>
         <v-alert v-if="rec.error" type="error" density="compact" class="ma-4">{{ rec.error }}</v-alert>
@@ -79,7 +79,7 @@
 
       <template v-else>
         <div class="filter-bar">
-          <v-text-field v-model="wages.period" type="month" :label="t('bonus.period')" density="compact" hide-details />
+          <MonthField v-model="wages.period" :label="t('bonus.period')" density="compact" hide-details />
         </div>
         <v-alert v-if="wages.error" type="error" density="compact" class="ma-4">{{ wages.error }}</v-alert>
         <v-data-table :headers="wageHeaders" :items="wages.rows" :loading="wages.loading" :items-per-page="-1" hide-default-footer density="comfortable">
@@ -95,11 +95,11 @@
     <!-- New batch -->
     <v-dialog v-model="formOpen" max-width="560" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ t('production.new') }}</v-card-title>
+        <DialogHeader :title="t('production.new')" :subtitle="t('dlg.wash')" :icon="ICON.wash" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-2">
-            <v-text-field v-model="form.batch_date" type="date" :label="t('common.date')" :max="today" />
+            <DateField v-model="form.batch_date" :label="t('common.date')" :max="today" />
             <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" clearable />
           </div>
           <span class="field-label">{{ t('production.howCounted') }}</span>
@@ -139,7 +139,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -147,11 +147,7 @@
     <!-- Batch detail -->
     <v-dialog :model-value="!!openBatch" max-width="560" @update:model-value="!$event && (openBatch = null)">
       <v-card v-if="openBatch">
-        <v-card-title class="dlg-title d-flex align-center">
-          {{ openBatch.batch_no }} <StatusChip :value="openBatch.status" class="ml-3" />
-          <v-spacer />
-          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.close')" @click="openBatch = null" />
-        </v-card-title>
+        <DialogHeader :title="openBatch.batch_no" :icon="ICON.wash" @close="openBatch = null"><StatusChip :value="openBatch.status" /></DialogHeader>
         <v-card-text>
           <dl class="kv">
             <dt>{{ t('common.date') }}</dt><dd>{{ shortDate(openBatch.batch_date) }}<span v-if="openBatch.shift"> · {{ t(`shift.${openBatch.shift}`) }}</span></dd>
@@ -194,6 +190,10 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import { addDays, kip, monthISO, qty, share, shortDate, todayISO } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
+import MonthField from '@/components/MonthField.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -362,11 +362,6 @@ function onVoided(updated) {
   font-size: var(--fs-xs);
   padding: var(--sp-2) var(--sp-4) 0;
   margin: 0;
-}
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 var(--sp-3);
 }
 .foot td {
   font-weight: 600;

@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="filter-bar">
-      <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-      <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+      <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+      <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
       <v-select v-model="list.filters.supplier_id" :items="suppliers.items.value" item-title="name" item-value="id" :label="t('purchases.supplier')" density="compact" hide-details clearable />
       <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
     </div>
@@ -38,20 +38,20 @@
     <!-- New purchase -->
     <v-dialog v-model="formOpen" max-width="720" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ t('purchases.new') }}</v-card-title>
+        <DialogHeader :title="t('purchases.new')" :subtitle="t('dlg.purchase')" :icon="ICON.purchase" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-3">
-            <v-text-field v-model="form.purchased_at" type="date" :label="`${t('common.date')} *`" :max="today" />
+            <DateField v-model="form.purchased_at" :label="`${t('common.date')} *`" :max="today" />
             <v-select v-model="form.supplier_id" :items="suppliers.items.value" item-title="name" item-value="id" :label="t('purchases.supplier')" clearable />
             <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="`${t('purchases.category')} *`" />
           </div>
 
           <div class="items-head text-muted">{{ t('sales.items') }}</div>
           <div v-for="(it, i) in form.items" :key="it.key" class="item-row">
-            <v-select v-model="it.product_id" :items="productItems" item-title="title" item-value="value" :label="t('sales.product')" density="compact" hide-details class="prod" />
-            <v-text-field v-model="it.qty" type="number" min="1" :label="t('sales.qty')" density="compact" hide-details class="small" />
-            <v-text-field v-model="it.unit_cost" type="number" min="0" :label="t('purchases.unitCost')" :suffix="t('common.kip')" density="compact" hide-details class="small" />
+            <v-select v-model="it.product_id" :items="productItems" item-title="title" item-value="value" :label="req(t('sales.product'))" density="compact" hide-details class="prod" />
+            <v-text-field v-model="it.qty" type="number" min="1" :label="req(t('sales.qty'))" density="compact" hide-details class="small" />
+            <v-text-field v-model="it.unit_cost" type="number" min="0" :label="req(t('purchases.unitCost'))" :suffix="t('common.kip')" density="compact" hide-details class="small" />
             <span class="num line">{{ lineTotal(it) === null ? '' : kip(lineTotal(it)) }}</span>
             <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
           </div>
@@ -72,7 +72,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -80,7 +80,7 @@
     <!-- Detail -->
     <v-dialog v-model="detailOpen" max-width="560">
       <v-card>
-        <v-card-title class="dlg-title">{{ detail?.purchase_no }}</v-card-title>
+        <DialogHeader :title="detail?.purchase_no || ''" :icon="ICON.purchase" @close="detailOpen = false" />
         <v-card-text class="pt-2">
           <v-alert v-if="detailError" type="error" density="compact">{{ detailError }}</v-alert>
           <v-skeleton-loader v-else-if="!detail" type="table" />
@@ -135,7 +135,10 @@ import { useFunds } from '@/composables/useFunds';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, qty, shortDate, todayISO } from '@/utils/format';
+import { kip, qty, shortDate, todayISO, req } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();

@@ -44,3 +44,6 @@ export function nowLocalInput(date = new Date()) {
     .reduce((acc, x) => ({ ...acc, [x.type]: x.value }), {});
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
+
+// Label of a field that must be filled
+export const req = (label) => `${label} *`;

@@ -25,7 +25,7 @@
 
         <div class="actions">
           <v-btn variant="text" :disabled="!dirty || saving" @click="reset">{{ t('roles.undo') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!dirty || !valid" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!dirty || !valid" @click="save">{{ t('common.save') }}</v-btn>
         </div>
       </section>
 
@@ -53,6 +53,7 @@ import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
 import { kip } from '@/utils/format';
+import { ICON } from '@/utils/icons';
 
 const { t } = useI18n();
 const notify = useNotifyStore();

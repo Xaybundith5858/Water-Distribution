@@ -6,8 +6,8 @@
 
     <v-card>
       <div class="filter-bar">
-        <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
-        <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+        <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         <v-select v-model="list.filters.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="t('expenses.category')" density="compact" hide-details clearable />
         <v-select v-model="list.filters.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" density="compact" hide-details clearable />
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
@@ -39,7 +39,7 @@
         </template>
         <template #item.status="{ value }"><StatusChip :value="value" /></template>
         <template #item.actions="{ item }">
-          <v-btn v-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" size="small" variant="text" color="error" @click="voidTarget = item">{{ t('common.void') }}</v-btn>
+          <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
         </template>
         <template #no-data>
           <EmptyState icon="mdi-receipt-text-outline" :title="t('expenses.emptyTitle')" :body="t('expenses.emptyBody')" />
@@ -49,17 +49,17 @@
 
     <v-dialog v-model="formOpen" max-width="560" persistent>
       <v-card>
-        <v-card-title class="dlg-title">{{ t('expenses.new') }}</v-card-title>
+        <DialogHeader :title="t('expenses.new')" :subtitle="t('dlg.expense')" :icon="ICON.expense" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-2">
-            <v-text-field v-model="form.expense_date" type="date" :label="t('common.date')" :max="today" />
-            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="t('expenses.category')" />
+            <DateField v-model="form.expense_date" :label="req(t('common.date'))" :max="today" />
+            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="req(t('expenses.category'))" />
           </div>
-          <v-text-field v-model="form.description" :label="t('expenses.description')" autofocus />
+          <v-text-field v-model="form.description" :label="req(t('expenses.description'))" autofocus />
           <div class="grid-2">
-            <v-text-field v-model.number="form.amount" type="number" min="1" :label="t('expenses.amountLak')" :suffix="t('common.kip')" :error-messages="fundsMsg" />
-            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" />
+            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="fundsMsg" />
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" />
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="t('expenses.foreignAmount')" :suffix="form.currency" />
           </div>
@@ -68,7 +68,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -91,7 +91,11 @@ import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, shortDate, todayISO } from '@/utils/format';
+import { kip, shortDate, todayISO, req } from '@/utils/format';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
+import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -161,10 +165,5 @@ function onVoided() {
 .struck {
   text-decoration: line-through;
   color: var(--c-text-muted);
-}
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 var(--sp-3);
 }
 </style>

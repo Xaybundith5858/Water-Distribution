@@ -1,7 +1,7 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="860" scrollable persistent @update:model-value="close">
     <v-card>
-      <v-card-title class="dlg-title">{{ t('sales.new') }}</v-card-title>
+      <DialogHeader :title="t('sales.new')" :subtitle="t('dlg.sale')" :icon="ICON.sale" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
@@ -11,13 +11,13 @@
             :items="customerItems"
             item-title="label"
             item-value="id"
-            :label="t('sales.customer')"
+            :label="req(t('sales.customer'))"
             :loading="customers.loading.value"
             :item-props="(c) => ({ subtitle: c.category === 'AGENT' ? t('customers.agent') : t('customers.retail') })"
             autofocus
             class="span-2"
           />
-          <v-text-field v-model="form.sale_date" type="date" :label="t('common.date')" :max="today" />
+          <DateField v-model="form.sale_date" :label="req(t('common.date'))" :max="today" />
           <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
         </div>
 
@@ -31,8 +31,8 @@
 
         <div class="section-title">{{ t('sales.items') }}</div>
         <div v-for="(it, i) in form.items" :key="i" class="item-row">
-          <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="t('sales.product')" class="item-product" hide-details />
-          <v-text-field v-model.number="it.qty" type="number" min="1" :label="t('sales.qty')" class="item-qty" hide-details />
+          <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="req(t('sales.product'))" class="item-product" hide-details />
+          <v-text-field v-model.number="it.qty" type="number" min="1" :label="req(t('sales.qty'))" class="item-qty" hide-details />
           <v-text-field v-if="canDiscount" v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details />
           <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
         </div>
@@ -86,6 +86,7 @@
               </div>
             </div>
           </template>
+          <div v-else class="quote-hint"><v-icon icon="mdi-information-outline" size="18" />{{ t('sales.quoteHint') }}</div>
         </div>
 
         <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" />
@@ -94,13 +95,13 @@
         <div v-if="payNow" class="form-grid">
           <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
           <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
-          <v-text-field v-model.number="pay.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+          <v-text-field v-model.number="pay.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" />
         </div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -113,8 +114,11 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, qty, todayISO, nowLocalInput } from '@/utils/format';
+import { kip, qty, todayISO, nowLocalInput, req } from '@/utils/format';
 import TankSwap from './TankSwap.vue';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -305,6 +309,14 @@ function close() {
   background: var(--c-bg);
   border-radius: var(--r-md);
   min-height: 48px;
+}
+.quote-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 24px;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
 }
 .quote-table {
   background: transparent;

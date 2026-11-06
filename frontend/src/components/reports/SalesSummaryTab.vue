@@ -1,32 +1,52 @@
 <template>
   <div>
     <RangeBar v-model="range" />
-    <div class="report-body">
-      <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
-      <v-skeleton-loader v-else-if="!data" type="table" />
-      <EmptyState v-else-if="!data.days.length" icon="mdi-chart-bar" :title="t('reports.noSales')" />
-      <template v-else>
-        <div class="figures">
-          <div class="figure"><span class="text-muted">{{ t('reports.revenue') }}</span><span class="num big">{{ kip(data.totals.revenue) }}</span><span class="text-muted sub">{{ t('reports.billsN', { n: qty(data.totals.bills) }) }}</span></div>
-          <div class="figure"><span class="text-muted">{{ t('reports.fillOut') }}</span><span class="num big">{{ qty(data.totals.fill_out) }}</span><span class="text-muted sub">{{ t('reports.fillSplit', { charged: qty(data.totals.fill_charged), bonus: qty(data.totals.fill_bonus) }) }}</span></div>
-          <div class="figure"><span class="text-muted">{{ t('reports.owingInRange') }}</span><span class="num big" :class="{ 'text-error': data.totals.owing > 0 }">{{ kip(data.totals.owing) }}</span></div>
-        </div>
+    <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
+    <div v-else-if="!data" class="r-kpis"><v-skeleton-loader v-for="i in 4" :key="i" type="article" class="r-skel" /></div>
+    <ReportSection v-else-if="!data.days.length"><EmptyState icon="mdi-chart-bar" :title="t('reports.noSales')" /></ReportSection>
+    <template v-else>
+      <div class="r-kpis">
+        <KpiCard :label="t('reports.revenue')" :value="kip(data.totals.revenue)" :unit="t('common.kip')" :icon="ICON.sales">
+          {{ t('reports.billsN', { n: qty(data.totals.bills) }) }}
+          <template v-if="revChange !== null"> · <span :class="revChange >= 0 ? 'up' : 'down'">{{ revChange >= 0 ? '▲' : '▼' }} {{ Math.abs(revChange) }}%</span> {{ t('reports.vsPrev', { range: rangeText(prev) }) }}</template>
+        </KpiCard>
+        <KpiCard :label="t('reports.fillOut')" :value="qty(data.totals.fill_out)" :unit="t('common.tanks')" :icon="ICON.wash" tone="info" :empty="!data.totals.fill_out">
+          {{ t('reports.fillSplit', { charged: qty(data.totals.fill_charged), bonus: qty(data.totals.fill_bonus) }) }}
+        </KpiCard>
+        <KpiCard :label="t('reports.owingInRange')" :value="kip(data.totals.owing)" :unit="t('common.kip')" :icon="ICON.receivables" tone="error" :alert="data.totals.owing > 0" :empty="!data.totals.owing">
+          {{ t('reports.customersN', { n: qty(owingCustomers) }) }}
+        </KpiCard>
+        <KpiCard :label="t('reports.avgBill')" :value="kip(avgBill)" :unit="t('common.kip')" :icon="ICON.sale" tone="success">
+          {{ t('reports.avgBillSub') }}
+        </KpiCard>
+      </div>
 
-        <div class="section-title">{{ t('reports.byChannel') }}</div>
-        <v-table density="compact">
-          <thead><tr><th>{{ t('sales.channel') }}</th><th class="num">{{ t('reports.bills') }}</th><th class="num">{{ t('reports.revenue') }}</th></tr></thead>
-          <tbody>
-            <tr v-for="c in data.channels" :key="c.channel"><td>{{ t(`channel.${c.channel}`) }}</td><td class="num">{{ qty(c.bills) }}</td><td class="num">{{ kip(c.revenue) }}</td></tr>
-          </tbody>
-        </v-table>
+      <div class="r-two">
+        <ReportSection :title="t('reports.dailyRevenue')" :sub="t('common.kip')" pad>
+          <BarChart :items="dayBars" :label="t('reports.dailyRevenue')" />
+        </ReportSection>
+        <ReportSection :title="t('reports.byChannel')" :sub="t('reports.channelShare')" pad>
+          <ShareList :items="channelBars" />
+        </ReportSection>
+      </div>
 
-        <div class="section-title">{{ t('reports.byCustomer') }}</div>
+      <ReportSection :title="t('reports.byCustomer')" :sub="t('reports.customersN', { n: qty(data.customers.length) })" class="r-gap">
+        <template v-if="cust.more.value" #actions>
+          <v-btn variant="text" size="small" @click="cust.all.value = !cust.all.value">{{ cust.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
+        </template>
         <v-table density="compact">
           <thead>
-            <tr><th>{{ t('sales.customer') }}</th><th class="num">{{ t('reports.bills') }}</th><th class="num">{{ t('reports.fillOut') }}</th><th class="num">{{ t('reports.bonus') }}</th><th class="num">{{ t('reports.revenue') }}</th><th class="num">{{ t('reports.owing') }}</th></tr>
+            <tr>
+              <th class="sortable" @click="cs.by('name')">{{ t('sales.customer') }} <v-icon :icon="cs.icon('name')" size="14" /></th>
+              <th class="num sortable" @click="cs.by('bills')">{{ t('reports.bills') }} <v-icon :icon="cs.icon('bills')" size="14" /></th>
+              <th class="num sortable" @click="cs.by('fill_out')">{{ t('reports.fillOut') }} <v-icon :icon="cs.icon('fill_out')" size="14" /></th>
+              <th class="num">{{ t('reports.bonus') }}</th>
+              <th class="num sortable" @click="cs.by('revenue')">{{ t('reports.revenue') }} <v-icon :icon="cs.icon('revenue')" size="14" /></th>
+              <th class="num sortable" @click="cs.by('owing')">{{ t('reports.owing') }} <v-icon :icon="cs.icon('owing')" size="14" /></th>
+            </tr>
           </thead>
           <tbody>
-            <tr v-for="c in data.customers" :key="c.customer_id">
+            <tr v-for="c in cust.shown.value" :key="c.customer_id">
               <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
               <td class="num">{{ qty(c.bills) }}</td>
               <td class="num">{{ c.fill_out ? qty(c.fill_out) : '' }}</td>
@@ -35,15 +55,29 @@
               <td class="num" :class="{ 'text-error': c.owing > 0 }">{{ c.owing ? kip(c.owing) : '' }}</td>
             </tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td>{{ t('common.total') }}</td>
+              <td class="num">{{ qty(data.totals.bills) }}</td>
+              <td class="num">{{ qty(data.totals.fill_out) }}</td>
+              <td class="num">{{ data.totals.fill_bonus ? qty(data.totals.fill_bonus) : '' }}</td>
+              <td class="num">{{ kip(data.totals.revenue) }}</td>
+              <td class="num">{{ data.totals.owing ? kip(data.totals.owing) : '' }}</td>
+            </tr>
+          </tfoot>
         </v-table>
+      </ReportSection>
 
-        <div class="section-title">{{ t('reports.byDay') }}</div>
+      <ReportSection :title="t('reports.byDay')" class="r-gap">
+        <template v-if="days.more.value" #actions>
+          <v-btn variant="text" size="small" @click="days.all.value = !days.all.value">{{ days.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.days.length) }) }}</v-btn>
+        </template>
         <v-table density="compact">
           <thead>
             <tr><th>{{ t('common.date') }}</th><th class="num">{{ t('reports.bills') }}</th><th class="num">{{ t('reports.fillOut') }}</th><th class="num">{{ t('reports.bonus') }}</th><th class="num">{{ t('reports.gift') }}</th><th class="num">{{ t('reports.revenue') }}</th><th class="num">{{ t('reports.owing') }}</th></tr>
           </thead>
           <tbody>
-            <tr v-for="d in data.days" :key="d.date">
+            <tr v-for="d in days.shown.value" :key="d.date">
               <td>{{ shortDate(d.date) }}</td>
               <td class="num">{{ qty(d.bills) }}</td>
               <td class="num">{{ d.fill_out ? qty(d.fill_out) : '' }}</td>
@@ -65,21 +99,62 @@
             </tr>
           </tfoot>
         </v-table>
-      </template>
-    </div>
+      </ReportSection>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
+import KpiCard from '@/components/KpiCard.vue';
 import RangeBar from './RangeBar.vue';
+import ReportSection from './ReportSection.vue';
+import BarChart from './BarChart.vue';
+import ShareList from './ShareList.vue';
 import { presets } from './period';
 import { useReport } from './useReport';
-import { kip, qty, shortDate } from '@/utils/format';
+import { change, previousRange, rangeText, useLimit, useSort } from './reportTools';
+import { addDays, kip, qty, shortDate } from '@/utils/format';
+import { ICON } from '@/utils/icons';
 
 const { t } = useI18n();
 const range = reactive({ ...presets().thisMonth });
-const { data, error } = useReport(() => (range.from && range.to ? `/reports/sales-summary?date_from=${range.from}&date_to=${range.to}` : null));
+const url = (r) => (r.from && r.to ? `/reports/sales-summary?date_from=${r.from}&date_to=${r.to}` : null);
+const { data, error } = useReport(() => url(range));
+// Same report for the period just before, only for the comparison under revenue
+const prev = computed(() => (range.from && range.to ? previousRange(range) : { from: '', to: '' }));
+const { data: before } = useReport(() => url(prev.value));
+const revChange = computed(() => (data.value && before.value ? change(data.value.totals.revenue, before.value.totals.revenue) : null));
+
+const owingCustomers = computed(() => data.value.customers.filter((c) => c.owing > 0).length);
+// Display only: whole kip, rounded
+const avgBill = computed(() => (data.value.totals.bills ? Math.round(data.value.totals.revenue / data.value.totals.bills) : 0));
+
+// Every day of the range gets a bar, days without sales too (ranges over 3 months show sale days only)
+const dayBars = computed(() => {
+  const byDate = new Map(data.value.days.map((d) => [d.date, d.revenue]));
+  const out = [];
+  const span = (new Date(`${range.to}T00:00:00Z`) - new Date(`${range.from}T00:00:00Z`)) / 86400000;
+  const dates = span <= 92 ? Array.from({ length: span + 1 }, (_, i) => addDays(range.from, i)) : [...byDate.keys()];
+  for (const date of dates) out.push({ key: date, label: shortDate(date).slice(0, 5), value: byDate.get(date) || 0, text: kip(byDate.get(date) || 0) });
+  return out;
+});
+const channelBars = computed(() => data.value.channels.map((c) => ({ key: c.channel, label: t(`channel.${c.channel}`), value: c.revenue, text: kip(c.revenue) })));
+
+const custRows = computed(() => data.value?.customers || []);
+const cs = useSort(custRows);
+const cust = useLimit(cs.sorted);
+const days = useLimit(computed(() => data.value?.days || []));
+
+defineExpose({
+  csv: () => ({
+    name: `sales-${range.from}_${range.to}`,
+    rows: [
+      [t('sales.customer'), t('reports.bills'), t('reports.fillOut'), t('reports.bonus'), t('reports.revenue'), t('reports.owing')],
+      ...(data.value?.customers || []).map((c) => [`${c.name} (${c.code})`, c.bills, c.fill_out, c.fill_bonus, c.revenue, c.owing]),
+    ],
+  }),
+});
 </script>

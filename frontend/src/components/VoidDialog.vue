@@ -1,7 +1,7 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="$emit('update:modelValue', $event)">
     <v-card>
-      <v-card-title class="dlg-title">{{ title }}</v-card-title>
+      <DialogHeader :title="title" :icon="ICON.void" tone="error" :disabled="saving" @close="$emit('update:modelValue', false)" />
       <v-card-text>
         <p class="text-muted mb-4">{{ t('void.hint') }}</p>
         <v-alert v-if="error" type="error" density="compact" class="mb-3">{{ error }}</v-alert>
@@ -20,6 +20,8 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useApiError } from '@/composables/useApiError';
+import DialogHeader from '@/components/DialogHeader.vue';
+import { ICON } from '@/utils/icons';
 
 // action(reason) does the API call; the dialog shows its error and closes only on success
 const props = defineProps({

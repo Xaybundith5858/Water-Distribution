@@ -19,6 +19,8 @@ const lo = {
 // Keep in step with styles/tokens.css
 export default createVuetify({
   locale: { locale: 'lo', fallback: 'en', messages: { lo, th, en } },
+  // Calendar month and weekday names follow the screen language
+  date: { locale: { lo: 'lo-LA', th: 'th-TH', en: 'en-GB' } },
   theme: {
     defaultTheme: 'plant',
     themes: {

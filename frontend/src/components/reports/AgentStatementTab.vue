@@ -1,32 +1,31 @@
 <template>
   <div>
-    <div class="filter-bar no-print">
+    <div class="range-bar no-print">
       <v-autocomplete v-model="customerId" :items="agents.items.value" item-title="name" item-value="id" :label="t('reports.agent')" density="compact" hide-details class="grow" />
-      <v-text-field v-model="period" type="month" :label="t('reports.period')" density="compact" hide-details />
-      <v-spacer />
-      <v-btn v-if="data" variant="text" prepend-icon="mdi-printer-outline" @click="print">{{ t('reports.print') }}</v-btn>
+      <MonthField v-model="period" :label="t('reports.period')" density="compact" hide-details />
     </div>
-    <div class="report-body">
+    <div>
       <v-alert v-if="companyError" type="warning" density="compact" class="mb-3 no-print">{{ companyError }}</v-alert>
       <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
-      <EmptyState v-else-if="!customerId" icon="mdi-account-search-outline" :title="t('reports.pickAgent')" />
+      <ReportSection v-else-if="!customerId"><EmptyState icon="mdi-account-search-outline" :title="t('reports.pickAgent')" /></ReportSection>
       <v-skeleton-loader v-else-if="!data" type="table" />
       <template v-else>
         <div class="print-head">
           <div class="strong">{{ company?.name }}</div>
           <div>{{ t('reports.statementTitle', { name: data.customer.name, period: periodLabel }) }}</div>
         </div>
-        <div class="figures">
-          <div class="figure"><span class="text-muted">{{ t('reports.opening') }}</span><span class="num big">{{ kip(data.opening) }}</span></div>
-          <div class="figure"><span class="text-muted">{{ t('reports.pickups') }}</span><span class="num big">{{ kip(data.totals.debit) }}</span><span class="text-muted sub">{{ t('reports.tanksSplit', { tanks: qty(data.totals.tanks), bonus: qty(data.totals.bonus) }) }}</span></div>
-          <div class="figure"><span class="text-muted">{{ t('reports.paidIn') }}</span><span class="num big">{{ kip(data.totals.credit) }}</span></div>
-          <div class="figure"><span class="text-muted">{{ t('reports.closing') }}</span><span class="num big strong" :class="{ 'text-error': data.closing > 0 }">{{ kip(data.closing) }}</span></div>
+        <div class="r-kpis">
+          <KpiCard :label="t('reports.opening')" :value="kip(data.opening)" :unit="t('common.kip')" :icon="ICON.openingDebt" tone="info" :empty="!data.opening" />
+          <KpiCard :label="t('reports.pickups')" :value="kip(data.totals.debit)" :unit="t('common.kip')" :icon="ICON.wash" :empty="!data.totals.debit">{{ t('reports.tanksSplit', { tanks: qty(data.totals.tanks), bonus: qty(data.totals.bonus) }) }}</KpiCard>
+          <KpiCard :label="t('reports.paidIn')" :value="kip(data.totals.credit)" :unit="t('common.kip')" :icon="ICON.payment" tone="success" :empty="!data.totals.credit" />
+          <KpiCard :label="t('reports.closing')" :value="kip(data.closing)" :unit="t('common.kip')" :icon="ICON.receivables" tone="error" :alert="data.closing > 0" :empty="!data.closing" />
         </div>
         <p v-if="data.bonus_period" class="text-muted bonus-line">
           {{ t('reports.bonusLine', { base: qty(data.bonus_period.base_qty), entitled: qty(data.bonus_period.entitled_qty), used: qty(data.bonus_period.used_qty) }) }}
         </p>
 
-        <v-table v-if="data.lines.length" density="compact" class="statement">
+        <ReportSection v-if="data.lines.length" :title="t('reports.statementTitle', { name: data.customer.name, period: periodLabel })">
+        <v-table density="compact" class="statement">
           <thead>
             <tr>
               <th>{{ t('common.date') }}</th><th>{{ t('reports.doc') }}</th>
@@ -62,7 +61,8 @@
             </tr>
           </tfoot>
         </v-table>
-        <EmptyState v-else icon="mdi-calendar-blank-outline" :title="t('reports.noLines')" />
+        </ReportSection>
+        <ReportSection v-else><EmptyState icon="mdi-calendar-blank-outline" :title="t('reports.noLines')" /></ReportSection>
       </template>
     </div>
   </div>
@@ -73,10 +73,14 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import EmptyState from '@/components/EmptyState.vue';
+import KpiCard from '@/components/KpiCard.vue';
+import ReportSection from './ReportSection.vue';
+import { ICON } from '@/utils/icons';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useReport } from './useReport';
 import { kip, monthISO, qty, shortDate } from '@/utils/format';
+import MonthField from '@/components/MonthField.vue';
 
 const props = defineProps({ initialCustomer: { type: Number, default: null } });
 const { t } = useI18n();
@@ -92,7 +96,16 @@ const periodLabel = computed(() => period.value.split('-').reverse().join('/'));
 const { data, error } = useReport(() => (customerId.value && period.value ? `/reports/agent-statement?customer_id=${customerId.value}&period=${period.value}` : null));
 
 const paymentLabel = (l) => [t(`method.${l.method}`), l.tank_count ? t('reports.forTanks', { n: qty(l.tank_count) }) : ''].filter(Boolean).join(' · ');
-const print = () => window.print();
+defineExpose({
+  csv: () => ({
+    name: `statement-${data.value?.customer?.code || ''}-${period.value}`,
+    rows: [
+      [t('common.date'), t('reports.doc'), t('common.tanks'), t('reports.bonus'), t('sales.unitPrice'), t('reports.debit'), t('reports.credit'), t('reports.balance')],
+      ['', t('reports.opening'), '', '', '', '', '', data.value?.opening ?? ''],
+      ...(data.value?.lines || []).map((l) => [l.date, l.doc_no, l.tanks || '', l.bonus || '', l.price || '', l.debit || '', l.credit || '', l.balance]),
+    ],
+  }),
+});
 </script>
 
 <style scoped>
