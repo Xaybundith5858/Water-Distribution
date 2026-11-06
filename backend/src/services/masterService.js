@@ -1,0 +1,217 @@
+// CRUD for reference data. Nothing is deleted: rows are deactivated, because documents point at them.
+const { Op } = require('sequelize');
+const m = require('../models');
+const v = require('../utils/validate');
+const AppError = require('../utils/AppError');
+const audit = require('./auditService');
+
+const { sequelize } = m;
+
+// Each entity: model, who may read/write, how to validate input, which fields are hidden without a permission
+const ENTITIES = {
+  employees: {
+    model: m.Employee,
+    read: null,
+    write: 'settings.manage',
+    codePrefix: 'E',
+    search: ['code', 'nickname', 'full_name', 'phone'],
+    hidden: { monthly_salary: 'payroll.manage' },
+    fields: (b, partial) => ({
+      code: v.str(b.code, 'code', { optional: true, max: 20 }),
+      nickname: v.str(b.nickname, 'nickname', { optional: partial, max: 60 }),
+      full_name: v.str(b.full_name, 'full_name', { optional: true, max: 160 }),
+      phone: v.str(b.phone, 'phone', { optional: true, max: 40 }),
+      position: v.str(b.position, 'position', { optional: true, max: 60 }),
+      monthly_salary: v.lak(b.monthly_salary, 'monthly_salary', { optional: true }),
+      is_washer: v.bool(b.is_washer, 'is_washer', { optional: true }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+      note: v.str(b.note, 'note', { optional: true }),
+    }),
+  },
+  customers: {
+    model: m.Customer,
+    read: 'customers.view',
+    write: 'customers.manage',
+    codePrefix: (data) => (data.category === 'AGENT' ? 'A' : 'C'),
+    search: ['code', 'name', 'phone', 'village'],
+    filters: { category: ['AGENT', 'RETAIL'] },
+    fields: (b, partial) => ({
+      code: v.str(b.code, 'code', { optional: true, max: 20 }),
+      name: v.str(b.name, 'name', { optional: partial, max: 160 }),
+      category: v.oneOf(b.category, 'category', ['AGENT', 'RETAIL'], { optional: partial }),
+      phone: v.str(b.phone, 'phone', { optional: true, max: 40 }),
+      address: v.str(b.address, 'address', { optional: true }),
+      village: v.str(b.village, 'village', { optional: true, max: 120 }),
+      lat: v.decimal(b.lat, 'lat', { optional: true }),
+      lng: v.decimal(b.lng, 'lng', { optional: true }),
+      bonus_bp: v.int(b.bonus_bp, 'bonus_bp', { optional: true, min: 0, max: 10000 }),
+      credit_limit: v.lak(b.credit_limit, 'credit_limit', { optional: true }),
+      note: v.str(b.note, 'note', { optional: true }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+    async beforeUpdate(row, data, t) {
+      if (data.category && data.category !== row.category) {
+        const used = await m.Sale.count({ where: { customer_id: row.id }, transaction: t });
+        if (used) throw AppError.conflict('Cannot change category of a customer that already has sales');
+      }
+    },
+  },
+  products: {
+    model: m.Product,
+    read: null,
+    write: 'products.manage',
+    search: ['code', 'name'],
+    filters: { kind: ['FILL', 'WATER', 'CAP', 'MATERIAL', 'TANK'] },
+    fields: (b, partial) => ({
+      code: v.str(b.code, 'code', { optional: partial, max: 20 }),
+      name: v.str(b.name, 'name', { optional: partial, max: 160 }),
+      unit: v.str(b.unit, 'unit', { optional: partial, max: 20 }),
+      kind: v.oneOf(b.kind, 'kind', ['FILL', 'WATER', 'CAP', 'MATERIAL', 'TANK'], { optional: partial }),
+      sale_price: v.lak(b.sale_price, 'sale_price', { optional: true }),
+      is_sellable: v.bool(b.is_sellable, 'is_sellable', { optional: true }),
+      track_stock: v.bool(b.track_stock, 'track_stock', { optional: true }),
+      min_stock: v.int(b.min_stock, 'min_stock', { optional: true, min: 0 }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+    async beforeUpdate(row, data, t) {
+      if (data.track_stock === false && row.track_stock && row.stock_qty !== 0) {
+        throw AppError.conflict('Stock must be 0 before turning off stock tracking');
+      }
+      if (data.kind && data.kind !== row.kind) {
+        const used = await m.SaleItem.count({ where: { product_id: row.id }, transaction: t });
+        if (used) throw AppError.conflict('Cannot change kind of a product that has been sold');
+      }
+    },
+  },
+  vehicles: {
+    model: m.Vehicle,
+    read: null,
+    write: 'settings.manage',
+    search: ['plate_no', 'name'],
+    fields: (b, partial) => ({
+      plate_no: v.str(b.plate_no, 'plate_no', { optional: partial, max: 30 }),
+      name: v.str(b.name, 'name', { optional: true, max: 80 }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+  },
+  suppliers: {
+    model: m.Supplier,
+    read: null,
+    write: 'purchases.manage',
+    search: ['name', 'phone'],
+    fields: (b, partial) => ({
+      name: v.str(b.name, 'name', { optional: partial, max: 160 }),
+      phone: v.str(b.phone, 'phone', { optional: true, max: 40 }),
+      address: v.str(b.address, 'address', { optional: true }),
+      note: v.str(b.note, 'note', { optional: true }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+  },
+  'expense-categories': {
+    model: m.ExpenseCategory,
+    read: null,
+    write: 'settings.manage',
+    search: ['code', 'name'],
+    fields: (b, partial) => ({
+      code: v.str(b.code, 'code', { optional: partial, max: 20 }),
+      name: v.str(b.name, 'name', { optional: partial, max: 120 }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+    async beforeUpdate(row, data) {
+      if (row.is_system && data.code && data.code !== row.code) throw AppError.conflict('System category codes cannot change');
+    },
+  },
+  'money-accounts': {
+    model: m.MoneyAccount,
+    read: null,
+    write: 'money.manage',
+    search: ['name', 'bank_name', 'account_no'],
+    filters: { type: ['CASH', 'BANK'] },
+    hidden: { balance: 'money.view' },
+    fields: (b, partial) => ({
+      name: v.str(b.name, 'name', { optional: partial, max: 120 }),
+      type: v.oneOf(b.type, 'type', ['CASH', 'BANK'], { optional: partial }),
+      holder_employee_id: v.id(b.holder_employee_id, 'holder_employee_id', { optional: true }),
+      bank_name: v.str(b.bank_name, 'bank_name', { optional: true, max: 60 }),
+      account_no: v.str(b.account_no, 'account_no', { optional: true, max: 60 }),
+      is_active: v.bool(b.is_active, 'is_active', { optional: true }),
+    }),
+    async beforeUpdate(row, data) {
+      if (data.type && data.type !== row.type && row.balance !== 0) throw AppError.conflict('Balance must be 0 before changing account type');
+      if (data.is_active === false && row.balance !== 0) throw AppError.conflict('Move the balance out before deactivating this account');
+    },
+  },
+};
+
+function entity(name) {
+  const e = ENTITIES[name];
+  if (!e) throw AppError.notFound();
+  return e;
+}
+
+const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, val]) => val !== null));
+
+function present(e, row, user) {
+  const data = row.get({ plain: true });
+  for (const [field, perm] of Object.entries(e.hidden || {})) {
+    if (!user.permissions.includes(perm)) delete data[field];
+  }
+  return data;
+}
+
+async function nextCode(e, data, t) {
+  const prefix = typeof e.codePrefix === 'function' ? e.codePrefix(data) : e.codePrefix;
+  const rows = await e.model.findAll({ where: { code: { [Op.like]: `${prefix}%` } }, attributes: ['code'], transaction: t, lock: t.LOCK.UPDATE });
+  const max = rows.reduce((acc, r) => Math.max(acc, Number(r.code.slice(prefix.length)) || 0), 0);
+  return `${prefix}${String(max + 1).padStart(3, '0')}`;
+}
+
+async function list(name, query, user, { limit, offset }) {
+  const e = entity(name);
+  const where = {};
+  if (query.active !== 'all') where.is_active = query.active === 'false' ? false : true;
+  for (const [field, allowed] of Object.entries(e.filters || {})) {
+    if (query[field] !== undefined) where[field] = v.oneOf(query[field], field, allowed);
+  }
+  if (query.q) {
+    const q = v.str(query.q, 'q', { max: 60 });
+    where[Op.or] = e.search.map((f) => ({ [f]: { [Op.like]: `%${q}%` } }));
+  }
+  const result = await e.model.findAndCountAll({ where, limit, offset, order: [[e.search[0], 'ASC']] });
+  return { rows: result.rows.map((r) => present(e, r, user)), count: result.count };
+}
+
+async function get(name, id, user) {
+  const e = entity(name);
+  const row = await e.model.findByPk(v.id(id, 'id'));
+  if (!row) throw AppError.notFound();
+  return present(e, row, user);
+}
+
+async function create(name, body, ctx) {
+  const e = entity(name);
+  const data = clean(e.fields(body || {}, false));
+  return sequelize.transaction(async (t) => {
+    if (e.codePrefix && !data.code) data.code = await nextCode(e, data, t);
+    const row = await e.model.create(data, { transaction: t });
+    await audit.log(ctx, { action: 'CREATE', table: e.model.tableName, recordId: row.id, after: row }, t);
+    return present(e, row, ctx.user);
+  });
+}
+
+async function update(name, id, body, ctx) {
+  const e = entity(name);
+  const data = clean(e.fields(body || {}, true));
+  if (!Object.keys(data).length) throw AppError.badRequest('Nothing to update');
+  return sequelize.transaction(async (t) => {
+    const row = await e.model.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
+    if (!row) throw AppError.notFound();
+    if (e.beforeUpdate) await e.beforeUpdate(row, data, t);
+    const before = row.get({ plain: true });
+    await row.update(data, { transaction: t });
+    await audit.log(ctx, { action: 'UPDATE', table: e.model.tableName, recordId: row.id, before, after: row }, t);
+    return present(e, row, ctx.user);
+  });
+}
+
+module.exports = { ENTITIES, entity, list, get, create, update };

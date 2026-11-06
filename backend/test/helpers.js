@@ -17,4 +17,19 @@ async function loginAs(username = process.env.ADMIN_USERNAME, password = process
   return res.body.token;
 }
 
-module.exports = { request, app, models, sequelize: models.sequelize, loginAs };
+// A user with the given role, logged in; returns its token
+async function userWithRole(username, roleCode, password = `${username}-pass-1`) {
+  const bcrypt = require('bcryptjs');
+  const role = await models.Role.findOne({ where: { code: roleCode } });
+  await models.User.findOrCreate({ where: { username }, defaults: { password_hash: await bcrypt.hash(password, 10), role_id: role.id } });
+  return loginAs(username, password);
+}
+
+// Tiny client: api(token).post('/sales', body) -> supertest response
+const api = (token) => ({
+  get: (url) => request(app).get(`/api${url}`).set('Authorization', `Bearer ${token}`),
+  post: (url, body) => request(app).post(`/api${url}`).set('Authorization', `Bearer ${token}`).send(body),
+  patch: (url, body) => request(app).patch(`/api${url}`).set('Authorization', `Bearer ${token}`).send(body),
+});
+
+module.exports = { request, app, models, sequelize: models.sequelize, loginAs, userWithRole, api };

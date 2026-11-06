@@ -48,4 +48,6 @@ cd frontend && npm run build
 - Phase 2 ฐานข้อมูล: 34 ตาราง migration + seed บน `water_plant` และ `water_plant_test`, models ครบ
 - โครง backend: auth (login, me, JWT 8h), permission middleware, error handler, money utils, เลขเอกสาร; เทสต์ 13/13
 - โครง frontend: login, sidebar ตามสิทธิ์, 3 ภาษา, dashboard ว่าง, หน้า module เป็น placeholder
-- ถัดไป: Phase 3 API ตามลำดับ ลูกค้า/ราคา → รับน้ำตัวแทน + แถม → รับเงิน → ค่าล้าง → เงินรายคน
+- Phase 3 API: master, ราคาลูกค้า, ขาย + แถม 12%, รับเงิน (FIFO/ตามถัง), ค่าล้าง + เทียบถัง, เงินรายคน โอน นับเงิน รายจ่าย; เทสต์ 43/43 รายการ endpoint ใน `docs/API.md`
+- seeder `20261106000002-records-viewall` ยังไม่ได้รันบน `water_plant` (รันบนฐานทดสอบแล้ว)
+- ถัดไป: Phase 4 หน้าจอ ตามลำดับ ขาย/รับน้ำตัวแทน → รับเงิน → ค่าล้าง → เงินรายคน → ข้อมูลหลัก

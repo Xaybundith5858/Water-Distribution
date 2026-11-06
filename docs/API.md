@@ -1,0 +1,79 @@
+# API (Phase 3)
+
+Base `/api`. All endpoints except `/health` and `/auth/login` need `Authorization: Bearer <token>`.
+Money is whole kip (integer). Errors are `{ error: { code, message, details } }`; the `code` field carries
+the business reason, e.g. `INSUFFICIENT_FUNDS`, `INSUFFICIENT_STOCK`, `PRICE_NOT_SET`, `OVERPAYMENT`, `HAS_PAYMENTS`.
+Lists take `?page=&limit=` (max 200) and return `{ data, page, limit, total }`.
+
+## Master data
+| Method | Path | Permission |
+|---|---|---|
+| GET/POST | `/master/:entity` | read / write per entity |
+| GET/PATCH | `/master/:entity/:id` | read / write per entity |
+| GET | `/customers/:id/prices` | customers.view |
+| POST | `/customers/:id/prices` `{product_id, price, effective_from}` | customers.manage |
+
+Entities: `employees` (write settings.manage; salary hidden without payroll.manage), `customers` (customers.view / customers.manage),
+`products` (products.manage), `vehicles`, `expense-categories` (settings.manage), `suppliers` (purchases.manage),
+`money-accounts` (money.manage; balance hidden without money.view). Rows are deactivated (`is_active:false`), never deleted.
+List filters: `?q=` search, `?active=true|false|all`, plus `category`, `kind` or `type` per entity.
+
+## Sales and free tanks
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/sales?date_from&date_to&channel&shift&customer_id&status&payment_status` | sales.view |
+| POST | `/sales/quote` (same body as create, saves nothing) | sales.create |
+| POST | `/sales` `{sale_date, shift, channel, customer_id, discount?, note?, items:[{product_id, qty, gift_qty?}], payment?}` | sales.create |
+| GET | `/sales/:id` | sales.view |
+| POST | `/sales/:id/void` `{reason}` | sales.void |
+| GET | `/bonus-periods?period&customer_id` | sales.view |
+| POST | `/bonus-periods/generate` `{period}` | customers.manage |
+| POST | `/bonus-periods/manual` `{customer_id, period, entitled_qty, base_qty?, note}` | settings.manage |
+
+- The price comes from the customer's price on the sale date, otherwise the product price. The client never sends prices.
+- For an AGENT, FILL tanks first draw from the month's open bonus period and are split into a `BONUS` line (0 kip) plus a charged line.
+  `gift_qty` is a separate `GIFT` free amount.
+- `generate`: entitled = previous month's charged FILL tanks × bonus_bp, rounded half up. The previous month then closes,
+  so free tanks do not carry over (assumption B1).
+- A void needs its payments voided first. It returns stock and the free tanks used.
+- Without `records.viewAll`, a user sees only the sales and payments they recorded.
+
+## Payments
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/payments?date_from&date_to&customer_id&method&money_account_id&status` | payments.view |
+| POST | `/payments` `{customer_id, amount? \| tank_count?, method, money_account_id, paid_at?, transfer_ref?, allocations?}` | payments.create |
+| GET | `/payments/:id` | payments.view |
+| POST | `/payments/:id/void` `{reason}` | payments.void |
+
+- `tank_count` sets the amount to tanks × the current FILL price. If both are sent, they must match.
+- CASH goes into a CASH account and TRANSFER into a BANK account.
+- Without `allocations`, the payment settles the oldest bills first. Paying more than is owed is refused (no prepayment rule yet).
+
+## Production (washing)
+| Method | Path | Permission |
+|---|---|---|
+| GET/POST | `/production/batches` `{batch_date, qty_washed, worker_ids[], shift?, team_name?, caps_used?}` | production.view / production.manage |
+| GET | `/production/batches/:id` | production.view |
+| POST | `/production/batches/:id/void` `{reason}` | production.manage |
+| GET | `/production/reconcile?date_from&date_to` (washed vs FILL tanks out per day) | production.view |
+| GET | `/production/wages?period=YYYY-MM` | payroll.manage |
+
+The wage is qty × `company_settings.wash_rate`, split equally. Leftover kip goes to the first workers listed (assumption B5).
+Caps are taken from CAP stock.
+
+## Money and expenses
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/money/summary` | money.view |
+| GET | `/money/accounts/:id/movements` | money.view |
+| POST | `/money/adjustments` `{source: OPENING\|ADJUST, money_account_id, amount, note}` | money.manage |
+| GET/POST | `/money/transfers` `{from_account_id, to_account_id, amount}` | money.view / money.manage |
+| POST | `/money/transfers/:id/void` `{reason}` | money.manage |
+| GET/POST | `/money/cash-counts` `{money_account_id, counted_amount}` | money.view / money.manage |
+| GET/POST | `/expenses` `{expense_date, category_id, amount, money_account_id, description, currency?, foreign_amount?}` | expenses.view / expenses.manage |
+| GET | `/expenses/:id` | expenses.view |
+| POST | `/expenses/:id/void` `{reason}` | expenses.manage |
+
+- No account may go below 0. Enter the opening balance first; OPENING is allowed once, before any other movement.
+- A cash count only records the difference. The owner settles it with ADJUST.

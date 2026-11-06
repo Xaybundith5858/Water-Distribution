@@ -1,7 +1,10 @@
 const { Router } = require('express');
 const { sequelize } = require('../models');
-const { authenticate } = require('../middlewares/auth');
+const { authenticate, requirePermission: can } = require('../middlewares/auth');
 const authController = require('../controllers/authController');
+const master = require('../controllers/masterController');
+const sales = require('../controllers/salesController');
+const ops = require('../controllers/operationsController');
 
 const router = Router();
 
@@ -12,5 +15,55 @@ router.get('/health', async (req, res) => {
 
 router.post('/auth/login', authController.login);
 router.get('/auth/me', authenticate, authController.me);
+
+router.use(authenticate);
+
+// Sales and the agents' monthly free tanks
+router.get('/sales', can('sales.view'), sales.listSales);
+router.post('/sales/quote', can('sales.create'), sales.quoteSale);
+router.post('/sales', can('sales.create'), sales.createSale);
+router.get('/sales/:id', can('sales.view'), sales.getSale);
+router.post('/sales/:id/void', can('sales.void'), sales.voidSale);
+router.get('/bonus-periods', can('sales.view'), sales.listBonus);
+router.post('/bonus-periods/generate', can('customers.manage'), sales.generateBonus);
+router.post('/bonus-periods/manual', can('settings.manage'), sales.setBonus);
+
+router.get('/payments', can('payments.view'), sales.listPayments);
+router.post('/payments', can('payments.create'), sales.createPayment);
+router.get('/payments/:id', can('payments.view'), sales.getPayment);
+router.post('/payments/:id/void', can('payments.void'), sales.voidPayment);
+
+// Washing batches and wages
+router.get('/production/batches', can('production.view'), ops.listBatches);
+router.post('/production/batches', can('production.manage'), ops.createBatch);
+router.get('/production/batches/:id', can('production.view'), ops.getBatch);
+router.post('/production/batches/:id/void', can('production.manage'), ops.voidBatch);
+router.get('/production/reconcile', can('production.view'), ops.reconcile);
+router.get('/production/wages', can('payroll.manage'), ops.wages);
+
+// Money per holder
+router.get('/money/summary', can('money.view'), ops.moneySummary);
+router.get('/money/accounts/:id/movements', can('money.view'), ops.movements);
+router.post('/money/adjustments', can('money.manage'), ops.adjust);
+router.get('/money/transfers', can('money.view'), ops.listTransfers);
+router.post('/money/transfers', can('money.manage'), ops.createTransfer);
+router.post('/money/transfers/:id/void', can('money.manage'), ops.voidTransfer);
+router.get('/money/cash-counts', can('money.view'), ops.listCashCounts);
+router.post('/money/cash-counts', can('money.manage'), ops.createCashCount);
+
+router.get('/expenses', can('expenses.view'), ops.listExpenses);
+router.post('/expenses', can('expenses.manage'), ops.createExpense);
+router.get('/expenses/:id', can('expenses.view'), ops.getExpense);
+router.post('/expenses/:id/void', can('expenses.manage'), ops.voidExpense);
+
+// Customer prices before the generic master routes so /customers/:id/prices is not taken as an entity
+router.get('/customers/:id/prices', can('customers.view'), master.listPrices);
+router.post('/customers/:id/prices', can('customers.manage'), master.setPrice);
+
+// Reference data; permission depends on the entity, checked in the controller
+router.get('/master/:entity', master.list);
+router.post('/master/:entity', master.create);
+router.get('/master/:entity/:id', master.get);
+router.patch('/master/:entity/:id', master.update);
 
 module.exports = router;
