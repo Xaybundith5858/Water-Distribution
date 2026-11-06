@@ -2,7 +2,7 @@
   <div>
     <v-btn variant="text" size="small" prepend-icon="mdi-arrow-left" class="back" to="/delivery">{{ t('delivery.back') }}</v-btn>
 
-    <v-alert v-if="loadError" type="error" density="compact" class="mb-4">{{ loadError }}</v-alert>
+    <ErrorState v-if="loadError" :message="loadError" class="mb-4" @retry="load()" />
     <v-skeleton-loader v-if="!run && !loadError" type="article" />
 
     <template v-if="run">
@@ -186,6 +186,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';

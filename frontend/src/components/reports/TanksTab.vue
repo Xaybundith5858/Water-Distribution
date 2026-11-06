@@ -1,7 +1,7 @@
 <template>
   <div>
     <RangeBar v-model="range" />
-    <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
+    <ErrorState v-if="error" :message="error" @retry="load()" />
     <div v-else-if="!data" class="r-kpis"><v-skeleton-loader v-for="i in 4" :key="i" type="article" class="r-skel" /></div>
     <template v-else>
       <div class="r-kpis r-kpis-5">
@@ -68,6 +68,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 // Plant tanks: held by each customer now, on open runs now, out and back in the chosen range
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -84,7 +85,7 @@ import { kip, qty, shortDate } from '@/utils/format';
 const { t } = useI18n();
 const range = reactive({ ...presets().thisMonth });
 const search = ref('');
-const { data, error } = useReport(() => (range.from && range.to ? `/reports/tanks?date_from=${range.from}&date_to=${range.to}` : null));
+const { data, error, load } = useReport(() => (range.from && range.to ? `/reports/tanks?date_from=${range.from}&date_to=${range.to}` : null));
 
 const rows = computed(() => {
   const list = data.value?.customers || [];

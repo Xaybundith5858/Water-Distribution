@@ -1,7 +1,7 @@
 <template>
   <div>
     <RangeBar v-model="range" />
-    <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
+    <ErrorState v-if="error" :message="error" @retry="load()" />
     <div v-else-if="!data" class="r-kpis"><v-skeleton-loader v-for="i in 3" :key="i" type="article" class="r-skel" /></div>
     <ReportSection v-else-if="!data.bills && !data.expenses"><EmptyState icon="mdi-finance" :title="t('reports.noProfit')" /></ReportSection>
     <template v-else>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
@@ -63,7 +64,7 @@ import { ICON } from '@/utils/icons';
 const { t } = useI18n();
 const range = reactive({ ...presets().thisMonth });
 const url = (r) => (r.from && r.to ? `/reports/profit?date_from=${r.from}&date_to=${r.to}` : null);
-const { data, error } = useReport(() => url(range));
+const { data, error, load } = useReport(() => url(range));
 const prev = computed(() => (range.from && range.to ? previousRange(range) : { from: '', to: '' }));
 const { data: before } = useReport(() => url(prev.value));
 const cmp = computed(() => ({

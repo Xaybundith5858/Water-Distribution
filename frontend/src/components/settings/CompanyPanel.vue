@@ -1,6 +1,6 @@
 <template>
   <div class="company">
-    <v-alert v-if="loadError" type="error" density="compact" class="ma-4">{{ loadError }}</v-alert>
+    <ErrorState v-if="loadError" :message="loadError" class="ma-4" />
     <v-skeleton-loader v-else-if="!form" type="article" />
     <div v-else class="layout">
       <section>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

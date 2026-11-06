@@ -12,7 +12,7 @@
         <v-select v-model="list.filters.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" density="compact" hide-details clearable />
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
       </div>
-      <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+      <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
 
       <v-data-table-server
         v-model:page="list.page.value"
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

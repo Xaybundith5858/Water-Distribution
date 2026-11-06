@@ -1,6 +1,8 @@
 <template>
   <div>
-    <PageHeader :title="t('nav.customers')" :subtitle="t('customers.subtitle')" />
+    <PageHeader :title="t('nav.customers')" :subtitle="t('customers.subtitle')">
+      <v-btn v-if="auth.can('customers.manage')" color="primary" variant="flat" :prepend-icon="ICON.add" @click="crud?.add()">{{ t('customers.add') }}</v-btn>
+    </PageHeader>
     <v-card>
       <MasterCrud
         ref="crud"
@@ -12,6 +14,7 @@
         :extra-headers="[{ title: '', key: 'actions', align: 'end', sortable: false }]"
         :form-extras="['province_id', 'district_id']"
         :dialog-width="760"
+        header-add
       >
         <template #field-village_id="{ form }">
           <AreaPicker v-model="form.village_id" :province-id="form.province_id" :district-id="form.district_id" />

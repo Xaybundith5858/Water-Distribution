@@ -210,7 +210,7 @@ html, body {
   border-bottom-color: var(--c-divider) !important;
 }
 .v-table > .v-table__wrapper > table > tbody > tr:hover > td {
-  background: #fafbfc;
+  background: var(--c-hover);
 }
 .v-table > .v-table__wrapper > table > tbody > tr:last-child > td {
   border-bottom: 0 !important;
@@ -530,4 +530,21 @@ tr:hover .row-act.v-btn,
   .rsec {
     break-inside: avoid;
   }
+}
+
+/* ---------- Alerts: soft tint + a colored left edge, not a solid band ---------- */
+.v-alert.v-alert--variant-tonal {
+  border-left: 3px solid currentColor;
+  border-radius: var(--r-sm);
+}
+.v-alert.v-alert--variant-tonal > .v-alert__underlay {
+  opacity: 0.07;
+}
+.v-alert.v-alert--variant-tonal .v-alert__content {
+  color: var(--c-text);
+}
+/* A list that failed to load shows the error, not an empty table that reads "nothing here" */
+.error-state ~ .v-data-table,
+.error-state ~ .v-table {
+  display: none;
 }

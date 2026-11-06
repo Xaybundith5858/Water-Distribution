@@ -14,7 +14,7 @@
 
       <!-- On hand -->
       <template v-if="tab === 'onhand'">
-        <v-alert v-if="overview.error" type="error" density="compact" class="ma-4">{{ overview.error }}</v-alert>
+        <ErrorState v-if="overview.error" :message="overview.error" class="ma-4" @retry="loadOverview()" />
         <v-alert v-else-if="overview.low_count" type="warning" variant="tonal" density="compact" class="ma-4">{{ t('stock.lowAlert', { n: overview.low_count }) }}</v-alert>
         <v-data-table
           :headers="onHandHeaders"
@@ -54,7 +54,7 @@
           <DateField v-model="moves.filters.date_from" :label="t('common.from')" density="compact" hide-details />
           <DateField v-model="moves.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         </div>
-        <v-alert v-if="moves.error.value" type="error" density="compact" class="ma-4">{{ moves.error.value }}</v-alert>
+        <ErrorState v-if="moves.error.value" :message="moves.error.value" class="ma-4" @retry="moves.load()" />
         <v-data-table-server
           v-model:page="moves.page.value"
           :items-per-page="moves.limit"
@@ -111,6 +111,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

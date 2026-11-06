@@ -8,7 +8,7 @@
         {{ t('bonus.generate') }}
       </v-btn>
     </div>
-    <v-alert v-if="error" type="error" density="compact" class="ma-4">{{ error }}</v-alert>
+    <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
     <v-alert v-if="skipped.length" type="warning" density="compact" class="ma-4">
       {{ t('bonus.skipped', { names: skipped.join(', ') }) }}
     </v-alert>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

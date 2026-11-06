@@ -7,7 +7,7 @@
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'sales' }">{{ t('sales.new') }}</v-btn>
     </PageHeader>
 
-    <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
+    <ErrorState v-if="error" :message="error" class="mb-4" @retry="load(day)" />
     <div v-if="!data && !error" class="kpis wide">
       <v-skeleton-loader v-for="n in 5" :key="n" type="article" class="skel" />
     </div>
@@ -49,7 +49,8 @@
         </template>
       </div>
 
-      <div class="grid" :class="{ single: !trend }">
+      <div class="grid" :class="{ single: !trend && !runs }">
+        <div v-if="trend || runs" class="col">
         <v-card v-if="trend">
           <div class="card-head">
             <h3>{{ t('dashboard.trendTitle') }}</h3>
@@ -70,13 +71,40 @@
           </div>
         </v-card>
 
+        <v-card v-if="runs">
+          <div class="card-head">
+            <h3>{{ t('dashboard.deliveryTitle') }}</h3>
+            <router-link :to="{ name: 'delivery' }">{{ t('nav.delivery') }}</router-link>
+          </div>
+          <template v-if="runs.length">
+            <div class="dl-stats">
+              <div><span class="dl-num num">{{ qty(stops.delivered) }}<span class="dl-of"> / {{ qty(stops.total) }}</span></span><span class="dl-lbl">{{ t('dashboard.stopsDone') }}</span></div>
+              <div><span class="dl-num num">{{ qty(stops.pending) }}</span><span class="dl-lbl">{{ t('dashboard.stopsPending') }}</span></div>
+              <div><span class="dl-num num" :class="{ warn: stops.skipped }">{{ qty(stops.skipped) }}</span><span class="dl-lbl">{{ t('dashboard.stopsSkipped') }}</span></div>
+              <div><span class="dl-num num">{{ qty(loaded) }}</span><span class="dl-lbl">{{ t('dashboard.tanksLoaded') }}</span></div>
+            </div>
+            <v-progress-linear :model-value="stopsPct" color="primary" height="6" rounded class="dl-bar" :aria-label="t('dashboard.stopsDone')" />
+            <v-table density="compact">
+              <tbody>
+                <tr v-for="r in runs" :key="r.id" class="dl-row" @click="router.push({ name: 'delivery-run', params: { id: r.id } })">
+                  <td>{{ r.run_no }}<span class="cell-sub">{{ r.vehicle?.plate_no }} · {{ r.driver?.nickname }} · {{ t(`shift.${r.shift}`) }}</span></td>
+                  <td class="num">{{ r.stop_counts.delivered }} / {{ r.stop_counts.total }}</td>
+                  <td class="dl-status"><StatusChip :value="r.status" /></td>
+                </tr>
+              </tbody>
+            </v-table>
+          </template>
+          <EmptyState v-else compact icon="mdi-map-marker-path" :title="t('dashboard.noRuns')" />
+        </v-card>
+        </div>
+
         <v-card>
           <div class="card-head">
             <h3>{{ t('dashboard.todo') }}</h3>
             <span v-if="todo.length" class="count-pill">{{ todo.length }}</span>
           </div>
           <ul v-if="todo.length" class="todo">
-            <li v-for="item in todo" :key="item.key">
+            <li v-for="item in todoShown" :key="item.key">
               <router-link :to="item.to" class="todo-row">
                 <span class="todo-ic" :class="`tone-${item.tone}`"><v-icon :icon="item.icon" size="18" /></span>
                 <span class="todo-text">
@@ -87,7 +115,10 @@
               </router-link>
             </li>
           </ul>
-          <EmptyState v-else compact icon="mdi-check-circle-outline" :title="t('dashboard.todoNone')" />
+          <div v-if="todo.length > TODO_MAX" class="todo-more">
+            <v-btn variant="text" size="small" @click="todoAll = !todoAll">{{ todoAll ? t('common.showLess') : t('common.showAll', { n: todo.length }) }}</v-btn>
+          </div>
+          <EmptyState v-if="!todo.length" compact icon="mdi-check-circle-outline" :title="t('dashboard.todoNone')" />
         </v-card>
       </div>
 
@@ -141,14 +172,14 @@
         <v-table v-if="recent.length">
           <thead>
             <tr>
-              <th>{{ t('common.date') }}</th><th>{{ t('sales.customer') }}</th><th class="d-none d-sm-table-cell">{{ t('sales.channel') }}</th>
+              <th class="d-none d-sm-table-cell">{{ t('common.date') }}</th><th>{{ t('sales.customer') }}</th><th class="d-none d-sm-table-cell">{{ t('sales.channel') }}</th>
               <th class="num">{{ t('sales.grandTotal') }}</th><th class="num d-none d-sm-table-cell">{{ t('sales.balance') }}</th><th>{{ t('common.status') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="s in recent" :key="s.id" :class="{ void: s.status === 'VOID' }">
-              <td>{{ shortDate(s.sale_date) }}<span class="cell-sub">{{ s.sale_no }}</span></td>
-              <td>{{ s.customer.name }}</td>
+              <td class="d-none d-sm-table-cell">{{ shortDate(s.sale_date) }}<span class="cell-sub">{{ s.sale_no }}</span></td>
+              <td>{{ s.customer.name }}<span class="cell-sub d-sm-none">{{ shortDate(s.sale_date) }} · <span class="nowrap">{{ s.sale_no }}</span></span></td>
               <td class="d-none d-sm-table-cell">{{ t(`channel.${s.channel}`) }}</td>
               <td class="num"><span :class="{ struck: s.status === 'VOID' }">{{ kip(s.grand_total) }}</span></td>
               <td class="num d-none d-sm-table-cell owing">{{ s.status !== 'VOID' && s.balance_due ? kip(s.balance_due) : '' }}</td>
@@ -163,8 +194,10 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useApiError } from '@/composables/useApiError';
@@ -178,6 +211,7 @@ import DateField from '@/components/DateField.vue';
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();
+const router = useRouter();
 const toMessage = useApiError();
 
 const today = todayISO();
@@ -188,6 +222,9 @@ const summary = ref(null);
 const receivables = ref(null);
 const stock = ref(null);
 const recent = ref(null);
+const runs = ref(null);
+const todoAll = ref(false);
+const TODO_MAX = 5;
 const error = ref('');
 const trendBy = ref('revenue');
 
@@ -218,6 +255,16 @@ const trend = computed(() => {
   });
 });
 const trendMax = computed(() => (trend.value ? Math.max(...trend.value.map((d) => d.value)) : 0));
+
+// Delivery runs of the chosen day (void runs left out): stops done of all stops, tanks loaded
+const stops = computed(() => (runs.value || []).reduce((a, r) => ({
+  total: a.total + r.stop_counts.total - r.stop_counts.carried,
+  delivered: a.delivered + r.stop_counts.delivered,
+  pending: a.pending + r.stop_counts.pending,
+  skipped: a.skipped + r.stop_counts.skipped,
+}), { total: 0, delivered: 0, pending: 0, skipped: 0 }));
+const loaded = computed(() => (runs.value || []).reduce((a, r) => a + r.qty_loaded, 0));
+const stopsPct = computed(() => (stops.value.total ? Math.round((stops.value.delivered * 100) / stops.value.total) : 0));
 
 const todo = computed(() => {
   const items = [];
@@ -257,6 +304,7 @@ const todo = computed(() => {
   }
   return items;
 });
+const todoShown = computed(() => (todoAll.value ? todo.value : todo.value.slice(0, TODO_MAX)));
 
 async function load(d) {
   error.value = '';
@@ -269,17 +317,19 @@ async function load(d) {
     can('reports.view') ? api('/reports/receivables') : null,
     can('stock.view') ? api('/stock') : null,
     can('sales.view') ? api('/sales?page=1&limit=6') : null,
+    can('delivery.view') ? api(`/delivery/runs?page=1&limit=20&date_from=${d}&date_to=${d}`) : null,
   ];
-  const [main, before, sum, rec, st, sales] = await Promise.allSettled(calls);
+  const [main, before, sum, rec, st, sales, dl] = await Promise.allSettled(calls);
   if (day.value !== d) return; // the user picked another day meanwhile
   const value = (r) => (r.status === 'fulfilled' ? r.value : null);
-  const failed = [main, before, sum, rec, st, sales].find((r) => r.status === 'rejected');
+  const failed = [main, before, sum, rec, st, sales, dl].find((r) => r.status === 'rejected');
   if (failed) error.value = toMessage(failed.reason);
   prev.value = value(before);
   summary.value = value(sum);
   receivables.value = value(rec);
   stock.value = value(st)?.data ?? null;
   recent.value = value(sales)?.data ?? null;
+  runs.value = value(dl)?.data?.filter((r) => r.status !== 'VOID') ?? null;
   data.value = value(main);
 }
 
@@ -314,8 +364,57 @@ watch(day, (d) => d && load(d), { immediate: true });
 .grid.single {
   grid-template-columns: minmax(0, 1fr);
 }
-.grid > .v-card {
-  height: 100%;
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.dl-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+}
+.dl-stats > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dl-num {
+  display: block;
+  text-align: left;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.dl-num.warn {
+  color: var(--c-warning);
+}
+.dl-of {
+  font-size: var(--fs-md);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.dl-lbl {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.dl-bar {
+  margin: 0 var(--sp-5) var(--sp-3);
+  width: auto;
+}
+.dl-row {
+  cursor: pointer;
+}
+.dl-status {
+  width: 1%;
+  white-space: nowrap;
+}
+.todo-more {
+  border-top: 1px solid var(--c-divider);
+  padding: var(--sp-1) var(--sp-3);
+  text-align: center;
 }
 .seg {
   height: 30px !important;
@@ -474,6 +573,9 @@ watch(day, (d) => d && load(d), { immediate: true });
 .owing {
   color: var(--c-error);
 }
+.nowrap {
+  white-space: nowrap;
+}
 .struck {
   text-decoration: line-through;
 }
@@ -509,7 +611,7 @@ tr.void td {
   }
   /* an odd last card takes the full row instead of leaving half a row empty */
   .kpis > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+    grid-column: 1 / -1 !important;
   }
   .chart-wrap {
     padding: var(--sp-5) var(--sp-3) var(--sp-3);
@@ -522,6 +624,13 @@ tr.void td {
   }
   .todo-row {
     padding: var(--sp-3) var(--sp-4);
+  }
+  .dl-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .dl-bar {
+    margin: 0 var(--sp-4) var(--sp-3);
   }
 }
 </style>

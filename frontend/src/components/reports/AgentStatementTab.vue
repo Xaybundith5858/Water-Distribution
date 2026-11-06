@@ -6,7 +6,7 @@
     </div>
     <div>
       <v-alert v-if="companyError" type="warning" density="compact" class="mb-3 no-print">{{ companyError }}</v-alert>
-      <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
+      <ErrorState v-if="error" :message="error" @retry="load()" />
       <ReportSection v-else-if="!customerId"><EmptyState icon="mdi-account-search-outline" :title="t('reports.pickAgent')" /></ReportSection>
       <v-skeleton-loader v-else-if="!data" type="table" />
       <template v-else>
@@ -69,6 +69,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -93,7 +94,7 @@ const toMessage = useApiError();
 api('/company').then((c) => (company.value = c)).catch((err) => (companyError.value = toMessage(err)));
 
 const periodLabel = computed(() => period.value.split('-').reverse().join('/'));
-const { data, error } = useReport(() => (customerId.value && period.value ? `/reports/agent-statement?customer_id=${customerId.value}&period=${period.value}` : null));
+const { data, error, load } = useReport(() => (customerId.value && period.value ? `/reports/agent-statement?customer_id=${customerId.value}&period=${period.value}` : null));
 
 const paymentLabel = (l) => [t(`method.${l.method}`), l.tank_count ? t('reports.forTanks', { n: qty(l.tank_count) }) : ''].filter(Boolean).join(' · ');
 defineExpose({

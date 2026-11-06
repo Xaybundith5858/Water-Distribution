@@ -24,7 +24,7 @@
           <div class="filter-bar">
             <MonthField v-model="period" :label="t('payroll.period')" :max="thisMonth" density="compact" hide-details />
           </div>
-          <v-alert v-if="error" type="error" density="compact" class="ma-4">{{ error }}</v-alert>
+          <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
           <v-data-table :headers="headers" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
             <template #item.nickname="{ item }">
               <div>{{ item.nickname }}</div>
@@ -63,7 +63,7 @@
             <v-select v-model="advList.filters.employee_id" :items="employees.items.value" :item-title="empTitle" item-value="id" :label="t('payroll.employee')" density="compact" hide-details clearable />
             <v-switch v-model="advList.filters.open" true-value="true" :false-value="null" :label="t('payroll.openOnly')" color="primary" density="compact" hide-details />
           </div>
-          <v-alert v-if="advList.error.value" type="error" density="compact" class="ma-4">{{ advList.error.value }}</v-alert>
+          <ErrorState v-if="advList.error.value" :message="advList.error.value" class="ma-4" @retry="advList.load()" />
           <v-data-table-server
             v-model:page="advList.page.value"
             :items-per-page="advList.limit"
@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

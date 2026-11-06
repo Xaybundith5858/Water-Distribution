@@ -8,7 +8,7 @@
       </template>
     </PageHeader>
 
-    <v-alert v-if="summaryError" type="error" density="compact" class="mb-4">{{ summaryError }}</v-alert>
+    <ErrorState v-if="summaryError" :message="summaryError" class="mb-4" @retry="loadSummary()" />
     <v-card v-if="summary && !summary.accounts.length">
       <EmptyState icon="mdi-wallet-outline" :title="t('money.emptyTitle')" :body="t('money.emptyBody')" />
     </v-card>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

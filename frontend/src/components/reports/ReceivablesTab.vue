@@ -1,6 +1,6 @@
 <template>
   <div>
-    <v-alert v-if="error" type="error" density="compact">{{ error }}</v-alert>
+    <ErrorState v-if="error" :message="error" @retry="load()" />
     <div v-else-if="!data" class="r-kpis"><v-skeleton-loader v-for="i in 3" :key="i" type="article" class="r-skel" /></div>
     <ReportSection v-else-if="!data.customers.length"><EmptyState icon="mdi-check-circle-outline" :title="t('reports.noOwing')" /></ReportSection>
     <template v-else>
@@ -69,6 +69,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
@@ -83,7 +84,7 @@ import { ICON } from '@/utils/icons';
 
 defineEmits(['statement']);
 const { t } = useI18n();
-const { data, error } = useReport(() => '/reports/receivables');
+const { data, error, load } = useReport(() => '/reports/receivables');
 const rows = computed(() => data.value?.customers || []);
 const overdue = computed(() => rows.value.filter((c) => c.overdue));
 const overdueAmount = computed(() => overdue.value.reduce((s, c) => s + c.owing, 0));

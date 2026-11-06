@@ -5,9 +5,9 @@
       <v-select v-for="f in filterFields" :key="f.key" v-model="list.filters[f.key]" :items="optionsOf(f)" :label="t(f.label)" density="compact" hide-details clearable />
       <v-select v-model="list.filters.active" :items="activeItems" :label="t('common.status')" density="compact" hide-details />
       <v-spacer />
-      <v-btn v-if="canWrite" color="primary" variant="flat" prepend-icon="mdi-plus" @click="edit(null)">{{ t('common.add') }}</v-btn>
+      <v-btn v-if="canWrite && !headerAdd" color="primary" variant="flat" prepend-icon="mdi-plus" @click="edit(null)">{{ t('common.add') }}</v-btn>
     </div>
-    <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+    <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
 
     <v-data-table-server
       v-model:page="list.page.value"
@@ -91,6 +91,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -119,6 +120,8 @@ const props = defineProps({
   extraHeaders: { type: Array, default: () => [] },
   formExtras: { type: Array, default: () => [] },
   dialogWidth: { type: [Number, String], default: 560 },
+  // The page header carries the Add button (a full page); panels inside settings keep it in the filter bar
+  headerAdd: { type: Boolean, default: false },
 });
 const emit = defineEmits(['saved']);
 const { t } = useI18n();
@@ -217,7 +220,7 @@ async function save() {
   }
 }
 
-defineExpose({ reload: list.load });
+defineExpose({ reload: list.load, add: () => edit(null) });
 </script>
 
 <style scoped>

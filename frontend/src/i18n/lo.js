@@ -32,7 +32,7 @@ export default {
   },
   common: {
     logout: 'ອອກຈາກລະບົບ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
-    time: 'ເວລາ', done: 'ຕົກລົງ', badDate: 'ວັນທີບໍ່ຖືກ (ວັນ/ເດືອນ/ປີ)', dateOutOfRange: 'ວັນທີຕ້ອງຢູ່ລະຫວ່າງ {min} ຫາ {max}', reset: 'ລ້າງ', print: 'ພິມ', exportCsv: 'ດາວໂຫຼດ CSV', showAll: 'ເບິ່ງທັງໝົດ {n}', showLess: 'ຫຍໍ້ລົງ',
+    retry: 'ລອງໃໝ່', time: 'ເວລາ', done: 'ຕົກລົງ', badDate: 'ວັນທີບໍ່ຖືກ (ວັນ/ເດືອນ/ປີ)', dateOutOfRange: 'ວັນທີຕ້ອງຢູ່ລະຫວ່າງ {min} ຫາ {max}', reset: 'ລ້າງ', print: 'ພິມ', exportCsv: 'ດາວໂຫຼດ CSV', showAll: 'ເບິ່ງທັງໝົດ {n}', showLess: 'ຫຍໍ້ລົງ',
     save: 'ບັນທຶກ', cancel: 'ຍົກເລີກ', close: 'ປິດ', add: 'ເພີ່ມ', edit: 'ແກ້ໄຂ', remove: 'ລຶບລາຍການ', search: 'ຄົ້ນຫາ',
     date: 'ວັນທີ', from: 'ແຕ່', to: 'ຫາ', amount: 'ຈຳນວນເງິນ', note: 'ໝາຍເຫດ', status: 'ສະຖານະ', total: 'ລວມ',
     kip: 'ກີບ', tanks: 'ຕຸກ', void: 'ຍົກເລີກ', saved: 'ບັນທຶກແລ້ວ', voided: 'ຍົກເລີກແລ້ວ', recordedBy: 'ບັນທຶກໂດຍ',
@@ -41,7 +41,7 @@ export default {
     sale: 'ລາຄາມາຈາກລາຄາລູກຄ້າ ຫຼື ລາຄາສິນຄ້າ ແກ້ຕອນຂາຍບໍ່ໄດ້', payment: 'ເງິນເຂົ້າບັນຊີທີ່ເລືອກ ແລະ ຕັດໜີ້ບິນທີ່ຍັງຄ້າງ', expense: 'ເງິນອອກຈາກບັນຊີທີ່ເລືອກທັນທີທີ່ບັນທຶກ', purchase: 'ເພີ່ມສາງ ແລະ ລົງລາຍຈ່າຍພ້ອມກັນ', wash: 'ຄ່າລ້າງຄິດຕາມຈຳນວນຕຸກທີ່ລ້າງ', openingDebt: 'ໜີ້ທີ່ຄ້າງກ່ອນເລີ່ມໃຊ້ລະບົບ ບໍ່ນັບເປັນລາຍຮັບ', run: 'ເລືອກລູກຄ້າ ແລະ ຈັດຄິວກ່ອນອອກລົດ', deliver: 'ລາຄາມາຈາກລະບົບ ສົ່ງໄດ້ບໍ່ເກີນທີ່ເຫຼືອເທິງລົດ', closeRun: 'ນັບຕຸກເຕັມທີ່ກັບມາ ຈຸດທີ່ຍັງບໍ່ໄດ້ສົ່ງຈະລໍຖ້ຽວຕໍ່ໄປ', payrollPay: 'ຈ່າຍສຸດທິ ລົງລາຍຈ່າຍ ແລະ ຕັດເງິນຈາກບັນຊີທີ່ເລືອກ', advance: 'ຫັກອອກຈາກເງິນເດືອນຂອງເດືອນນັ້ນ',
   },
   dashboard: {
-    greeting: 'ສະບາຍດີ, {name}', today: 'ມື້ນີ້',
+    deliveryTitle: 'ຖ້ຽວສົ່ງນ້ຳ', stopsDone: 'ຈຸດສົ່ງແລ້ວ', stopsPending: 'ລໍສົ່ງ', stopsSkipped: 'ຂ້າມ', tanksLoaded: 'ຕຸກຂຶ້ນລົດ', noRuns: 'ບໍ່ມີຖ້ຽວສົ່ງໃນວັນທີ່ເລືອກ', greeting: 'ສະບາຍດີ, {name}', today: 'ມື້ນີ້',
     tanksOut: 'ຕຸກອອກ', charged: 'ຄິດເງິນ', bonus: 'ແຖມ', gift: 'ໃຫ້ຟຣີ', water: 'ນ້ຳຕຸກໂຮງງານ',
     washed: 'ລ້າງແລ້ວ', noWash: 'ຍັງບໍ່ມີການລ້າງ', washMatches: 'ກົງກັບຕຸກອອກ',
     washMore: 'ລ້າງຫຼາຍກວ່າຕຸກອອກ {n}', washLess: 'ລ້າງໜ້ອຍກວ່າຕຸກອອກ {n}',
@@ -384,7 +384,7 @@ export default {
     emptyTitle: 'ບໍ່ມີລາຍຈ່າຍໃນຊ່ວງນີ້', emptyBody: 'ບັນທຶກຄ່ານ້ຳມັນ, ຄ່າແຮງ, ວັດສະດຸ ແລະ ຄ່າໃຊ້ຈ່າຍອື່ນຢູ່ບ່ອນນີ້',
   },
   customers: {
-    place: 'ບ້ານ, ເມືອງ', subtitle: 'ສາຂາ ແລະ ລູກຄ້າ ພ້ອມລາຄາສະເພາະຄົນ',
+    add: 'ເພີ່ມລູກຄ້າ', place: 'ບ້ານ, ເມືອງ', subtitle: 'ສາຂາ ແລະ ລູກຄ້າ ພ້ອມລາຄາສະເພາະຄົນ',
     one: 'ລູກຄ້າ', agent: 'ສາຂາ', retail: 'ລູກຄ້າ', category: 'ປະເພດ', village: 'ບ້ານ', address: 'ທີ່ຢູ່',
     district: 'ເມືອງ', deliverySeq: 'ລຳດັບຄິວໃນບ້ານ', deliverySeqHint: 'ເລກນ້ອຍສົ່ງກ່ອນ ປະວ່າງໄວ້ຈະຢູ່ທ້າຍ',
     lat: 'ພິກັດ lat', lng: 'ພິກັດ lng', locationHint: 'ກົດຄ້າງໃນ Google Maps ແລ້ວສຳເນົາຕົວເລກ',

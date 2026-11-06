@@ -18,7 +18,7 @@
           <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
           <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
         </div>
-        <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+        <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
         <v-data-table-server
           v-model:page="list.page.value"
           :items-per-page="list.limit"
@@ -51,7 +51,7 @@
           <DateField v-model="rec.to" :label="t('common.to')" density="compact" hide-details />
         </div>
         <p class="text-muted hint">{{ t('production.reconcileHint') }}</p>
-        <v-alert v-if="rec.error" type="error" density="compact" class="ma-4">{{ rec.error }}</v-alert>
+        <ErrorState v-if="rec.error" :message="rec.error" class="ma-4" @retry="loadRec()" />
         <v-data-table :headers="recHeaders" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.date="{ value }">{{ shortDate(value) }}</template>
           <template #item.washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
@@ -81,7 +81,7 @@
         <div class="filter-bar">
           <MonthField v-model="wages.period" :label="t('bonus.period')" density="compact" hide-details />
         </div>
-        <v-alert v-if="wages.error" type="error" density="compact" class="ma-4">{{ wages.error }}</v-alert>
+        <ErrorState v-if="wages.error" :message="wages.error" class="ma-4" @retry="loadWages()" />
         <v-data-table :headers="wageHeaders" :items="wages.rows" :loading="wages.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.share_qty_x100="{ value }"><span class="num">{{ share(value) }}</span></template>
           <template #item.wage_amount="{ value }"><span class="num">{{ kip(value) }}</span></template>
@@ -177,6 +177,7 @@
 </template>
 
 <script setup>
+import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';

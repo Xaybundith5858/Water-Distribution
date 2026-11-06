@@ -32,7 +32,7 @@ export default {
   },
   common: {
     logout: 'Sign out', language: 'Language', loading: 'Loading...',
-    time: 'Time', done: 'Done', badDate: 'Not a valid date (DD/MM/YYYY)', dateOutOfRange: 'Date must be between {min} and {max}', reset: 'Reset', print: 'Print', exportCsv: 'Download CSV', showAll: 'Show all {n}', showLess: 'Show less',
+    retry: 'Try again', time: 'Time', done: 'Done', badDate: 'Not a valid date (DD/MM/YYYY)', dateOutOfRange: 'Date must be between {min} and {max}', reset: 'Reset', print: 'Print', exportCsv: 'Download CSV', showAll: 'Show all {n}', showLess: 'Show less',
     save: 'Save', cancel: 'Cancel', close: 'Close', add: 'Add', edit: 'Edit', remove: 'Remove', search: 'Search',
     date: 'Date', from: 'From', to: 'To', amount: 'Amount', note: 'Note', status: 'Status', total: 'Total',
     kip: 'kip', tanks: 'tanks', void: 'Void', saved: 'Saved', voided: 'Voided', recordedBy: 'Recorded by',
@@ -41,7 +41,7 @@ export default {
     sale: 'Price comes from the customer or product price and cannot be changed here', payment: 'Money goes into the chosen account and pays the open bills', expense: 'Money leaves the chosen account as soon as it is saved', purchase: 'Adds to stock and records the expense together', wash: 'Wash pay is counted from the tanks washed', openingDebt: 'Debt from before the system started; not counted as revenue', run: 'Pick the customers and set the queue before the truck leaves', deliver: 'Price comes from the system; no more than is left on the truck', closeRun: 'Count the full tanks that came back; stops not reached wait for the next run', payrollPay: 'Pays the net amount as an expense from the chosen account', advance: 'Taken off the pay for that month',
   },
   dashboard: {
-    greeting: 'Hello, {name}', today: 'Today',
+    deliveryTitle: 'Delivery runs', stopsDone: 'Stops done', stopsPending: 'Waiting', stopsSkipped: 'Skipped', tanksLoaded: 'Tanks loaded', noRuns: 'No delivery runs on the chosen day', greeting: 'Hello, {name}', today: 'Today',
     tanksOut: 'Tanks out', charged: 'Charged', bonus: 'Bonus', gift: 'Gift', water: 'Plant-tank water',
     washed: 'Washed', noWash: 'No washing yet', washMatches: 'Matches tanks out',
     washMore: '{n} more washed than went out', washLess: '{n} fewer washed than went out',
@@ -384,7 +384,7 @@ export default {
     emptyTitle: 'No expenses in this period', emptyBody: 'Record fuel, wages paid, materials and other costs here',
   },
   customers: {
-    place: 'Village, district', subtitle: 'Agents and customers with their own prices',
+    add: 'Add customer', place: 'Village, district', subtitle: 'Agents and customers with their own prices',
     one: 'Customer', agent: 'Agent', retail: 'Customer', category: 'Type', village: 'Village', address: 'Address',
     district: 'District', deliverySeq: 'Queue order in village', deliverySeqHint: 'Smaller goes first; leave empty to go last',
     lat: 'Latitude', lng: 'Longitude', locationHint: 'Long-press in Google Maps and copy the numbers',
