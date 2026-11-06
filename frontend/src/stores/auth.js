@@ -1,0 +1,36 @@
+import { defineStore } from 'pinia';
+import { api, getToken, setToken } from '@/api/http';
+
+export const useAuthStore = defineStore('auth', {
+  state: () => ({ user: null, loaded: false }),
+  getters: {
+    isLoggedIn: (s) => !!s.user,
+    can: (s) => (code) => !!s.user?.permissions?.includes(code),
+    displayName: (s) => s.user?.employee?.nickname || s.user?.username || '',
+  },
+  actions: {
+    async login(username, password) {
+      const { token, user } = await api('/auth/login', { method: 'POST', body: { username, password } });
+      setToken(token);
+      this.user = user;
+      this.loaded = true;
+    },
+    // Called once before the first route; a stale token just means "not logged in"
+    async restore() {
+      if (this.loaded) return;
+      if (getToken()) {
+        try {
+          this.user = (await api('/auth/me')).user;
+        } catch (err) {
+          if (err.status !== 401) throw err;
+          setToken(null);
+        }
+      }
+      this.loaded = true;
+    },
+    logout() {
+      setToken(null);
+      this.user = null;
+    },
+  },
+});

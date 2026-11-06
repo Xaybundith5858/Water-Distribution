@@ -1,0 +1,15 @@
+<template>
+  <v-card>
+    <EmptyState :icon="kind === 'forbidden' ? 'mdi-lock-outline' : 'mdi-map-marker-question-outline'" :title="t(`error.${kind}`)">
+      <v-btn color="primary" variant="tonal" to="/">{{ t('error.back') }}</v-btn>
+    </EmptyState>
+  </v-card>
+</template>
+
+<script setup>
+import { useI18n } from 'vue-i18n';
+import EmptyState from '@/components/EmptyState.vue';
+
+defineProps({ kind: { type: String, default: 'notFound' } });
+const { t } = useI18n();
+</script>

@@ -1,0 +1,74 @@
+const { DataTypes, money, enumOf, createdOnly } = require('./_types');
+
+module.exports = (sequelize) => {
+  const ProductionBatch = sequelize.define('ProductionBatch', {
+    batch_no: { type: DataTypes.STRING(20), allowNull: false, unique: true },
+    batch_date: { type: DataTypes.DATEONLY, allowNull: false },
+    shift: DataTypes.ENUM('MORNING', 'EVENING', 'EXTRA'),
+    team_name: { type: DataTypes.STRING(60), allowNull: false },
+    qty_washed: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    caps_used: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
+    rate: money(),
+    wage_total: money(),
+    status: { ...enumOf('ACTIVE', 'VOID'), defaultValue: 'ACTIVE' },
+    void_reason: DataTypes.STRING(255),
+    note: DataTypes.STRING(255),
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'production_batches' });
+
+  const ProductionWorker = sequelize.define('ProductionWorker', {
+    batch_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    employee_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    share_qty_x100: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    wage_amount: money(),
+  }, { tableName: 'production_workers', timestamps: false });
+
+  const StockMovement = sequelize.define('StockMovement', {
+    id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
+    moved_at: { type: DataTypes.DATE, allowNull: false },
+    product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    type: enumOf('OPENING', 'PURCHASE', 'SALE', 'PRODUCE_USE', 'ADJUST', 'DAMAGE', 'VOID'),
+    qty: { type: DataTypes.INTEGER, allowNull: false },
+    ref_table: DataTypes.STRING(40),
+    ref_id: DataTypes.BIGINT.UNSIGNED,
+    note: DataTypes.STRING(255),
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'stock_movements', ...createdOnly });
+
+  const Purchase = sequelize.define('Purchase', {
+    purchase_no: { type: DataTypes.STRING(20), allowNull: false, unique: true },
+    purchased_at: { type: DataTypes.DATEONLY, allowNull: false },
+    supplier_id: DataTypes.INTEGER.UNSIGNED,
+    total: money(),
+    currency: { type: DataTypes.CHAR(3), allowNull: false, defaultValue: 'LAK' },
+    foreign_amount: DataTypes.DECIMAL(14, 2),
+    money_account_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    status: { ...enumOf('ACTIVE', 'VOID'), defaultValue: 'ACTIVE' },
+    void_reason: DataTypes.STRING(255),
+    note: DataTypes.STRING(255),
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'purchases' });
+
+  const PurchaseItem = sequelize.define('PurchaseItem', {
+    purchase_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    product_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    qty: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    unit_cost: money(),
+    line_total: money(),
+  }, { tableName: 'purchase_items', timestamps: false });
+
+  ProductionBatch.associate = (m) => ProductionBatch.hasMany(m.ProductionWorker, { foreignKey: 'batch_id', as: 'workers' });
+  ProductionWorker.associate = (m) => {
+    ProductionWorker.belongsTo(m.ProductionBatch, { foreignKey: 'batch_id', as: 'batch' });
+    ProductionWorker.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
+  };
+  StockMovement.associate = (m) => StockMovement.belongsTo(m.Product, { foreignKey: 'product_id', as: 'product' });
+  Purchase.associate = (m) => {
+    Purchase.belongsTo(m.Supplier, { foreignKey: 'supplier_id', as: 'supplier' });
+    Purchase.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
+    Purchase.hasMany(m.PurchaseItem, { foreignKey: 'purchase_id', as: 'items' });
+  };
+  PurchaseItem.associate = (m) => PurchaseItem.belongsTo(m.Product, { foreignKey: 'product_id', as: 'product' });
+
+  return { ProductionBatch, ProductionWorker, StockMovement, Purchase, PurchaseItem };
+};

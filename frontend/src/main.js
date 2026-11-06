@@ -1,0 +1,23 @@
+import { createApp } from 'vue';
+import { createPinia } from 'pinia';
+import App from './App.vue';
+import router from './router';
+import vuetify from './plugins/vuetify';
+import { i18n } from './i18n';
+import { setUnauthorizedHandler } from './api/http';
+import { useAuthStore } from './stores/auth';
+import './styles/tokens.css';
+
+const app = createApp(App);
+const pinia = createPinia();
+app.use(pinia).use(router).use(vuetify).use(i18n);
+
+// Expired session anywhere -> back to login, keeping where the user was
+setUnauthorizedHandler(() => {
+  useAuthStore(pinia).logout();
+  const current = router.currentRoute.value;
+  if (current.name !== 'login') router.push({ name: 'login', query: { redirect: current.fullPath } });
+});
+
+document.documentElement.lang = i18n.global.locale.value;
+app.mount('#app');

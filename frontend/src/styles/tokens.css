@@ -1,0 +1,66 @@
+/* Single source of design tokens. Vuetify theme colors in plugins/vuetify.js read the same values. */
+:root {
+  /* color: water business, navy + calm blue */
+  --c-primary: #1d4f91;
+  --c-primary-hover: #173f75;
+  --c-primary-soft: #e8f0fa;
+  --c-navy: #13294b;
+  --c-bg: #f5f7fa;
+  --c-surface: #ffffff;
+  --c-border: #e3e8ef;
+  --c-text: #1f2937;
+  --c-text-muted: #64748b;
+  --c-success: #1f7a4d;
+  --c-warning: #b7791f;
+  --c-error: #c0392b;
+
+  /* type: 5 sizes */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+  --lh-lao: 1.7; /* Lao stacked vowels need more line height */
+
+  /* spacing base 4 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* radius: 2 values */
+  --r-sm: 6px;
+  --r-md: 10px;
+
+  /* shadow only for overlays (menus, dialogs) */
+  --shadow-overlay: 0 8px 24px rgba(19, 41, 75, 0.12);
+
+  --font: 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
+}
+
+/* breakpoints follow Vuetify: sm 600, md 960, lg 1280 */
+
+html, body {
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-lao);
+  color: var(--c-text);
+  background: var(--c-bg);
+}
+
+.v-application {
+  font-family: var(--font) !important;
+}
+
+.page-title {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--c-navy);
+  margin: 0;
+}
+
+.text-muted {
+  color: var(--c-text-muted);
+}

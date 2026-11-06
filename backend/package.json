@@ -1,0 +1,38 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "Water plant management API",
+  "main": "src/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "dev:test": "cross-env NODE_ENV=test node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:create": "sequelize-cli db:create",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:seed": "sequelize-cli db:seed:all",
+    "db:status": "sequelize-cli db:migrate:status",
+    "test:reset": "node test/reset-db.js",
+    "test": "node test/reset-db.js && node --test --test-concurrency=1 \"test/**/*.test.js\""
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "sequelize-cli": "^6.6.5",
+    "supertest": "^7.3.1"
+  },
+  "private": true
+}

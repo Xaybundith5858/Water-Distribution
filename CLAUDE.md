@@ -1,0 +1,51 @@
+# ໂຮງງານນ້ຳດື່ມຈະເລີນຊັບ — ระบบบริหารโรงงานน้ำดื่ม
+
+โรงงานล้างถังและเติมน้ำ 20 ลิตร (ນາທົ່ມ) ขายให้ตัวแทน 3 ราย ขายปลีกเสาร์-อาทิตย์ และขายในหมู่บ้าน
+Requirement: `docs/REQUIREMENTS.md` · Schema: `docs/DB_DESIGN.md` · Design: `docs/DESIGN_SYSTEM.md`
+
+## Stack และพอร์ต
+| ส่วน | เทคโนโลยี | ชุดจริง | ชุดทดสอบ |
+|---|---|---|---|
+| DB | MySQL 8 | `water_plant` | `water_plant_test` |
+| backend | Node 24, Express 5 (MVC), Sequelize 6 | 3210 | 3211 |
+| frontend | Vue 3, Vuetify 4, Pinia, vue-i18n, Vite | 5210 | 5211 |
+
+`.claude/launch.json` มี `backend`, `frontend`, `backend-test`, `frontend-test`
+ฐานเก่า `water_dms` (ข้อมูลตัวอย่างล้วน) เก็บไว้เฉย ๆ ห้ามแก้ ลบได้เมื่อเจ้าของอนุมัติ
+
+## คำสั่ง
+```
+cd backend && npm test          # สร้าง water_plant_test ใหม่ทั้งหมด แล้วรันเทสต์
+cd backend && npm run db:migrate # ฐานจริง: สำรองก่อนทุกครั้ง
+cd backend && npm run db:seed    # ข้อมูลระบบ (บทบาท, หมวดรายจ่าย, สินค้า, admin) idempotent
+cd frontend && npm run build
+```
+
+## บัญชี
+- ฐานจริง: `ADMIN_USERNAME` / `ADMIN_PASSWORD` ใน `backend/.env`
+- ฐานทดสอบ: ค่าเดียวกันใน `backend/.env.test` (seed ทุกครั้งที่ `npm test`)
+- ห้ามเขียนรหัสผ่านลงไฟล์อื่น
+
+## กฎที่ห้ามผิด
+- เงิน LAK เป็น `BIGINT` จำนวนเต็ม ห้าม float; เปอร์เซ็นต์เป็น basis point (`1200` = 12%) ใช้ `src/utils/money.js`
+- Schema อยู่ใน migration (raw SQL + CHECK) ห้าม `sync()`; แก้ schema = migration ใหม่ + แก้ model ให้ตรง (`test/schema.test.js` ตรวจ)
+- ทุกเทสต์ require `./helpers` ก่อน src (guard ชื่อฐานต้องเป็น `water_plant_test`)
+- ไม่ลบเอกสาร: `status='VOID'` + เหตุผล + movement กลับ; ยอด cache อัปเดตใน transaction เดียวกับ ledger
+- เลขเอกสารจาก `documentNumberService.next(prefix, transaction)` เท่านั้น
+- สิทธิ์: รหัสใน `backend/src/utils/permissions.js` + `frontend/src/router/nav.js`; ADMIN มีทุกสิทธิ์; `users.manage` เฉพาะ ADMIN
+- ราคาขายมาจาก `customer_prices` / `products.sale_price` ห้ามรับราคาจาก request; พนักงานแก้ราคาตอนขายไม่ได้
+- ชำระเงินมีแค่ CASH / TRANSFER (QR = โอน); ไม่มี VAT (ภาษีเหมา ลงรายจ่าย TAX)
+- หน้าจอไม่แสดงตัวเลขสมมติ ไม่มีข้อมูลให้แสดง empty state
+
+## ธุรกิจหลัก (ยืนยันจากสมุดบันทึกจริง)
+- ตัวแทนรับรอบละ ~120 ถัง ราคาตามคน; แถม 12% ของถังคิดเงินเดือนก่อน ตัดสิทธิ์ฟรีก่อนแล้วค่อยคิดเงิน
+- ตัวแทนจ่ายเป็นงวด นับเป็นถัง; เงินอยู่กับคน (ແມ່ຕິມ, ປ໋ອບ, ຂຽວ) → `money_accounts` ต่อคน
+- ค่าล้าง 1,000/ถัง แบ่งเท่ากันตามคนในทีมของวันนั้น
+- ເສົາທິດ = เสาร์-อาทิตย์, ຈັນ-ສຸກ = จันทร์-ศุกร์
+
+## สถานะล่าสุด (2026-11-06)
+- Phase 1 วิเคราะห์: เสร็จ รอเจ้าของตอบ B1-B8, Q4, Q5 ใน `docs/REQUIREMENTS.md`
+- Phase 2 ฐานข้อมูล: 34 ตาราง migration + seed บน `water_plant` และ `water_plant_test`, models ครบ
+- โครง backend: auth (login, me, JWT 8h), permission middleware, error handler, money utils, เลขเอกสาร; เทสต์ 13/13
+- โครง frontend: login, sidebar ตามสิทธิ์, 3 ภาษา, dashboard ว่าง, หน้า module เป็น placeholder
+- ถัดไป: Phase 3 API ตามลำดับ ลูกค้า/ราคา → รับน้ำตัวแทน + แถม → รับเงิน → ค่าล้าง → เงินรายคน

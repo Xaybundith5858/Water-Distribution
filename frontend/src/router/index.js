@@ -1,0 +1,60 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+import { NAV_ITEMS } from './nav';
+
+const moduleRoutes = NAV_ITEMS.filter((n) => n.name !== 'dashboard').map((n) => ({
+  path: n.path.slice(1),
+  name: n.name,
+  component: () => import('@/views/PlaceholderView.vue'),
+  meta: { permission: n.permission, titleKey: n.titleKey },
+}));
+
+const routes = [
+  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
+  {
+    path: '/',
+    component: () => import('@/layouts/AppLayout.vue'),
+    children: [
+      { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard' } },
+      ...moduleRoutes,
+      { path: 'forbidden', name: 'forbidden', component: () => import('@/views/ErrorView.vue'), props: { kind: 'forbidden' } },
+      { path: ':pathMatch(.*)*', name: 'not-found', component: () => import('@/views/ErrorView.vue'), props: { kind: 'notFound' } },
+    ],
+  },
+];
+
+const router = createRouter({ history: createWebHistory(), routes });
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore();
+  await auth.restore();
+  if (to.meta.public) return auth.isLoggedIn && to.name === 'login' ? { name: 'dashboard' } : true;
+  if (!auth.isLoggedIn) return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+  if (to.meta.permission && !auth.can(to.meta.permission)) return { name: 'forbidden' };
+  return true;
+});
+
+// A page chunk that fails to load (new deploy, dev re-optimize) gets one full reload instead of a blank screen
+router.onError((err, to) => {
+  const chunkFailed = /dynamically imported module|Importing a module script failed/i.test(err?.message || '');
+  if (!chunkFailed) throw err;
+  let reloaded = null;
+  try {
+    reloaded = sessionStorage.getItem('chunk-reload');
+    sessionStorage.setItem('chunk-reload', to.fullPath);
+  } catch {
+    /* storage blocked */
+  }
+  if (reloaded !== to.fullPath) window.location.assign(to.fullPath);
+  else throw err;
+});
+
+router.afterEach(() => {
+  try {
+    sessionStorage.removeItem('chunk-reload');
+  } catch {
+    /* storage blocked */
+  }
+});
+
+export default router;

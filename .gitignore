@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+backups/
+uploads/
+*.log
+.playwright-mcp/
+.DS_Store
+
+# client source files (real business data)
+*.xlsx
