@@ -1,7 +1,7 @@
 // One list drives both the sidebar and the routes; permission codes match backend/src/utils/permissions.js
 export const NAV_GROUPS = [
   { key: 'groupDaily', items: ['dashboard', 'sales', 'delivery', 'payments', 'customers', 'production', 'stock'] },
-  { key: 'groupFinance', items: ['expenses', 'money', 'payroll', 'debts', 'reports'] },
+  { key: 'groupFinance', items: ['expenses', 'money', 'payroll', 'reports'] },
   { key: 'groupAdmin', items: ['settings'] },
 ];
 
@@ -16,7 +16,6 @@ export const NAV_ITEMS = [
   { name: 'expenses', path: '/expenses', icon: 'mdi-receipt-text-outline', permission: 'expenses.view' },
   { name: 'money', path: '/money', icon: 'mdi-wallet-outline', permission: 'money.view' },
   { name: 'payroll', path: '/payroll', icon: 'mdi-account-cash-outline', permission: 'payroll.manage' },
-  { name: 'debts', path: '/debts', icon: 'mdi-scale-balance', permission: 'debts.manage' },
   { name: 'reports', path: '/reports', icon: 'mdi-chart-box-outline', permission: 'reports.view' },
   { name: 'settings', path: '/settings', icon: 'mdi-cog-outline', permission: 'settings.manage' },
 ].map((n) => ({ ...n, titleKey: `nav.${n.name}` }));

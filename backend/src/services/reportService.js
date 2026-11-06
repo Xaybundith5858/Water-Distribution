@@ -119,7 +119,7 @@ async function salesSummary(query) {
   const cm = new Map(custMoney.map((r) => [r.customer_id, r]));
   const byChannel = await q(
     `SELECT channel, COUNT(*) AS bills, SUM(total) AS revenue FROM sales
-      WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to GROUP BY channel ORDER BY channel`,
+      WHERE status = 'COMPLETED' AND opening_amount = 0 AND sale_date BETWEEN :from AND :to GROUP BY channel ORDER BY channel`,
     { from, to },
   );
   const sum = (k) => days.reduce((s, d) => s + d[k], 0);
@@ -169,13 +169,13 @@ async function agentStatement(query) {
     { id: customerId, start },
   );
   const sales = await q(
-    `SELECT s.id, s.sale_no AS doc_no, s.sale_date AS day, s.shift, s.grand_total,
+    `SELECT s.id, s.sale_no AS doc_no, s.sale_date AS day, s.shift, s.grand_total, s.opening_amount,
             SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS tanks,
             SUM(CASE WHEN si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS bonus,
             SUM(si.qty_charged) AS charged, MAX(si.unit_price) AS price
-       FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
+       FROM sales s LEFT JOIN sale_items si ON si.sale_id = s.id LEFT JOIN products p ON p.id = si.product_id
       WHERE s.customer_id = :id AND s.status = 'COMPLETED' AND s.sale_date BETWEEN :start AND LAST_DAY(:start)
-      GROUP BY s.id, s.sale_no, s.sale_date, s.shift, s.grand_total`,
+      GROUP BY s.id, s.sale_no, s.sale_date, s.shift, s.grand_total, s.opening_amount`,
     { id: customerId, start },
   );
   const payments = await q(
@@ -184,7 +184,8 @@ async function agentStatement(query) {
     { id: customerId, start },
   );
   const lines = [
-    ...sales.map((s) => ({ type: 'SALE', id: s.id, doc_no: s.doc_no, date: s.day, shift: s.shift, tanks: n(s.tanks), bonus: n(s.bonus), charged: n(s.charged), price: n(s.price), debit: n(s.grand_total), credit: 0, sort: `${s.day} 0 ${s.doc_no}` })),
+    // An opening-debt bill (no items) shows as its own line type
+    ...sales.map((s) => ({ type: n(s.opening_amount) ? 'OPENING' : 'SALE', id: s.id, doc_no: s.doc_no, date: s.day, shift: s.shift, tanks: n(s.tanks), bonus: n(s.bonus), charged: n(s.charged), price: n(s.price), debit: n(s.grand_total), credit: 0, sort: `${s.day} 0 ${s.doc_no}` })),
     ...payments.map((p) => ({ type: 'PAYMENT', id: p.id, doc_no: p.doc_no, date: p.day, tank_count: p.tank_count, method: p.method, debit: 0, credit: n(p.amount), sort: `${p.day} 1 ${p.paid_at}` })),
   ].sort((a, b) => (a.sort < b.sort ? -1 : 1));
   let balance = n(opening.balance);
@@ -210,7 +211,7 @@ async function agentStatement(query) {
 // Profit = sales revenue (no VAT, lump-sum tax is an expense) minus expenses; wash wages count when paid as expenses
 async function profit(query) {
   const { from, to } = range(query);
-  const [rev] = await q(`SELECT COALESCE(SUM(total), 0) AS revenue, COUNT(*) AS bills FROM sales WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to`, { from, to });
+  const [rev] = await q(`SELECT COALESCE(SUM(total), 0) AS revenue, COUNT(*) AS bills FROM sales WHERE status = 'COMPLETED' AND opening_amount = 0 AND sale_date BETWEEN :from AND :to`, { from, to });
   const cats = await q(
     `SELECT c.id, c.code, c.name, SUM(e.amount) AS amount, COUNT(*) AS count
        FROM expenses e JOIN expense_categories c ON c.id = e.category_id

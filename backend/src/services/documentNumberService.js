@@ -2,7 +2,7 @@
 // so the number is released if the document fails to save.
 const { DocumentSequence } = require('../models');
 
-const PREFIXES = ['SL', 'PM', 'DR', 'PD', 'PR', 'EX', 'PY', 'DB', 'MT'];
+const PREFIXES = ['SL', 'PM', 'DR', 'PD', 'PR', 'EX', 'PY', 'DB', 'MT', 'OB'];
 
 async function next(prefix, transaction, date = new Date()) {
   if (!PREFIXES.includes(prefix)) throw new Error(`Unknown document prefix ${prefix}`);

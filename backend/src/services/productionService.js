@@ -43,6 +43,9 @@ async function create(body, ctx) {
   const input = parseInput(body || {});
   const id = await sequelize.transaction(async (t) => {
     const employees = await Employee.findAll({ where: { id: input.workers }, transaction: t });
+    // A month already paid out cannot get more wash wages for that person (they would never be paid)
+    const paidAlready = await m.Payroll.count({ where: { period: input.batch_date.slice(0, 7), status: 'PAID', employee_id: input.workers }, transaction: t });
+    if (paidAlready) throw AppError.conflict('Wages for this month are already paid', { code: 'PAYROLL_PAID' });
     if (employees.length !== input.workers.length) throw AppError.badRequest('worker_ids: unknown employee');
     const inactive = employees.find((e) => !e.is_active);
     if (inactive) throw AppError.badRequest(`worker_ids: ${inactive.nickname} is inactive`);

@@ -14,13 +14,14 @@
         <template v-else>
           <dl class="kv">
             <dt>{{ t('sales.customer') }}</dt><dd>{{ sale.customer.code }} · {{ sale.customer.name }}</dd>
-            <dt>{{ t('common.date') }}</dt><dd>{{ shortDate(sale.sale_date) }} · {{ t(`shift.${sale.shift}`) }} · {{ t(`channel.${sale.channel}`) }}</dd>
+            <dt>{{ t('common.date') }}</dt><dd v-if="sale.opening_amount">{{ shortDate(sale.sale_date) }} · {{ t('opening.title') }}</dd>
+            <dd v-else>{{ shortDate(sale.sale_date) }} · {{ t(`shift.${sale.shift}`) }} · {{ t(`channel.${sale.channel}`) }}</dd>
             <dt>{{ t('common.recordedBy') }}</dt><dd>{{ sale.creator?.username }} · {{ shortDateTime(sale.createdAt) }}</dd>
             <template v-if="sale.note"><dt>{{ t('common.note') }}</dt><dd>{{ sale.note }}</dd></template>
             <template v-if="sale.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ sale.void_reason }}</dd></template>
           </dl>
 
-          <v-table density="compact" class="mt-4">
+          <v-table v-if="sale.items.length" density="compact" class="mt-4">
             <thead>
               <tr>
                 <th>{{ t('sales.product') }}</th>
@@ -45,6 +46,7 @@
           </v-table>
 
           <dl class="kv totals-kv">
+            <template v-if="sale.opening_amount"><dt>{{ t('opening.title') }}</dt><dd class="num">{{ kip(sale.opening_amount) }}</dd></template>
             <template v-if="sale.discount"><dt>{{ t('sales.discount') }}</dt><dd class="num">-{{ kip(sale.discount) }}</dd></template>
             <dt>{{ t('sales.grandTotal') }}</dt><dd class="num strong">{{ kip(sale.grand_total) }}</dd>
             <dt>{{ t('sales.paid') }}</dt><dd class="num">{{ kip(sale.paid_amount) }}</dd>

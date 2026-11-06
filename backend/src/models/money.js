@@ -112,8 +112,12 @@ module.exports = (sequelize) => {
   Payroll.associate = (m) => {
     Payroll.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
     Payroll.hasMany(m.SalaryAdvance, { foreignKey: 'payroll_id', as: 'advances' });
+    Payroll.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
   };
-  SalaryAdvance.associate = (m) => SalaryAdvance.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
+  SalaryAdvance.associate = (m) => {
+    SalaryAdvance.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
+    SalaryAdvance.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
+  };
   Debt.associate = (m) => {
     Debt.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
     Debt.hasMany(m.DebtTransaction, { foreignKey: 'debt_id', as: 'transactions' });

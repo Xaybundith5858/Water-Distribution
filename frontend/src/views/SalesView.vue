@@ -2,6 +2,7 @@
   <div>
     <PageHeader :title="t('nav.sales')" :subtitle="t('sales.subtitle')">
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('sales.new') }}</v-btn>
+      <v-btn v-if="auth.can('settings.manage')" variant="text" prepend-icon="mdi-book-clock-outline" @click="openingOpen = true">{{ t('opening.title') }}</v-btn>
     </PageHeader>
 
     <v-card>
@@ -39,7 +40,7 @@
           </template>
           <template #item.customer="{ item }">
             <div>{{ item.customer.name }}</div>
-            <div class="text-muted sub">{{ item.sale_no }} · {{ t(`channel.${item.channel}`) }}</div>
+            <div class="text-muted sub">{{ item.sale_no }} · {{ item.opening_amount ? t('opening.title') : t(`channel.${item.channel}`) }}</div>
           </template>
           <template #item.grand_total="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.grand_total) }}</span></template>
           <template #item.balance_due="{ item }"><span v-if="item.status !== 'VOID' && item.balance_due" class="num">{{ kip(item.balance_due) }}</span></template>
@@ -54,6 +55,7 @@
     </v-card>
 
     <SaleFormDialog v-model="formOpen" @saved="onSaved" />
+    <OpeningDebtDialog v-model="openingOpen" @saved="onSaved" />
     <SaleDetailDialog :sale-id="openId" @close="openId = null" @changed="list.load()" />
   </div>
 </template>
@@ -71,6 +73,7 @@ import StatusChip from '@/components/StatusChip.vue';
 import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
+import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
 import { addDays, kip, shortDate, todayISO } from '@/utils/format';
 
 const { t } = useI18n();
@@ -80,6 +83,7 @@ const customers = useLookup('customers');
 
 const tab = ref('list');
 const formOpen = ref(false);
+const openingOpen = ref(false);
 const openId = ref(null);
 const today = todayISO();
 const list = useList('/sales', { date_from: addDays(today, -6), date_to: today, customer_id: null, channel: null, payment_status: null });

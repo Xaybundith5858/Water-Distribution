@@ -40,7 +40,7 @@
               <td>{{ shortDate(l.date) }}</td>
               <td>
                 {{ l.doc_no }}
-                <span class="text-muted sub">{{ l.type === 'SALE' ? t(`shift.${l.shift}`) : paymentLabel(l) }}</span>
+                <span class="text-muted sub">{{ l.type === 'SALE' ? t(`shift.${l.shift}`) : l.type === 'OPENING' ? t('opening.title') : paymentLabel(l) }}</span>
               </td>
               <td class="num">{{ l.tanks ? qty(l.tanks) : '' }}</td>
               <td class="num">{{ l.bonus ? qty(l.bonus) : '' }}</td>

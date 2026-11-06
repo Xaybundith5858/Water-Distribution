@@ -125,6 +125,7 @@ erDiagram
 - **money_movements** (ledger) `moved_at, money_account_id, amount (+/−), source ENUM('PAYMENT','EXPENSE','TRANSFER','ADVANCE','DEBT','OPENING','ADJUST'), ref_table, ref_id`
 - **money_transfers** `transferred_at, from_account_id, to_account_id, amount, note` (ຂຽວ ส่งเงินให้ ປ໋ອບ, ฝากเงินสดเข้าบัญชี)
 - **cash_counts** `money_account_id, counted_at, system_balance, counted_amount, diff, note, counted_by` → "ເຫລືອຕົວຈີງ"
+- **sales.opening_amount** (migration `20261107000003`) หนี้ยกมาก่อนใช้ระบบ: บิลไม่มีรายการ, `grand_total = total + deposit_amount + opening_amount`, ไม่นับเป็นรายได้
 - **payrolls** `employee_id, period CHAR(7), wash_qty_x100, wash_amount, monthly_salary, extra_amount, advance_deducted, net_amount, status ENUM('DRAFT','PAID'), money_account_id, paid_at`
 - **salary_advances** `employee_id, advanced_at, amount, money_account_id, payroll_id NULL` → "ເບີກກ່ອນ"
 - **debts** `direction ENUM('PAYABLE','LOAN_OUT'), title ('ໜີ້ປີ 2024', 'ໜີ້ແປງລົດ', 'ອ້າຍລັດຢືມ'), customer_id NULL, party_name, principal, opened_at, balance (cache), status` (รอ B7)

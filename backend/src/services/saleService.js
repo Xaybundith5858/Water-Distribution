@@ -172,6 +172,30 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
   return sale.id;
 }
 
+// Opening debt (ໜີ້ຍົກມາ): what the customer owed before the system started. A bill without items whose
+// amount is opening_amount: owed and paid like any bill (FIFO), but not revenue (total 0). Void it like a sale.
+async function createOpening(body, ctx) {
+  const b = body || {};
+  const customerId = v.id(b.customer_id, 'customer_id');
+  const saleDate = v.date(b.sale_date, 'sale_date');
+  const amount = v.lak(b.amount, 'amount', { min: 1 });
+  const note = v.str(b.note, 'note', { optional: true });
+  const id = await sequelize.transaction(async (t) => {
+    const customer = await Customer.findByPk(customerId, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!customer || !customer.is_active) throw AppError.badRequest('customer_id: not found or inactive');
+    const no = await docNo.next('OB', t, new Date(`${saleDate}T12:00:00+07:00`));
+    const sale = await Sale.create({
+      sale_no: no, sale_date: saleDate, shift: 'MORNING', channel: customer.category === 'AGENT' ? 'AGENT' : 'VILLAGE',
+      customer_id: customer.id, subtotal: 0, discount: 0, total: 0, deposit_amount: 0, opening_amount: amount, grand_total: amount,
+      paid_amount: 0, balance_due: amount, payment_status: 'UNPAID', status: 'COMPLETED', note, created_by: ctx.user.id,
+    }, { transaction: t });
+    await ledger.adjustCustomerBalance(t, customer.id, amount);
+    await audit.log(ctx, { action: 'CREATE', table: 'sales', recordId: sale.id, after: sale }, t);
+    return sale.id;
+  });
+  return get(id, ctx.user);
+}
+
 async function recordTanks(t, ctx, customer, sale, tanks) {
   const base = { moved_at: new Date(), customer_id: customer.id, sale_id: sale.id, note: sale.sale_no, created_by: ctx.user.id };
   if (tanks.out) await TankMovement.create({ ...base, type: 'OUT', qty: tanks.out, deposit_amount: tanks.deposit }, { transaction: t });
@@ -264,4 +288,4 @@ async function list(query, user, { limit, offset }) {
   });
 }
 
-module.exports = { create, createInTransaction, parseInput, checkDiscountRight, quote, voidSale, get, list, paymentStatus, ownScope };
+module.exports = { create, createOpening, createInTransaction, parseInput, checkDiscountRight, quote, voidSale, get, list, paymentStatus, ownScope };

@@ -10,6 +10,7 @@ const users = require('../controllers/userController');
 const company = require('../controllers/companyController');
 const stock = require('../controllers/stockController');
 const delivery = require('../controllers/deliveryController');
+const payroll = require('../controllers/payrollController');
 
 const router = Router();
 
@@ -27,6 +28,8 @@ router.use(authenticate);
 router.get('/sales', can('sales.view'), sales.listSales);
 router.post('/sales/quote', can('sales.create'), sales.quoteSale);
 router.post('/sales', can('sales.create'), sales.createSale);
+// Debt from before the system (ໜີ້ຍົກມາ): owner/admin only
+router.post('/sales/opening', can('settings.manage'), sales.createOpening);
 router.get('/sales/:id', can('sales.view'), sales.getSale);
 router.post('/sales/:id/void', can('sales.void'), sales.voidSale);
 router.get('/bonus-periods', can('sales.view'), sales.listBonus);
@@ -60,6 +63,15 @@ router.get('/production/batches/:id', can('production.view'), ops.getBatch);
 router.post('/production/batches/:id/void', can('production.manage'), ops.voidBatch);
 router.get('/production/reconcile', can('production.view'), ops.reconcile);
 router.get('/production/wages', can('payroll.manage'), ops.wages);
+
+// Monthly pay (wash wages + salary + extra - advances) and advances
+router.get('/payroll', can('payroll.manage'), payroll.month);
+router.post('/payroll/pay', can('payroll.manage'), payroll.pay);
+router.get('/payroll/advances', can('payroll.manage'), payroll.listAdvances);
+router.post('/payroll/advances', can('payroll.manage'), payroll.createAdvance);
+router.post('/payroll/advances/:id/void', can('payroll.manage'), payroll.voidAdvance);
+router.get('/payroll/:id', can('payroll.manage'), payroll.get);
+router.post('/payroll/:id/void', can('payroll.manage'), payroll.voidPayroll);
 
 // Money per holder
 router.get('/money/summary', can('money.view'), ops.moneySummary);

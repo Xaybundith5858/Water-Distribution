@@ -31,8 +31,9 @@ const CHECKS = {
   sale_lines: `
     SELECT s.id, s.sale_no, s.subtotal, COALESCE(SUM(si.line_total), 0) AS line_sum
       FROM sales s LEFT JOIN sale_items si ON si.sale_id = s.id
-     GROUP BY s.id, s.sale_no, s.subtotal, s.discount, s.total, s.grand_total, s.deposit_amount
-    HAVING s.subtotal <> line_sum OR s.total <> s.subtotal - s.discount OR s.grand_total <> s.total + s.deposit_amount`,
+     GROUP BY s.id, s.sale_no, s.subtotal, s.discount, s.total, s.grand_total, s.deposit_amount, s.opening_amount
+    HAVING s.subtotal <> line_sum OR s.total <> s.subtotal - s.discount OR s.grand_total <> s.total + s.deposit_amount + s.opening_amount
+        OR (s.opening_amount > 0 AND line_sum <> 0)`,
   // Plant tanks and deposit a customer holds = their tank ledger
   customer_tanks: `
     SELECT c.id, c.code, c.tanks_held, c.deposit_balance, COALESCE(SUM(t.qty), 0) AS ledger_qty, COALESCE(SUM(t.deposit_amount), 0) AS ledger_deposit
@@ -57,6 +58,21 @@ const CHECKS = {
     SELECT 'money_transfers', t.id, t.status, t.amount, COALESCE(SUM(m.amount), 0)
       FROM money_transfers t LEFT JOIN money_movements m ON m.ref_table = 'money_transfers' AND m.ref_id = t.id
      GROUP BY t.id, t.status, t.amount HAVING COALESCE(SUM(m.amount), 0) <> 0`,
+  // A paid payslip booked its gross as expenses and took back exactly its advances; a voided one undid both
+  payroll_documents: `
+    SELECT * FROM (
+      SELECT p.id, p.payroll_no, p.status, p.wash_amount + p.monthly_salary + p.extra_amount AS gross, p.advance_deducted,
+             COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.payroll_id = p.id AND e.status = 'ACTIVE'), 0) AS expensed,
+             COALESCE((SELECT SUM(a.amount) FROM salary_advances a WHERE a.payroll_id = p.id), 0) AS advances,
+             COALESCE((SELECT SUM(mm.amount) FROM money_movements mm WHERE mm.ref_table = 'payrolls' AND mm.ref_id = p.id), 0) AS taken_back
+        FROM payrolls p) x
+     WHERE (x.status = 'PAID' AND (x.expensed <> x.gross OR x.advances <> x.advance_deducted OR x.taken_back <> x.advance_deducted))
+        OR (x.status <> 'PAID' AND (x.expensed <> 0 OR x.advances <> 0 OR x.taken_back <> 0))`,
+  // Each advance moved its money out once; a voided one came back
+  advance_money: `
+    SELECT a.id, a.status, a.amount, COALESCE(SUM(mm.amount), 0) AS net
+      FROM salary_advances a LEFT JOIN money_movements mm ON mm.ref_table = 'salary_advances' AND mm.ref_id = a.id
+     GROUP BY a.id, a.status, a.amount HAVING net <> CASE WHEN a.status = 'ACTIVE' THEN -a.amount ELSE 0 END`,
   // Stock on hand = its ledger
   stock_balance: `
     SELECT p.id, p.code, p.stock_qty AS cached, COALESCE(SUM(sm.qty), 0) AS ledger

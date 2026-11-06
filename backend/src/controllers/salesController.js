@@ -17,6 +17,9 @@ module.exports = {
   async createSale(req, res) {
     res.status(201).json(await saleService.create(req.body || {}, ctxOf(req)));
   },
+  async createOpening(req, res) {
+    res.status(201).json(await saleService.createOpening(req.body, ctxOf(req)));
+  },
   async voidSale(req, res) {
     res.json(await saleService.voidSale(req.params.id, req.body, ctxOf(req)));
   },

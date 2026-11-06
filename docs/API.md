@@ -41,6 +41,7 @@ id filters `?village_id=` (customers), `?parent_id=` (areas), `none` = empty.
 | POST | `/sales` `{sale_date, shift, channel, customer_id, discount?, note?, items:[{product_id, qty, gift_qty?}], payment?}` | sales.create |
 | GET | `/sales/:id` | sales.view |
 | POST | `/sales/:id/void` `{reason}` | sales.void |
+| POST | `/sales/opening` `{customer_id, sale_date, amount, note?}` opening debt (ໜີ້ຍົກມາ), number `OB-` | settings.manage |
 | GET | `/bonus-periods?period&customer_id` | sales.view |
 | POST | `/bonus-periods/generate` `{period}` | customers.manage |
 | POST | `/bonus-periods/manual` `{customer_id, period, entitled_qty, base_qty?, note}` | settings.manage |
@@ -52,6 +53,8 @@ id filters `?village_id=` (customers), `?parent_id=` (areas), `none` = empty.
   so free tanks do not carry over (assumption B1).
 - A void needs its payments voided first. It returns stock and the free tanks used.
 - Without `records.viewAll`, a user sees only the sales and payments they recorded.
+- Opening debt is a bill without items: `opening_amount` = `grand_total` = `balance_due`, `total` 0. Payments settle it FIFO like any bill;
+  it is not revenue (profit and channel totals skip it) and the agent statement lists it as type `OPENING`.
 
 ## Delivery queue (`delivery.view` / `delivery.manage`)
 A run is one trip; its stops are in queue order. A delivered stop is a normal sale (channel WEEKEND, price from
@@ -95,7 +98,22 @@ Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `
 | GET | `/production/wages?period=YYYY-MM` | payroll.manage |
 
 The wage is qty × `company_settings.wash_rate`, split equally. Leftover kip goes to the first workers listed (assumption B5).
-Caps are taken from CAP stock.
+Caps are taken from CAP stock. A batch cannot be added or voided for a worker whose month is already paid (409 `PAYROLL_PAID`).
+
+## Payroll (`payroll.manage`)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/payroll?period=YYYY-MM` | one row per person: wash wages, salary, open advances, net, payslip if paid; plus totals |
+| POST | `/payroll/pay` `{employee_id, period, extra_amount?, money_account_id?, paid_on?, note?}` | number `PY-`; account required when net > 0 |
+| GET | `/payroll/:id` | payslip with advances |
+| POST | `/payroll/:id/void` `{reason}` | voids its expenses, returns the money, frees the advances |
+| GET/POST | `/payroll/advances?employee_id&status&open=true` / `{employee_id, advanced_at, amount, money_account_id, note?}` | advance (ເບີກລ່ວງໜ້າ): money out now |
+| POST | `/payroll/advances/:id/void` `{reason}` | 409 `ADVANCE_DEDUCTED` once on a payslip |
+
+- gross = wash wages of the month (ACTIVE batches) + monthly_salary + extra. All open advances up to the month end are deducted;
+  more advances than gross → 409 `ADVANCE_EXCEEDS`. Paid twice → 409 `PAYROLL_PAID`.
+- Paying books gross as expenses `WASH` (wash part) and `PAYROLL` (salary + extra) on the paid date. The advance money already left
+  the account, so the account loses only the net. Those expenses can only be voided through the payslip.
 
 ## Stock and purchases
 | Method | Path | Permission |

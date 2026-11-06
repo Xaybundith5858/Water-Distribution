@@ -54,6 +54,7 @@ module.exports = (sequelize) => {
     discount: money(),
     total: money(),
     deposit_amount: money(),
+    opening_amount: money(),
     grand_total: money(),
     paid_amount: money(),
     balance_due: money(),

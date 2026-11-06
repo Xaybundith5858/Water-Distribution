@@ -14,6 +14,7 @@ const VIEWS = {
   money: () => import('@/views/MoneyView.vue'),
   settings: () => import('@/views/SettingsView.vue'),
   reports: () => import('@/views/ReportsView.vue'),
+  payroll: () => import('@/views/PayrollView.vue'),
 };
 
 const moduleRoutes = NAV_ITEMS.filter((n) => n.name !== 'dashboard').map((n) => ({
