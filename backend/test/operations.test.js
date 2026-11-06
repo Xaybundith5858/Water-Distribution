@@ -81,7 +81,7 @@ describe('production and money', () => {
     const v = await admin.post(`/production/batches/${list.body.data[0].id}/void`, { reason: 'ນັບຜິດ' });
     assert.equal(v.body.status, 'VOID');
     const after = await admin.get('/production/reconcile?date_from=2026-08-10&date_to=2026-08-11');
-    assert.deepEqual(after.body.totals, { washed: 536, tanks_out: 0, diff: 536 });
+    assert.deepEqual(after.body.totals, { washed: 536, tanks_out: 0, tanks_water: 0, diff: 536 });
     assert.equal((await staff.post(`/production/batches/${list.body.data[0].id}/void`, { reason: 'x' })).status, 409);
   });
 

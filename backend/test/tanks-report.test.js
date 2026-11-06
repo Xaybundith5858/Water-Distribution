@@ -82,6 +82,35 @@ describe('tank tracking', () => {
     assert.deepEqual([after.tanks_delivered, after.tanks_left, after.empties_returned], [5, 95, 5]);
   });
 
+  test('the daily wash check counts water sold in plant tanks as tanks out', async () => {
+    // After the void only house A's 5 tanks of water are left on DAY
+    const rec = (await admin.get(`/production/reconcile?date_from=${DAY}&date_to=${DAY}`)).body;
+    assert.deepEqual([rec.totals.tanks_out, rec.totals.tanks_water, rec.totals.diff], [5, 5, -5]);
+    const dash = (await admin.get(`/reports/dashboard?date=${DAY}`)).body.tanks;
+    assert.deepEqual([dash.out, dash.water, dash.charged], [5, 5, 5]);
+  });
+
+  test('plant tank pool: owned - at customers - on trucks, warns under the minimum', async () => {
+    const tank = await models.Product.findOne({ where: { code: 'TANK20' } });
+    const before = (await report()).pool;
+    assert.ok(before, 'TANK20 is a tracked TANK product');
+    // Count the plant's tanks so that exactly 20 sit at the plant, with a minimum of 30
+    const owned = before.at_customers + before.on_trucks + 20;
+    await tank.update({ min_stock: 30 });
+    const cnt = await admin.post('/stock/adjustments', { mode: 'COUNT', product_id: tank.id, qty: owned, note: 'ນັບຕຸກ (tr)' });
+    assert.equal(cnt.status, 201, JSON.stringify(cnt.body));
+    const pool = (await report()).pool;
+    assert.deepEqual(pool, { owned, at_customers: before.at_customers, on_trucks: before.on_trucks, at_plant: 20, min_stock: 30, low: true });
+    // House A brings its 10 tanks back: at the plant 30, not under the minimum
+    const back = await admin.post(`/customers/${c.a.id}/tanks/adjust`, { tanks_held: 0, note: 'ຄືນຕຸກ (tr)' });
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    const after = (await report()).pool;
+    assert.deepEqual([after.at_customers, after.at_plant, after.low], [before.at_customers - 10, 30, false]);
+    // The dashboard carries the same pool for its to-do box
+    assert.deepEqual((await staff.get(`/reports/dashboard?date=${DAY}`)).body.plant_tanks, after);
+    await tank.update({ min_stock: 0 });
+  });
+
   test('bad ranges are refused and the report needs reports.view', async () => {
     assert.equal((await admin.get('/reports/tanks?date_from=2026-11-10&date_to=2026-11-01')).status, 400);
     assert.equal((await admin.get('/reports/tanks')).status, 400);

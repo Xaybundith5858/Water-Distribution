@@ -139,15 +139,17 @@ async function reconcile(query) {
             COALESCE(w.washed, 0) AS washed,
             COALESCE(s.out_total, 0) AS tanks_out,
             COALESCE(s.out_charged, 0) AS tanks_charged,
-            COALESCE(s.out_free, 0) AS tanks_free
+            COALESCE(s.out_free, 0) AS tanks_free,
+            COALESCE(s.out_water, 0) AS tanks_water
        FROM (SELECT batch_date AS day FROM production_batches WHERE status = 'ACTIVE' AND batch_date BETWEEN :from AND :to
              UNION
              SELECT sale_date FROM sales WHERE status = 'COMPLETED' AND sale_date BETWEEN :from AND :to) d
        LEFT JOIN (SELECT batch_date, SUM(qty_washed) AS washed FROM production_batches
                    WHERE status = 'ACTIVE' AND batch_date BETWEEN :from AND :to GROUP BY batch_date) w ON w.batch_date = d.day
-       LEFT JOIN (SELECT s.sale_date, SUM(si.qty_total) AS out_total, SUM(si.qty_charged) AS out_charged, SUM(si.qty_free) AS out_free
+       LEFT JOIN (SELECT s.sale_date, SUM(si.qty_total) AS out_total, SUM(si.qty_charged) AS out_charged, SUM(si.qty_free) AS out_free,
+                         SUM(CASE WHEN p.kind = 'WATER' THEN si.qty_total ELSE 0 END) AS out_water
                     FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
-                   WHERE s.status = 'COMPLETED' AND p.kind = 'FILL' AND s.sale_date BETWEEN :from AND :to
+                   WHERE s.status = 'COMPLETED' AND p.kind IN ('FILL', 'WATER') AND s.sale_date BETWEEN :from AND :to
                    GROUP BY s.sale_date) s ON s.sale_date = d.day
       ORDER BY d.day`,
     { replacements: { from, to }, type: QueryTypes.SELECT },
@@ -155,10 +157,11 @@ async function reconcile(query) {
   const days = rows.map((r) => {
     const washed = Number(r.washed);
     const out = Number(r.tanks_out);
-    return { date: r.day, washed, tanks_out: out, tanks_charged: Number(r.tanks_charged), tanks_free: Number(r.tanks_free), diff: washed - out };
+    // tanks_out = agents' tanks filled (FILL) + water sold in plant tanks (WATER); all of them were washed
+    return { date: r.day, washed, tanks_out: out, tanks_water: Number(r.tanks_water), tanks_charged: Number(r.tanks_charged), tanks_free: Number(r.tanks_free), diff: washed - out };
   });
   const sum = (k) => days.reduce((s, d) => s + d[k], 0);
-  return { date_from: from, date_to: to, days, totals: { washed: sum('washed'), tanks_out: sum('tanks_out'), diff: sum('diff') } };
+  return { date_from: from, date_to: to, days, totals: { washed: sum('washed'), tanks_out: sum('tanks_out'), tanks_water: sum('tanks_water'), diff: sum('diff') } };
 }
 
 // Wage per worker for a month, from ACTIVE batches (feeds payroll)

@@ -94,7 +94,7 @@ Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `
 | GET/POST | `/production/batches` `{batch_date, qty_washed, worker_ids[], shift?, team_name?, caps_used?}` | production.view / production.manage |
 | GET | `/production/batches/:id` | production.view |
 | POST | `/production/batches/:id/void` `{reason}` | production.manage |
-| GET | `/production/reconcile?date_from&date_to` (washed vs FILL tanks out per day) | production.view |
+| GET | `/production/reconcile?date_from&date_to` (washed vs tanks out per day: FILL + WATER, `tanks_water` = plant-tank water) | production.view |
 | GET | `/production/wages?period=YYYY-MM` | payroll.manage |
 
 The wage is qty × `company_settings.wash_rate`, split equally. Leftover kip goes to the first workers listed (assumption B5).
@@ -149,12 +149,12 @@ Caps are taken from CAP stock. A batch cannot be added or voided for a worker wh
 | Method | Path | Permission |
 |---|---|---|
 | GET | `/company` (name, phone, address, logo, receipt footer for slips) | any signed-in user |
-| GET | `/reports/dashboard?date=` (tanks out/washed, per-agent pickups; `money` only with reports.view) | dashboard.view |
+| GET | `/reports/dashboard?date=` (tanks out = FILL + WATER with `water`, washed, per-agent pickups, `plant_tanks` pool; `money` only with reports.view) | dashboard.view |
 | GET | `/reports/sales-summary?date_from=&date_to=` (by day, customer, channel) | reports.view |
 | GET | `/reports/receivables` (balance and oldest unpaid bill per customer) | reports.view |
 | GET | `/reports/agent-statement?customer_id=&period=YYYY-MM` (opening, pickups, payments, running balance) | reports.view |
 | GET | `/reports/profit?date_from=&date_to=` (sales minus ACTIVE expenses by category) | reports.profit |
-| GET | `/reports/tanks?date_from=&date_to=` (plant tanks: held per customer now, full tanks on open runs, OUT / RETURN / adjustments in the range; voided bills left out; agents not listed) | reports.view |
+| GET | `/reports/tanks?date_from=&date_to=` (plant tanks: held per customer now, full tanks on open runs, OUT / RETURN / adjustments in the range; voided bills left out; agents not listed; `pool` = owned (TANK stock) - at customers - on trucks = `at_plant`, `low` under the TANK min_stock, null when no TANK product is tracked) | reports.view |
 
 - Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.
 - Wash wages are shown for reference only. They become an expense once payroll is paid.

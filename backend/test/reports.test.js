@@ -52,7 +52,8 @@ describe('reports', () => {
   test('dashboard: tanks out, washed, per-agent pickups and money for the day', async () => {
     const res = await admin.get(`/reports/dashboard?date=${DAY}`);
     assert.equal(res.status, 200, JSON.stringify(res.body));
-    assert.deepEqual(res.body.tanks, { out: 220, charged: 220, bonus: 0, gift: 0, washed: 220, bills: 3 });
+    // 220 agent fills + 3 tanks of water sold in the village: all 223 left the plant washed
+    assert.deepEqual(res.body.tanks, { out: 223, charged: 223, bonus: 0, water: 3, gift: 0, washed: 220, bills: 3 });
     const mine = res.body.agents.filter((a) => a.customer_id === agent.id).map((a) => [a.shift, a.tanks]);
     assert.deepEqual(mine, [['MORNING', 120], ['EVENING', 100]]);
     assert.equal(res.body.money.revenue, 800000);
@@ -65,7 +66,7 @@ describe('reports', () => {
   test('dashboard hides money from roles without reports.view', async () => {
     const res = await staff.get(`/reports/dashboard?date=${DAY}`);
     assert.equal(res.status, 200);
-    assert.equal(res.body.tanks.out, 220);
+    assert.equal(res.body.tanks.out, 223);
     assert.equal(res.body.money, undefined);
   });
 

@@ -21,6 +21,7 @@
             {{ t('dashboard.charged') }} {{ qty(data.tanks.charged) }}
             <template v-if="data.tanks.bonus"> · {{ t('dashboard.bonus') }} {{ qty(data.tanks.bonus) }}</template>
             <template v-if="data.tanks.gift"> · {{ t('dashboard.gift') }} {{ qty(data.tanks.gift) }}</template>
+            <template v-if="data.tanks.water"> · {{ t('dashboard.water') }} {{ qty(data.tanks.water) }}</template>
           </template>
         </KpiCard>
         <KpiCard :label="t('dashboard.washed')" :value="qty(data.tanks.washed)" :unit="t('common.tanks')" icon="mdi-water-sync" tone="primary" :empty="!data.tanks.washed">
@@ -212,7 +213,7 @@ const trend = computed(() => {
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(day.value, i - 6);
     const row = byDate.get(date);
-    return { date, label: shortDate(date).slice(0, 5), value: row ? (trendBy.value === 'revenue' ? row.revenue : row.fill_out) : 0 };
+    return { date, label: shortDate(date).slice(0, 5), value: row ? (trendBy.value === 'revenue' ? row.revenue : row.fill_out + row.water_out) : 0 };
   });
 });
 const trendMax = computed(() => (trend.value ? Math.max(...trend.value.map((d) => d.value)) : 0));
@@ -238,7 +239,16 @@ const todo = computed(() => {
       title: t('dashboard.moreOverdue', { n: overdue.length - 3 }), sub: t('dashboard.todoOverdueDays', { n: receivables.value.alert_days }),
     });
   }
-  for (const p of (stock.value || []).filter((x) => x.low)) {
+  // The plant's own tanks: what is left at the plant after customers and open runs
+  const pool = data.value?.plant_tanks;
+  if (pool?.low) {
+    items.push({
+      key: 'plant-tanks', icon: 'mdi-water-alert-outline', tone: 'warning', to: { name: 'reports', query: { tab: 'tanks' } },
+      title: t('dashboard.todoTanks'), sub: t('dashboard.todoTanksSub', { n: qty(pool.at_plant), min: qty(pool.min_stock) }),
+    });
+  }
+  // TANK stock is the plant's total tanks, not what is free: the pool above warns for it
+  for (const p of (stock.value || []).filter((x) => x.low && x.kind !== 'TANK')) {
     items.push({
       key: `stock-${p.id}`, icon: 'mdi-package-variant', tone: 'warning', to: { name: 'stock' },
       title: t('dashboard.todoLow', { name: p.name }), sub: t('dashboard.todoLowSub', { qty: `${qty(p.stock_qty)} ${p.unit}`, min: qty(p.min_stock) }),

@@ -8,6 +8,17 @@
       <v-skeleton-loader v-else-if="!data" type="table" />
       <template v-else>
         <div class="figures">
+          <div v-if="data.pool" class="figure">
+            <span>{{ t('tankReport.atPlant') }}</span>
+            <template v-if="data.pool.owned">
+              <span class="num big" :class="{ 'text-warning': data.pool.low }">{{ qty(data.pool.at_plant) }}</span>
+              <span class="sub" :class="{ 'text-warning': data.pool.low }">{{ t('tankReport.owned', { n: qty(data.pool.owned) }) }}<template v-if="data.pool.min_stock"> · {{ t(data.pool.low ? 'tankReport.belowMin' : 'tankReport.min', { n: qty(data.pool.min_stock) }) }}</template></span>
+            </template>
+            <template v-else>
+              <span class="num big text-muted">–</span>
+              <span class="sub">{{ t('tankReport.notCounted') }}</span>
+            </template>
+          </div>
           <div class="figure">
             <span>{{ t('tankReport.atCustomers') }}</span>
             <span class="num big">{{ qty(data.totals.at_customers) }}</span>

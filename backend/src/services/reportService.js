@@ -25,6 +25,8 @@ async function salesByDay(from, to) {
             SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS fill_out,
             SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_charged ELSE 0 END) AS fill_charged,
             SUM(CASE WHEN p.kind = 'FILL' AND si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS fill_bonus,
+            SUM(CASE WHEN p.kind = 'WATER' THEN si.qty_total ELSE 0 END) AS water_out,
+            SUM(CASE WHEN p.kind = 'WATER' THEN si.qty_charged ELSE 0 END) AS water_charged,
             SUM(CASE WHEN si.free_reason = 'GIFT' THEN si.qty_free ELSE 0 END) AS gift,
             SUM(CASE WHEN p.kind <> 'FILL' THEN si.qty_total ELSE 0 END) AS other_qty
        FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
@@ -43,7 +45,7 @@ async function salesByDay(from, to) {
     const m = byDay.get(r.day) || {};
     return {
       date: r.day, bills: n(r.bills), fill_out: n(r.fill_out), fill_charged: n(r.fill_charged), fill_bonus: n(r.fill_bonus),
-      gift: n(r.gift), other_qty: n(r.other_qty), revenue: n(m.revenue), paid_on_bill: n(m.paid), owing: n(m.owing),
+      water_out: n(r.water_out), water_charged: n(r.water_charged), gift: n(r.gift), other_qty: n(r.other_qty), revenue: n(m.revenue), paid_on_bill: n(m.paid), owing: n(m.owing),
     };
   }).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
@@ -67,10 +69,12 @@ async function dashboard(query, user) {
 
   const result = {
     date: day,
+    // Every washed tank goes out either as an agent's fill (FILL) or as water in a plant tank (WATER)
     tanks: {
-      out: sales?.fill_out ?? 0, charged: sales?.fill_charged ?? 0, bonus: sales?.fill_bonus ?? 0,
-      gift: sales?.gift ?? 0, washed: n(washed.qty), bills: sales?.bills ?? 0,
+      out: (sales?.fill_out ?? 0) + (sales?.water_out ?? 0), charged: (sales?.fill_charged ?? 0) + (sales?.water_charged ?? 0),
+      bonus: sales?.fill_bonus ?? 0, water: sales?.water_out ?? 0, gift: sales?.gift ?? 0, washed: n(washed.qty), bills: sales?.bills ?? 0,
     },
+    plant_tanks: await tankPool(),
     agents: agents.map((a) => ({ customer_id: a.id, code: a.code, name: a.name, shift: a.shift, tanks: n(a.tanks), bonus: n(a.bonus) })),
   };
   if (!seeMoney) return result;
@@ -235,6 +239,33 @@ async function company() {
   return s || { name: '', phone: null, address: null, logo_path: null, receipt_footer: null };
 }
 
+// The plant's own tanks: owned = stock of TANK products (opening count + purchases - damaged),
+// at the plant = owned - held by customers - full on open runs. null when no tank count is kept.
+async function tankPool() {
+  const [own] = await q(`SELECT COUNT(*) AS products, COALESCE(SUM(stock_qty), 0) AS owned, COALESCE(SUM(min_stock), 0) AS min_stock
+                           FROM products WHERE kind = 'TANK' AND track_stock = 1 AND is_active = 1`);
+  if (!n(own.products)) return null;
+  const [held] = await q(`SELECT COALESCE(SUM(tanks_held), 0) AS qty FROM customers`);
+  const onTrucks = await fullOnTrucks();
+  const owned = n(own.owned);
+  const atPlant = owned - n(held.qty) - onTrucks.qty;
+  return { owned, at_customers: n(held.qty), on_trucks: onTrucks.qty, at_plant: atPlant, min_stock: n(own.min_stock), low: owned > 0 && atPlant < n(own.min_stock) };
+}
+
+// Full tanks still on open runs: loaded minus the FILL/WATER tanks handed over on them
+async function fullOnTrucks() {
+  const [truck] = await q(
+    `SELECT COUNT(*) AS runs, COALESCE(SUM(r.qty_loaded - COALESCE(d.qty, 0)), 0) AS on_trucks
+       FROM delivery_runs r
+       LEFT JOIN (SELECT ds.run_id, SUM(si.qty_total) AS qty
+                    FROM delivery_stops ds JOIN sales s ON s.id = ds.sale_id AND s.status = 'COMPLETED'
+                    JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
+                   GROUP BY ds.run_id) d ON d.run_id = r.id
+      WHERE r.status = 'OPEN'`,
+  );
+  return { runs: n(truck.runs), qty: n(truck.on_trucks) };
+}
+
 // Plant tanks: where they are now (customers, trucks) and what went out / came back in the range.
 // Movements of voided bills are left out (the bill and its reversal cancel out); movements with no
 // bill (tank return with refund, count adjustment) count on their own day.
@@ -260,16 +291,8 @@ async function tanks(query) {
       ORDER BY c.tanks_held DESC, c.code`,
     { ids: moves.length ? moves.map((r) => r.customer_id) : [0] },
   );
-  // Open runs: loaded minus the FILL/WATER tanks already handed over on them
-  const [truck] = await q(
-    `SELECT COUNT(*) AS runs, COALESCE(SUM(r.qty_loaded - COALESCE(d.qty, 0)), 0) AS on_trucks
-       FROM delivery_runs r
-       LEFT JOIN (SELECT ds.run_id, SUM(si.qty_total) AS qty
-                    FROM delivery_stops ds JOIN sales s ON s.id = ds.sale_id AND s.status = 'COMPLETED'
-                    JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
-                   GROUP BY ds.run_id) d ON d.run_id = r.id
-      WHERE r.status = 'OPEN'`,
-  );
+  const truck = await fullOnTrucks();
+  const pool = await tankPool();
   const customers = custs.map((c) => {
     const m = mv.get(c.id);
     return {
@@ -284,9 +307,10 @@ async function tanks(query) {
     date_to: to,
     totals: {
       at_customers: sum('held'), deposit: sum('deposit'), customers_holding: customers.filter((c) => c.held > 0).length,
-      on_trucks: n(truck.on_trucks), open_runs: n(truck.runs),
+      on_trucks: truck.qty, open_runs: truck.runs,
       out: sum('out'), returned: sum('returned'), adjusted: sum('adjusted'),
     },
+    pool,
     customers,
   };
 }

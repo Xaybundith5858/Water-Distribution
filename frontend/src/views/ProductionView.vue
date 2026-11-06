@@ -56,6 +56,7 @@
           <template #item.date="{ value }">{{ shortDate(value) }}</template>
           <template #item.washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
           <template #item.tanks_out="{ value }"><span class="num">{{ qty(value) }}</span></template>
+          <template #item.tanks_water="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_free="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.diff="{ value }"><span class="num" :class="value === 0 ? 'text-success' : 'text-warning'">{{ value > 0 ? '+' : '' }}{{ qty(value) }}</span></template>
           <template v-if="rec.days.length" #tfoot>
@@ -64,6 +65,7 @@
                 <td>{{ t('common.total') }}</td>
                 <td class="num">{{ qty(rec.totals.washed) }}</td>
                 <td class="num">{{ qty(rec.totals.tanks_out) }}</td>
+                <td class="num">{{ rec.totals.tanks_water ? qty(rec.totals.tanks_water) : '' }}</td>
                 <td />
                 <td class="num">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</td>
               </tr>
@@ -221,6 +223,7 @@ const recHeaders = computed(() => [
   { title: t('common.date'), key: 'date', sortable: false },
   { title: t('production.washed'), key: 'washed', align: 'end', sortable: false },
   { title: t('production.tanksOut'), key: 'tanks_out', align: 'end', sortable: false },
+  { title: t('production.tanksWater'), key: 'tanks_water', align: 'end', sortable: false },
   { title: t('production.tanksFree'), key: 'tanks_free', align: 'end', sortable: false },
   { title: t('production.diff'), key: 'diff', align: 'end', sortable: false },
 ]);
