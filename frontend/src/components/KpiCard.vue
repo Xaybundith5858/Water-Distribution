@@ -1,0 +1,124 @@
+<template>
+  <component :is="to ? 'router-link' : 'div'" :to="to" class="kpi" :class="{ alert, link: !!to }">
+    <div class="kpi-top">
+      <span class="kpi-label">{{ label }}</span>
+      <span v-if="icon" class="kpi-ic" :class="`tone-${tone}`"><v-icon :icon="icon" size="17" /></span>
+    </div>
+    <div class="kpi-val" :class="{ zero: empty }">
+      <template v-if="empty">—</template>
+      <template v-else>{{ value }}<small v-if="unit">{{ unit }}</small></template>
+    </div>
+    <div class="kpi-sub"><slot /></div>
+  </component>
+</template>
+
+<script setup>
+// One headline figure. `empty` shows a quiet dash instead of a big 0 when there is nothing yet.
+defineProps({
+  label: { type: String, required: true },
+  value: { type: [String, Number], default: '' },
+  unit: { type: String, default: '' },
+  icon: { type: String, default: '' },
+  tone: { type: String, default: 'primary' }, // primary | info | success | warning | error
+  empty: { type: Boolean, default: false },
+  alert: { type: Boolean, default: false },
+  to: { type: [String, Object], default: null },
+});
+</script>
+
+<style scoped>
+.kpi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+}
+.kpi.link:hover {
+  border-color: var(--c-border-strong);
+  background: #fcfdfe;
+}
+.kpi.link:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.kpi-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpi-ic {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+}
+.tone-primary { background: var(--c-primary-soft); color: var(--c-primary); }
+.tone-info { background: var(--c-info-soft); color: var(--c-info); }
+.tone-success { background: var(--c-success-soft); color: var(--c-success); }
+.tone-warning { background: var(--c-warning-soft); color: var(--c-warning); }
+.tone-error { background: var(--c-error-soft); color: var(--c-error); }
+.kpi-val {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-kpi);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--c-navy);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-val small {
+  margin-left: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--c-text-muted);
+}
+.kpi-val.zero {
+  color: var(--c-text-faint);
+}
+.alert {
+  border-color: #f1d3cf;
+}
+.alert .kpi-val:not(.zero) {
+  color: var(--c-error);
+}
+.kpi-sub {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  line-height: 1.5;
+  min-height: 1.5em;
+}
+.kpi-sub :deep(.up) { color: var(--c-success); font-weight: 500; }
+.kpi-sub :deep(.down) { color: var(--c-error); font-weight: 500; }
+.kpi-sub :deep(.warn) { color: var(--c-warning); font-weight: 500; }
+@media (max-width: 600px) {
+  .kpi {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .kpi-val {
+    font-size: var(--fs-lg);
+  }
+  .kpi-ic {
+    display: none;
+  }
+}
+</style>

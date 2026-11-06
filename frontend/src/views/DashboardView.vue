@@ -1,70 +1,105 @@
 <template>
   <div>
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">{{ t('dashboard.greeting', { name: auth.displayName }) }}</h1>
-        <div class="text-muted">{{ longDate }}</div>
-      </div>
-      <div class="head-actions">
-        <v-text-field v-model="day" type="date" :max="today" density="compact" hide-details class="day-input" :aria-label="t('common.date')" />
-        <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
-        <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'sales' }">{{ t('sales.new') }}</v-btn>
-      </div>
-    </div>
+    <PageHeader :title="t('dashboard.greeting', { name: auth.displayName })" :subtitle="longDate">
+      <v-text-field v-model="day" type="date" :max="today" hide-details class="day-input" :aria-label="t('common.date')" />
+      <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
+      <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production' }" class="d-none d-md-flex">{{ t('production.new') }}</v-btn>
+      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :to="{ name: 'sales' }">{{ t('sales.new') }}</v-btn>
+    </PageHeader>
 
     <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
-    <v-skeleton-loader v-else-if="!data" type="card, card" />
+    <div v-if="!data && !error" class="kpis wide">
+      <v-skeleton-loader v-for="n in 5" :key="n" type="article" class="skel" />
+    </div>
 
-    <template v-else>
+    <template v-if="data">
       <div class="kpis" :class="{ wide: money }">
-        <div class="kpi">
-          <div class="kpi-label">{{ t('dashboard.tanksOut') }}</div>
-          <div class="kpi-value">{{ qty(data.tanks.out) }}</div>
-          <div v-if="!data.tanks.bills" class="kpi-sub">{{ t('dashboard.noSales') }}</div>
-          <div v-else class="kpi-sub">
+        <KpiCard :label="t('dashboard.tanksOut')" :value="qty(data.tanks.out)" :unit="t('common.tanks')" icon="mdi-truck-outline" tone="info" :empty="!data.tanks.out">
+          <template v-if="!data.tanks.bills">{{ t('dashboard.noSales') }}</template>
+          <template v-else-if="!data.tanks.out">{{ t('dashboard.bills', { n: data.tanks.bills }) }}</template>
+          <template v-else>
             {{ t('dashboard.charged') }} {{ qty(data.tanks.charged) }}
             <template v-if="data.tanks.bonus"> · {{ t('dashboard.bonus') }} {{ qty(data.tanks.bonus) }}</template>
             <template v-if="data.tanks.gift"> · {{ t('dashboard.gift') }} {{ qty(data.tanks.gift) }}</template>
-          </div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">{{ t('dashboard.washed') }}</div>
-          <div class="kpi-value">{{ qty(data.tanks.washed) }}</div>
-          <div class="kpi-sub" :class="{ warn: washGap !== 0 && (data.tanks.washed || data.tanks.out) }">
-            <template v-if="!data.tanks.washed && !data.tanks.out">{{ t('dashboard.noWash') }}</template>
-            <template v-else-if="washGap === 0">{{ t('dashboard.washMatches') }}</template>
-            <template v-else>{{ t(washGap > 0 ? 'dashboard.washMore' : 'dashboard.washLess', { n: qty(Math.abs(washGap)) }) }}</template>
-          </div>
-        </div>
+          </template>
+        </KpiCard>
+        <KpiCard :label="t('dashboard.washed')" :value="qty(data.tanks.washed)" :unit="t('common.tanks')" icon="mdi-water-sync" tone="primary" :empty="!data.tanks.washed">
+          <template v-if="!data.tanks.washed && !data.tanks.out">{{ t('dashboard.noWash') }}</template>
+          <template v-else-if="washGap === 0">{{ t('dashboard.washMatches') }}</template>
+          <span v-else class="warn">{{ t(washGap > 0 ? 'dashboard.washMore' : 'dashboard.washLess', { n: qty(Math.abs(washGap)) }) }}</span>
+        </KpiCard>
         <template v-if="money">
-          <div class="kpi">
-            <div class="kpi-label">{{ t('dashboard.sales') }}</div>
-            <div class="kpi-value">{{ kip(money.revenue) }}</div>
-            <div class="kpi-sub">{{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label">{{ t('dashboard.received') }}</div>
-            <div class="kpi-value">{{ kip(money.received_total) }}</div>
-            <div class="kpi-sub">{{ money.expenses ? t('dashboard.spent', { n: kip(money.expenses) }) : t('dashboard.noSpend') }}</div>
-          </div>
-          <router-link v-if="auth.can('reports.view')" :to="{ name: 'reports', query: { tab: 'receivables' } }" class="kpi kpi-link">
-            <div class="kpi-label">{{ t('dashboard.owing') }}</div>
-            <div class="kpi-value" :class="{ 'text-error': money.owing_total > 0 }">{{ kip(money.owing_total) }}</div>
-            <div class="kpi-sub">{{ t('dashboard.owingCustomers', { n: money.owing_customers }) }}</div>
-          </router-link>
+          <KpiCard :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue">
+            <template v-if="delta">
+              <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
+              {{ t('dashboard.vsYesterday', { n: kip(prevMoney.revenue) }) }}
+            </template>
+            <template v-else>{{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}</template>
+          </KpiCard>
+          <KpiCard :label="t('dashboard.received')" :value="kip(money.received_total)" :unit="t('common.kip')" icon="mdi-cash-check" tone="warning" :empty="!money.received_total">
+            {{ money.expenses ? t('dashboard.spent', { n: kip(money.expenses) }) : t('dashboard.noSpend') }}
+          </KpiCard>
+          <KpiCard
+            :label="t('dashboard.owing')" :value="kip(money.owing_total)" :unit="t('common.kip')" icon="mdi-account-clock-outline" tone="error"
+            :empty="!money.owing_total" :alert="money.owing_total > 0" :to="auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null"
+          >
+            {{ t('dashboard.owingCustomers', { n: money.owing_customers }) }}
+          </KpiCard>
         </template>
       </div>
 
-      <div class="panels" :class="{ single: !money }">
+      <div class="grid" :class="{ single: !trend }">
+        <v-card v-if="trend">
+          <div class="card-head">
+            <h3>{{ t('dashboard.trendTitle') }}</h3>
+            <v-btn-toggle v-model="trendBy" mandatory density="compact" variant="outlined" divided class="seg">
+              <v-btn value="revenue" size="small">{{ t('dashboard.sales') }}</v-btn>
+              <v-btn value="tanks" size="small">{{ t('dashboard.tanksOut') }}</v-btn>
+            </v-btn-toggle>
+          </div>
+          <div class="chart-wrap">
+            <div v-if="!trendMax" class="chart-empty text-muted">{{ t('dashboard.noTrend') }}</div>
+            <div class="chart" :class="{ faded: !trendMax }" role="img" :aria-label="t('dashboard.trendTitle')">
+              <div v-for="d in trend" :key="d.date" class="bar" :class="{ today: d.date === day, empty: !d.value }">
+                <span class="bar-val num">{{ d.value ? (trendBy === 'revenue' ? kip(d.value) : qty(d.value)) : '' }}</span>
+                <span class="bar-fill" :style="{ height: `${trendMax ? Math.max((d.value / trendMax) * 100, d.value ? 3 : 0) : 0}%` }" />
+                <span class="bar-label">{{ d.date === day ? t('dashboard.today') : d.label }}</span>
+              </div>
+            </div>
+          </div>
+        </v-card>
+
         <v-card>
-          <div class="panel-title">{{ t('dashboard.agentsToday') }}</div>
-          <v-table v-if="data.agents.length" density="comfortable">
+          <div class="card-head">
+            <h3>{{ t('dashboard.todo') }}</h3>
+            <span v-if="todo.length" class="count-pill">{{ todo.length }}</span>
+          </div>
+          <ul v-if="todo.length" class="todo">
+            <li v-for="item in todo" :key="item.key">
+              <router-link :to="item.to" class="todo-row">
+                <span class="todo-ic" :class="`tone-${item.tone}`"><v-icon :icon="item.icon" size="18" /></span>
+                <span class="todo-text">
+                  <span class="todo-title">{{ item.title }}</span>
+                  <span class="todo-sub">{{ item.sub }}</span>
+                </span>
+                <v-icon icon="mdi-chevron-right" size="18" class="todo-go" />
+              </router-link>
+            </li>
+          </ul>
+          <EmptyState v-else compact icon="mdi-check-circle-outline" :title="t('dashboard.todoNone')" />
+        </v-card>
+      </div>
+
+      <div class="grid" :class="{ single: !money }">
+        <v-card>
+          <div class="card-head"><h3>{{ t('dashboard.agentsToday') }}</h3></div>
+          <v-table v-if="data.agents.length">
             <thead>
               <tr><th>{{ t('sales.customer') }}</th><th>{{ t('sales.shift') }}</th><th class="num">{{ t('common.tanks') }}</th><th class="num">{{ t('dashboard.bonus') }}</th></tr>
             </thead>
             <tbody>
               <tr v-for="a in data.agents" :key="`${a.customer_id}-${a.shift}`">
-                <td>{{ a.name }}</td>
+                <td>{{ a.name }}<span class="cell-sub">{{ a.code }}</span></td>
                 <td>{{ t(`shift.${a.shift}`) }}</td>
                 <td class="num">{{ qty(a.tanks) }}</td>
                 <td class="num">{{ a.bonus ? qty(a.bonus) : '' }}</td>
@@ -74,23 +109,54 @@
               <tr><td colspan="2">{{ t('common.total') }}</td><td class="num">{{ qty(agentTanks) }}</td><td class="num">{{ agentBonus ? qty(agentBonus) : '' }}</td></tr>
             </tfoot>
           </v-table>
-          <EmptyState v-else icon="mdi-truck-outline" :title="t('dashboard.noAgents')" />
+          <EmptyState v-else compact icon="mdi-truck-outline" :title="t('dashboard.noAgents')" />
         </v-card>
 
         <v-card v-if="money">
-          <div class="panel-title">{{ t('dashboard.receivedBy') }}</div>
-          <v-table v-if="money.received.length" density="comfortable">
+          <div class="card-head">
+            <h3>{{ t('dashboard.receivedBy') }}</h3>
+            <router-link v-if="auth.can('money.view')" :to="{ name: 'money' }">{{ t('nav.money') }}</router-link>
+          </div>
+          <v-table v-if="money.received.length">
             <tbody>
               <tr v-for="r in money.received" :key="r.account_id">
-                <td><v-icon :icon="r.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" class="acc-icon" />{{ r.name }}</td>
-                <td class="text-muted">{{ t('dashboard.count', { n: r.count }) }}</td>
-                <td class="num">{{ kip(r.amount) }}</td>
+                <td>
+                  <span class="acc"><v-icon :icon="r.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" :class="r.type === 'CASH' ? 'cash' : 'bank'" />{{ r.name }}</span>
+                  <span class="cell-sub">{{ t('dashboard.count', { n: r.count }) }}</span>
+                </td>
+                <td class="num strong">{{ kip(r.amount) }}</td>
               </tr>
             </tbody>
           </v-table>
-          <EmptyState v-else icon="mdi-cash-remove" :title="t('dashboard.noReceived')" />
+          <EmptyState v-else compact icon="mdi-cash-remove" :title="t('dashboard.noReceived')" />
         </v-card>
       </div>
+
+      <v-card v-if="recent">
+        <div class="card-head">
+          <h3>{{ t('dashboard.recentBills') }}</h3>
+          <router-link :to="{ name: 'sales' }">{{ t('dashboard.viewAll') }}</router-link>
+        </div>
+        <v-table v-if="recent.length">
+          <thead>
+            <tr>
+              <th>{{ t('common.date') }}</th><th>{{ t('sales.customer') }}</th><th class="d-none d-sm-table-cell">{{ t('sales.channel') }}</th>
+              <th class="num">{{ t('sales.grandTotal') }}</th><th class="num d-none d-sm-table-cell">{{ t('sales.balance') }}</th><th>{{ t('common.status') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in recent" :key="s.id" :class="{ void: s.status === 'VOID' }">
+              <td>{{ shortDate(s.sale_date) }}<span class="cell-sub">{{ s.sale_no }}</span></td>
+              <td>{{ s.customer.name }}</td>
+              <td class="d-none d-sm-table-cell">{{ t(`channel.${s.channel}`) }}</td>
+              <td class="num"><span :class="{ struck: s.status === 'VOID' }">{{ kip(s.grand_total) }}</span></td>
+              <td class="num d-none d-sm-table-cell owing">{{ s.status !== 'VOID' && s.balance_due ? kip(s.balance_due) : '' }}</td>
+              <td><StatusChip :value="s.status === 'VOID' ? 'VOID' : s.payment_status" /></td>
+            </tr>
+          </tbody>
+        </v-table>
+        <EmptyState v-else compact icon="mdi-receipt-text-outline" :title="t('dashboard.noBills')" />
+      </v-card>
     </template>
   </div>
 </template>
@@ -101,9 +167,12 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useApiError } from '@/composables/useApiError';
+import PageHeader from '@/components/PageHeader.vue';
+import KpiCard from '@/components/KpiCard.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
 import { formatLongDate } from '@/utils/date';
-import { kip, qty, todayISO } from '@/utils/format';
+import { addDays, kip, qty, shortDate, todayISO } from '@/utils/format';
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();
@@ -112,120 +181,309 @@ const toMessage = useApiError();
 const today = todayISO();
 const day = ref(today);
 const data = ref(null);
+const prev = ref(null);
+const summary = ref(null);
+const receivables = ref(null);
+const stock = ref(null);
+const recent = ref(null);
 const error = ref('');
+const trendBy = ref('revenue');
 
 const longDate = computed(() => formatLongDate(new Date(`${day.value}T12:00:00+07:00`), locale.value));
 const money = computed(() => data.value?.money || null);
+const prevMoney = computed(() => prev.value?.money || null);
 const washGap = computed(() => (data.value ? data.value.tanks.washed - data.value.tanks.out : 0));
 const agentTanks = computed(() => data.value.agents.reduce((s, a) => s + a.tanks, 0));
 const agentBonus = computed(() => data.value.agents.reduce((s, a) => s + a.bonus, 0));
 
-watch(day, async (d) => {
-  if (!d) return;
+// Change against the day before; only when both days had sales, so a first sale is not "+100%"
+const delta = computed(() => {
+  const now = money.value?.revenue;
+  const before = prevMoney.value?.revenue;
+  if (!now || !before) return null;
+  const pct = Math.round((Math.abs(now - before) * 100) / before);
+  return { up: now >= before, pct };
+});
+
+// Seven days ending on the chosen day; days without sales are 0, not missing
+const trend = computed(() => {
+  if (!summary.value) return null;
+  const byDate = new Map(summary.value.days.map((d) => [d.date, d]));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(day.value, i - 6);
+    const row = byDate.get(date);
+    return { date, label: shortDate(date).slice(0, 5), value: row ? (trendBy.value === 'revenue' ? row.revenue : row.fill_out) : 0 };
+  });
+});
+const trendMax = computed(() => (trend.value ? Math.max(...trend.value.map((d) => d.value)) : 0));
+
+const todo = computed(() => {
+  const items = [];
+  if (data.value && washGap.value !== 0 && data.value.tanks.out) {
+    items.push({
+      key: 'wash', icon: 'mdi-scale-balance', tone: 'info', to: { name: 'production' },
+      title: t('dashboard.todoWash'), sub: t('dashboard.todoWashSub', { out: qty(data.value.tanks.out), washed: qty(data.value.tanks.washed) }),
+    });
+  }
+  const overdue = (receivables.value?.customers || []).filter((c) => c.overdue);
+  for (const c of overdue.slice(0, 3)) {
+    items.push({
+      key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error', to: { name: 'reports', query: { tab: 'receivables' } },
+      title: t('dashboard.todoOverdue', { days: c.days_oldest, name: c.name }), sub: t('dashboard.todoOverdueSub', { amount: kip(c.owing), bills: c.open_bills }),
+    });
+  }
+  if (overdue.length > 3) {
+    items.push({
+      key: 'debt-more', icon: 'mdi-account-multiple-outline', tone: 'error', to: { name: 'reports', query: { tab: 'receivables' } },
+      title: t('dashboard.moreOverdue', { n: overdue.length - 3 }), sub: t('dashboard.todoOverdueDays', { n: receivables.value.alert_days }),
+    });
+  }
+  for (const p of (stock.value || []).filter((x) => x.low)) {
+    items.push({
+      key: `stock-${p.id}`, icon: 'mdi-package-variant', tone: 'warning', to: { name: 'stock' },
+      title: t('dashboard.todoLow', { name: p.name }), sub: t('dashboard.todoLowSub', { qty: `${qty(p.stock_qty)} ${p.unit}`, min: qty(p.min_stock) }),
+    });
+  }
+  return items;
+});
+
+async function load(d) {
   error.value = '';
   data.value = null;
-  try {
-    data.value = await api(`/reports/dashboard?date=${d}`);
-  } catch (err) {
-    error.value = toMessage(err);
-  }
-}, { immediate: true });
+  const can = (p) => auth.can(p);
+  const calls = [
+    api(`/reports/dashboard?date=${d}`),
+    api(`/reports/dashboard?date=${addDays(d, -1)}`),
+    can('reports.view') ? api(`/reports/sales-summary?date_from=${addDays(d, -6)}&date_to=${d}`) : null,
+    can('reports.view') ? api('/reports/receivables') : null,
+    can('stock.view') ? api('/stock') : null,
+    can('sales.view') ? api('/sales?page=1&limit=6') : null,
+  ];
+  const [main, before, sum, rec, st, sales] = await Promise.allSettled(calls);
+  if (day.value !== d) return; // the user picked another day meanwhile
+  const value = (r) => (r.status === 'fulfilled' ? r.value : null);
+  const failed = [main, before, sum, rec, st, sales].find((r) => r.status === 'rejected');
+  if (failed) error.value = toMessage(failed.reason);
+  prev.value = value(before);
+  summary.value = value(sum);
+  receivables.value = value(rec);
+  stock.value = value(st)?.data ?? null;
+  recent.value = value(sales)?.data ?? null;
+  data.value = value(main);
+}
+
+watch(day, (d) => d && load(d), { immediate: true });
 </script>
 
 <style scoped>
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-6);
-}
-.head-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-}
 .day-input {
-  width: 170px;
+  width: 160px;
   flex: none;
 }
 .kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
+  gap: var(--sp-4);
   margin-bottom: var(--sp-4);
 }
 .kpis.wide {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--sp-4);
-  background: var(--c-surface);
+.skel {
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  color: inherit;
-  text-decoration: none;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  align-items: start;
+}
+.grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid > .v-card {
+  height: 100%;
+}
+.seg {
+  height: 30px !important;
+  border-color: var(--c-border-strong) !important;
+}
+.seg .v-btn {
+  font-size: var(--fs-xs);
   min-width: 0;
 }
-.kpi-link:hover {
-  border-color: var(--c-primary);
+
+/* 7-day bars: plain CSS, no chart library */
+.chart-wrap {
+  position: relative;
+  padding: var(--sp-6) var(--sp-5) var(--sp-4);
 }
-.kpi-link:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 1px;
+.chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-3);
+  height: 210px;
+  padding-bottom: 26px;
+  background: repeating-linear-gradient(to top, var(--c-divider) 0, var(--c-divider) 1px, transparent 1px, transparent 25%);
+  background-size: 100% calc(100% - 26px);
+  background-repeat: no-repeat;
 }
-.kpi-label {
+.chart.faded {
+  opacity: 0.5;
+}
+.chart-empty {
+  position: absolute;
+  inset: 0 0 26px;
+  display: grid;
+  place-items: center;
   font-size: var(--fs-sm);
-  color: var(--c-text-muted);
+  z-index: 1;
 }
-.kpi-value {
-  font-size: var(--fs-xl);
+.bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  min-width: 0;
+}
+.bar-fill {
+  display: block;
+  width: 100%;
+  max-width: 56px;
+  margin: 0 auto;
+  border-radius: 6px 6px 0 0;
+  background: #7cc4d3;
+  transition: height 0.25s ease;
+}
+.bar.today .bar-fill {
+  background: var(--c-primary);
+}
+.bar-val {
+  font-size: 11px;
   font-weight: 600;
-  color: var(--c-navy);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  text-align: center;
+  color: var(--c-text);
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.kpi-sub {
+.bar-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -26px;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+.bar.today .bar-label {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.count-pill {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  min-width: 22px;
+  text-align: center;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+}
+.todo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.todo li + li {
+  border-top: 1px solid var(--c-divider);
+}
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
+  color: inherit;
+  text-decoration: none;
+}
+.todo-row:hover {
+  background: #fafbfc;
+}
+.todo-row:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+.todo-ic {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+}
+.tone-info { background: var(--c-info-soft); color: var(--c-info); }
+.tone-error { background: var(--c-error-soft); color: var(--c-error); }
+.tone-warning { background: var(--c-warning-soft); color: var(--c-warning); }
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.todo-title {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todo-sub {
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
 }
-.kpi-sub.warn {
-  color: var(--c-warning);
+.todo-go {
+  color: var(--c-text-faint);
 }
-.panels {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: var(--sp-4);
-  align-items: start;
+.acc {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
-.panels.single {
-  grid-template-columns: 1fr;
+.acc .cash {
+  color: var(--c-success);
 }
-.panel-title {
-  padding: var(--sp-3) var(--sp-4) 0;
-  font-weight: 600;
-  color: var(--c-navy);
+.acc .bank {
+  color: var(--c-info);
 }
-tfoot td {
-  font-weight: 600;
-  border-top: 1px solid var(--c-border);
+.owing {
+  color: var(--c-error);
 }
-.acc-icon {
-  color: var(--c-primary);
-  margin-right: var(--sp-2);
+.struck {
+  text-decoration: line-through;
 }
+tr.void td {
+  color: var(--c-text-faint);
+}
+/* five cards on medium screens: three on top, two wider below, no empty slot */
 @media (max-width: 1280px) {
   .kpis.wide {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .kpis.wide > :nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+  .kpis.wide > :nth-child(n + 4) {
+    grid-column: span 3;
   }
 }
 @media (max-width: 960px) {
-  .panels {
+  .grid,
+  .grid.single {
     grid-template-columns: 1fr;
   }
 }
@@ -233,13 +491,26 @@ tfoot td {
   .kpis,
   .kpis.wide {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+  .kpis.wide > * {
+    grid-column: auto !important;
   }
   /* an odd last card takes the full row instead of leaving half a row empty */
-  .kpi:last-child:nth-child(odd) {
+  .kpis > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  .kpi-value {
-    font-size: var(--fs-lg);
+  .chart-wrap {
+    padding: var(--sp-5) var(--sp-3) var(--sp-3);
+  }
+  .chart {
+    gap: var(--sp-1);
+  }
+  .bar-val {
+    display: none;
+  }
+  .todo-row {
+    padding: var(--sp-3) var(--sp-4);
   }
 }
 </style>

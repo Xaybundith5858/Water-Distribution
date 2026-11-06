@@ -1,29 +1,44 @@
 <template>
   <div class="login-page">
-    <div class="login-top">
-      <LanguageSwitcher />
-    </div>
-
-    <main class="login-main">
+    <aside class="login-brand">
       <div class="brand">
-        <div class="brand-mark"><v-icon icon="mdi-water" size="26" /></div>
+        <div class="brand-mark"><v-icon icon="mdi-water" size="24" /></div>
         <div>
           <div class="brand-name">{{ t('app.name') }}</div>
           <div class="brand-sub">{{ t('app.subtitle') }}</div>
         </div>
       </div>
+      <div class="brand-copy">
+        <h2>{{ t('login.tagline') }}</h2>
+        <ul>
+          <li v-for="k in ['sales', 'payments', 'production', 'money']" :key="k">
+            <v-icon icon="mdi-check-circle-outline" size="18" />{{ t(`nav.${k}`) }}
+          </li>
+        </ul>
+      </div>
+    </aside>
 
-      <v-card class="login-card" :disabled="loading">
+    <main class="login-main">
+      <div class="login-top"><LanguageSwitcher /></div>
+      <div class="login-form">
+        <div class="brand mobile-brand">
+          <div class="brand-mark"><v-icon icon="mdi-water" size="22" /></div>
+          <div>
+            <div class="brand-name">{{ t('app.name') }}</div>
+            <div class="brand-sub">{{ t('app.subtitle') }}</div>
+          </div>
+        </div>
         <h1 class="login-title">{{ t('login.title') }}</h1>
         <p class="text-muted login-hint">{{ t('login.hint') }}</p>
 
         <v-alert v-if="error" type="error" class="mb-4" density="compact">{{ error }}</v-alert>
 
-        <v-form ref="form" @submit.prevent="submit">
+        <v-form ref="form" :disabled="loading" @submit.prevent="submit">
           <label class="field-label" for="username">{{ t('login.username') }}</label>
           <v-text-field
             id="username"
             v-model="username"
+            density="comfortable"
             autocomplete="username"
             autofocus
             :rules="[required]"
@@ -33,6 +48,7 @@
           <v-text-field
             id="password"
             v-model="password"
+            density="comfortable"
             :type="showPassword ? 'text' : 'password'"
             autocomplete="current-password"
             :rules="[required]"
@@ -40,11 +56,11 @@
             :append-inner-icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
             @click:append-inner="showPassword = !showPassword"
           />
-          <v-btn type="submit" color="primary" size="large" block :loading="loading" class="mt-2">
+          <v-btn type="submit" color="primary" variant="flat" size="large" block :loading="loading" class="mt-2">
             {{ t('login.submit') }}
           </v-btn>
         </v-form>
-      </v-card>
+      </div>
     </main>
   </div>
 </template>
@@ -90,54 +106,96 @@ async function submit() {
 <style scoped>
 .login-page {
   min-height: 100vh;
-  background: var(--c-bg);
+  display: grid;
+  grid-template-columns: minmax(360px, 44%) 1fr;
+  background: var(--c-surface);
+}
+.login-brand {
   display: flex;
   flex-direction: column;
-}
-.login-top {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--sp-4) var(--sp-6);
-}
-.login-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-4) var(--sp-4) 12vh;
+  justify-content: space-between;
+  padding: var(--sp-8) 48px 48px;
+  color: #e3f4f7;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(26, 163, 184, 0.35), transparent 60%),
+    linear-gradient(165deg, #0b6e85 0%, #084f60 55%, #063a47 100%);
 }
 .brand {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  margin-bottom: var(--sp-6);
 }
 .brand-mark {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-md);
-  background: var(--c-primary);
-  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 .brand-name {
   font-size: var(--fs-lg);
   font-weight: 600;
-  color: var(--c-navy);
+  color: #fff;
   line-height: 1.3;
 }
 .brand-sub {
   font-size: var(--fs-sm);
-  color: var(--c-text-muted);
+  color: rgba(227, 244, 247, 0.75);
   line-height: 1.4;
 }
-.login-card {
+.brand-copy h2 {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #fff;
+  margin: 0 0 var(--sp-5);
+  max-width: 420px;
+}
+.brand-copy ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.brand-copy li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  color: rgba(227, 244, 247, 0.9);
+}
+.login-main {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-5) var(--sp-6);
+}
+.login-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.login-form {
   width: 100%;
-  max-width: 400px;
-  padding: var(--sp-8);
-  border-color: var(--c-border) !important;
+  max-width: 380px;
+  margin: auto;
+  padding-bottom: 8vh;
+}
+.mobile-brand {
+  display: none;
+  margin-bottom: var(--sp-6);
+}
+.mobile-brand .brand-mark {
+  background: linear-gradient(160deg, #1aa3b8, var(--c-primary));
+  border: none;
+}
+.mobile-brand .brand-name {
+  color: var(--c-navy);
+}
+.mobile-brand .brand-sub {
+  color: var(--c-text-muted);
 }
 .login-title {
   font-size: var(--fs-xl);
@@ -151,14 +209,26 @@ async function submit() {
   margin: var(--sp-1) 0 var(--sp-6);
 }
 .field-label {
-  display: block;
-  font-size: var(--fs-sm);
   font-weight: 500;
-  margin-bottom: var(--sp-1);
+  color: var(--c-text);
 }
-@media (max-width: 600px) {
-  .login-card {
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: 1fr;
+    background: var(--c-bg);
+  }
+  .login-brand {
+    display: none;
+  }
+  .mobile-brand {
+    display: flex;
+  }
+  .login-form {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
     padding: var(--sp-6);
+    margin-top: var(--sp-8);
   }
 }
 </style>

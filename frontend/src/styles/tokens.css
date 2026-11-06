@@ -6,46 +6,80 @@
   font-display: swap;
 }
 
+/* Digits and Latin letters come from the device's UI font (Segoe UI on Windows, Roboto on Android,
+   Helvetica on Apple), which has even-width figures for money; the unicode-range keeps Lao and Thai
+   letters on Phetsarath OT. Nothing to download: local() fonts only. */
+@font-face {
+  font-family: 'App Latin';
+  font-weight: 400;
+  src: local('Segoe UI'), local('SegoeUI'), local('Roboto'), local('Roboto-Regular'), local('Helvetica Neue'), local('HelveticaNeue'), local('Arial');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+20AD;
+}
+@font-face {
+  font-family: 'App Latin';
+  font-weight: 500 700;
+  src: local('Segoe UI Semibold'), local('SegoeUI-Semibold'), local('Roboto Medium'), local('Roboto-Medium'), local('Helvetica Neue Medium'), local('HelveticaNeue-Medium'), local('Arial Bold');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+20AD;
+}
+
 /* Single source of design tokens. Vuetify theme colors in plugins/vuetify.js read the same values. */
 :root {
-  /* color: water business, navy + calm blue */
-  --c-primary: #1d4f91;
-  --c-primary-hover: #173f75;
-  --c-primary-soft: #e8f0fa;
-  --c-navy: #13294b;
-  --c-bg: #f5f7fa;
+  /* color: water business, look B: light shell + aqua accent */
+  --c-primary: #0b6e85;
+  --c-primary-hover: #095a6d;
+  --c-primary-soft: #e6f3f6;
+  --c-navy: #0f1b2d;
+  --c-bg: #f4f6f9;
   --c-surface: #ffffff;
-  --c-border: #e3e8ef;
-  --c-text: #1f2937;
-  --c-text-muted: #64748b;
-  --c-success: #1f7a4d;
-  --c-warning: #b7791f;
+  --c-surface-2: #f8f9fb; /* table heads, summary strips */
+  --c-sidebar: #fbfcfd;
+  --c-hover: #f0f3f7;
+  --c-border: #e4e8ee;
+  --c-border-strong: #d5dbe4;
+  --c-divider: #eef1f5;
+  --c-text: #0f1b2d;
+  --c-text-muted: #5d6b82;
+  --c-text-faint: #94a1b5;
+  --c-success: #15803d;
+  --c-success-soft: #e8f5ec;
+  --c-warning: #b45309;
+  --c-warning-soft: #fdf3e4;
   --c-error: #c0392b;
+  --c-error-soft: #fbeceb;
+  --c-info: #1d4f91;
+  --c-info-soft: #eaf1fb;
 
   /* type: 5 sizes */
   --fs-xs: 12px;
   --fs-sm: 13px;
-  --fs-md: 15px;
-  --fs-lg: 18px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
   --fs-xl: 24px;
-  --lh-lao: 1.7; /* Lao stacked vowels need more line height */
+  --fs-kpi: 26px;
+  --lh-lao: 1.65; /* Lao stacked vowels need more line height */
 
   /* spacing base 4 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
+  --sp-5: 20px;
   --sp-6: 24px;
+  --sp-7: 28px;
   --sp-8: 32px;
 
-  /* radius: 2 values */
-  --r-sm: 6px;
-  --r-md: 10px;
+  /* radius: 2 values (+ pill) */
+  --r-sm: 8px;
+  --r-md: 12px;
 
-  /* shadow only for overlays (menus, dialogs) */
-  --shadow-overlay: 0 8px 24px rgba(19, 41, 75, 0.12);
+  /* shadow only for overlays (menus, dialogs) and the primary button */
+  --shadow-overlay: 0 12px 32px rgba(15, 27, 45, 0.14);
+  --shadow-btn: 0 1px 2px rgba(15, 27, 45, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
-  --font: 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
+  --sidebar-w: 244px;
+  --topbar-h: 64px;
+
+  --font: 'App Latin', 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
 }
 
 /* Lao and Thai glyphs in Phetsarath OT sit smaller than Latin at the same size; small text gets 1px more */
@@ -53,190 +87,6 @@ html:lang(lo),
 html:lang(th) {
   --fs-xs: 13px;
   --fs-sm: 14px;
+  --fs-md: 15px;
 }
 
-/* breakpoints follow Vuetify: sm 600, md 960, lg 1280 */
-
-html, body {
-  font-family: var(--font);
-  font-size: var(--fs-md);
-  line-height: var(--lh-lao);
-  color: var(--c-text);
-  background: var(--c-bg);
-}
-
-.v-application {
-  font-family: var(--font) !important;
-}
-
-.page-title {
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  color: var(--c-navy);
-  margin: 0;
-}
-
-.text-muted {
-  color: var(--c-text-muted);
-}
-
-/* Shared page pieces */
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-  align-items: center;
-  padding: var(--sp-3) var(--sp-4);
-  border-bottom: 1px solid var(--c-border);
-}
-.filter-bar .v-input {
-  flex: 0 1 180px;
-  min-width: 150px;
-}
-.filter-bar .v-input.grow {
-  flex: 1 1 220px;
-}
-.num {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-.dlg-title {
-  font-size: var(--fs-lg) !important;
-  font-weight: 600;
-  color: var(--c-navy);
-  padding: var(--sp-4) var(--sp-6) 0 !important;
-}
-.field-label {
-  display: block;
-  font-size: var(--fs-sm);
-  color: var(--c-text-muted);
-  margin-bottom: var(--sp-1);
-}
-.kv {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--sp-1) var(--sp-4);
-  font-size: var(--fs-sm);
-}
-.kv dt {
-  color: var(--c-text-muted);
-}
-.kv dd {
-  margin: 0;
-}
-.section-title {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--c-navy);
-  margin: var(--sp-4) 0 var(--sp-2);
-}
-.v-data-table th {
-  font-size: var(--fs-xs) !important;
-  color: var(--c-text-muted) !important;
-  white-space: nowrap;
-}
-.v-data-table td {
-  font-size: var(--fs-sm);
-}
-.row-click tbody tr {
-  cursor: pointer;
-}
-/* Lists use one fixed page size, so the per-page picker is noise */
-/* An empty table shows its empty state only, not "0-0 of 0" paging */
-.v-data-table:has(.v-data-table-rows-no-data) .v-data-table-footer {
-  display: none !important;
-}
-.v-chip.v-chip--size-small,
-.v-chip.v-chip--size-x-small {
-  font-size: var(--fs-xs);
-}
-.v-data-table-footer__items-per-page {
-  display: none !important;
-}
-@media (max-width: 600px) {
-  .filter-bar .v-input,
-  .filter-bar .v-input.grow {
-    flex: 1 1 calc(50% - var(--sp-2));
-    min-width: 0;
-  }
-}
-
-/* Report pages: headline figures above tables */
-.report-body {
-  padding: var(--sp-4);
-}
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
-}
-.figure {
-  display: flex;
-  flex-direction: column;
-  padding: var(--sp-3) var(--sp-4);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  font-size: var(--fs-sm);
-  min-width: 0;
-}
-.figure .big {
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  text-align: left;
-  color: var(--c-navy);
-  line-height: 1.4;
-}
-.figure .big.text-error {
-  color: var(--c-error);
-}
-.figure .sub,
-.report-body .sub {
-  font-size: var(--fs-xs);
-  margin-left: var(--sp-1);
-}
-.report-body .code {
-  font-size: var(--fs-xs);
-  margin-left: var(--sp-2);
-}
-.report-body .strong {
-  font-weight: 600;
-  color: var(--c-navy);
-}
-.report-body tfoot td {
-  font-weight: 600;
-  border-top: 1px solid var(--c-border);
-}
-.report-body .days,
-.report-body .as-of {
-  font-size: var(--fs-xs);
-  margin-left: var(--sp-2);
-}
-@media (max-width: 600px) {
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .figure .big {
-    font-size: var(--fs-lg);
-  }
-}
-
-/* Printing a report: only the report itself, no app chrome */
-@media print {
-  .v-navigation-drawer,
-  .v-app-bar,
-  .no-print {
-    display: none !important;
-  }
-  .v-main {
-    padding: 0 !important;
-  }
-  .v-card {
-    border: none !important;
-    box-shadow: none !important;
-  }
-  .page-header {
-    display: none;
-  }
-}

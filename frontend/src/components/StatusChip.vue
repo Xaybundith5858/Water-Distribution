@@ -1,5 +1,5 @@
 <template>
-  <v-chip :color="color" size="small" variant="tonal" label>{{ t(`status.${value}`) }}</v-chip>
+  <span class="status" :class="tone">{{ t(`status.${value}`) }}</span>
 </template>
 
 <script setup>
@@ -9,9 +9,35 @@ import { useI18n } from 'vue-i18n';
 const props = defineProps({ value: { type: String, required: true } });
 const { t } = useI18n();
 
-const COLORS = {
-  PAID: 'success', ACTIVE: 'success', COMPLETED: 'success', OPEN: 'primary',
-  PARTIAL: 'warning', UNPAID: 'error', VOID: 'grey', CLOSED: 'grey',
+const TONES = {
+  PAID: 'ok', ACTIVE: 'ok', COMPLETED: 'ok', OPEN: 'info',
+  PARTIAL: 'warn', UNPAID: 'bad', VOID: 'muted', CLOSED: 'muted',
 };
-const color = computed(() => COLORS[props.value] || 'grey');
+const tone = computed(() => TONES[props.value] || 'muted');
 </script>
+
+<style scoped>
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px 1px 8px;
+  border-radius: 99px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ok { background: var(--c-success-soft); color: var(--c-success); }
+.info { background: var(--c-info-soft); color: var(--c-info); }
+.warn { background: var(--c-warning-soft); color: var(--c-warning); }
+.bad { background: var(--c-error-soft); color: var(--c-error); }
+.muted { background: #eef0f3; color: #6b7280; }
+</style>

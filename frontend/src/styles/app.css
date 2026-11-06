@@ -1,0 +1,406 @@
+/* Shared look of the app, built on the tokens in tokens.css. Breakpoints follow Vuetify: sm 600, md 960, lg 1280 */
+
+html, body {
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-lao);
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.v-application {
+  font-family: var(--font) !important;
+  color: var(--c-text);
+}
+
+.page-title {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--c-navy);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.text-muted {
+  color: var(--c-text-muted);
+}
+.text-faint {
+  color: var(--c-text-faint);
+}
+
+/* ---------- Buttons ---------- */
+.v-btn {
+  letter-spacing: 0 !important;
+  font-weight: 500;
+}
+.v-btn--variant-flat.bg-primary {
+  box-shadow: var(--shadow-btn) !important;
+}
+.v-btn--variant-outlined {
+  border-color: var(--c-border-strong) !important;
+}
+
+/* ---------- Cards and tabs ---------- */
+.v-card {
+  border-color: var(--c-border) !important;
+}
+.v-card > .v-tabs,
+.v-card > .tabs {
+  border-bottom: 1px solid var(--c-border);
+  padding: 0 var(--sp-3);
+}
+.v-card > .v-tabs + .v-divider {
+  display: none;
+}
+.v-tab.v-btn {
+  min-width: 0;
+  padding: 0 var(--sp-3);
+  color: var(--c-text-muted);
+}
+.v-tab.v-tab--selected {
+  color: var(--c-text) !important;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 54px;
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+}
+.card-head h3,
+.card-head .card-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--c-navy);
+  line-height: 1.4;
+}
+.card-head a,
+.card-link {
+  font-size: var(--fs-sm);
+  color: var(--c-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.card-head a:hover,
+.card-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Inputs ---------- */
+.v-field {
+  border-radius: var(--r-sm) !important;
+}
+.v-field--variant-outlined .v-field__outline {
+  --v-field-border-opacity: 1;
+  color: var(--c-border-strong);
+}
+.v-field--variant-outlined.v-field--focused .v-field__outline {
+  color: var(--c-primary);
+}
+.v-field--variant-outlined.v-field--error .v-field__outline {
+  color: var(--c-error);
+}
+
+/* ---------- Shared page pieces ---------- */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+}
+.filter-bar .v-input {
+  flex: 0 1 180px;
+  min-width: 150px;
+}
+.filter-bar .v-input.grow {
+  flex: 1 1 220px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.strong {
+  font-weight: 600;
+}
+.mono {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+.dlg-title {
+  font-size: var(--fs-lg) !important;
+  font-weight: 600;
+  color: var(--c-navy);
+  padding: var(--sp-5) var(--sp-6) 0 !important;
+}
+.v-overlay__content > .v-card {
+  border: none !important;
+  box-shadow: var(--shadow-overlay) !important;
+}
+.field-label {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  margin-bottom: var(--sp-1);
+}
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sp-1) var(--sp-4);
+  font-size: var(--fs-sm);
+}
+.kv dt {
+  color: var(--c-text-muted);
+}
+.kv dd {
+  margin: 0;
+}
+.section-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--c-navy);
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+
+/* Figures for what a list shows, between the filters and the table */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-7);
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.summary-strip b {
+  color: var(--c-text);
+  font-weight: 600;
+  font-size: var(--fs-lg);
+  margin-left: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tables ---------- */
+.v-table {
+  --v-table-header-height: 42px;
+}
+.v-data-table th,
+.v-table th {
+  font-size: var(--fs-xs) !important;
+  font-weight: 500 !important;
+  color: var(--c-text-muted) !important;
+  background: var(--c-surface-2) !important;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--c-border) !important;
+}
+.v-data-table td,
+.v-table td {
+  font-size: var(--fs-sm);
+  border-bottom-color: var(--c-divider) !important;
+}
+.v-table > .v-table__wrapper > table > tbody > tr:hover > td {
+  background: #fafbfc;
+}
+.v-table > .v-table__wrapper > table > tbody > tr:last-child > td {
+  border-bottom: 0 !important;
+}
+.v-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+}
+.v-data-table-footer {
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+td .sub,
+.cell-sub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  line-height: 1.4;
+}
+.row-click tbody tr {
+  cursor: pointer;
+}
+/* Row buttons stay quiet until the row is hovered; touch screens always see them */
+.row-actions {
+  display: inline-flex;
+  gap: var(--sp-1);
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .row-actions {
+    opacity: 0.6;
+    transition: opacity 0.12s;
+  }
+  tr:hover .row-actions,
+  .row-actions:focus-within {
+    opacity: 1;
+  }
+}
+/* Lists use one fixed page size, so the per-page picker is noise */
+.v-data-table-footer__items-per-page {
+  display: none !important;
+}
+/* An empty table shows its empty state only, not "0-0 of 0" paging */
+.v-data-table:has(.v-data-table-rows-no-data) .v-data-table-footer {
+  display: none !important;
+}
+.v-data-table .v-data-table-rows-no-data td,
+.v-data-table .v-data-table-rows-no-data:hover td {
+  background: var(--c-surface) !important;
+}
+
+/* ---------- Chips ---------- */
+.v-chip.v-chip--size-small,
+.v-chip.v-chip--size-x-small {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .filter-bar {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .filter-bar .v-input,
+  .filter-bar .v-input.grow {
+    flex: 1 1 calc(50% - var(--sp-2));
+    min-width: 0;
+  }
+  .summary-strip {
+    padding: var(--sp-3) var(--sp-4);
+    gap: var(--sp-2) var(--sp-5);
+  }
+  .card-head {
+    padding: var(--sp-3) var(--sp-4);
+  }
+}
+
+/* ---------- Report pages: headline figures above tables ---------- */
+.report-body {
+  padding: var(--sp-5);
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+.figure {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  min-width: 0;
+}
+.figure .big {
+  font-size: var(--fs-kpi);
+  font-weight: 600;
+  text-align: left;
+  color: var(--c-navy);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin-top: var(--sp-1);
+  font-variant-numeric: tabular-nums;
+}
+.figure .big.text-error {
+  color: var(--c-error);
+}
+.figure .sub,
+.report-body .sub {
+  font-size: var(--fs-xs);
+  margin-left: var(--sp-1);
+}
+.report-body .code {
+  font-size: var(--fs-xs);
+  margin-left: var(--sp-2);
+}
+.report-body .strong {
+  font-weight: 600;
+  color: var(--c-navy);
+}
+.report-body tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--c-border);
+}
+.report-body .days,
+.report-body .as-of {
+  font-size: var(--fs-xs);
+  margin-left: var(--sp-2);
+}
+@media (max-width: 600px) {
+  .report-body {
+    padding: var(--sp-4);
+  }
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figure {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .figure .big {
+    font-size: var(--fs-lg);
+  }
+}
+
+/* Printing a report: only the report itself, no app chrome */
+@media print {
+  .v-navigation-drawer,
+  .v-app-bar,
+  .no-print {
+    display: none !important;
+  }
+  .v-main {
+    padding: 0 !important;
+  }
+  .v-card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .page-header {
+    display: none;
+  }
+}
+
+/* Two-line cells (name + code) need room; rows grow instead of clipping */
+.v-data-table .v-data-table__td,
+.v-table td {
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+}
+
+/* Floating labels: Lao letters shrunk to 75% are hard to read, so labels shrink less and stay dark enough */
+.v-field {
+  --v-field-label-scale: 0.86em;
+}
+.v-field-label {
+  color: var(--c-text-muted);
+  opacity: 1 !important;
+}
+.v-field--focused .v-field-label {
+  color: var(--c-primary);
+}
+.v-field--error .v-field-label {
+  color: var(--c-error);
+}
+.v-messages__message {
+  line-height: 1.45;
+}

@@ -7,6 +7,7 @@ import { i18n } from './i18n';
 import { setUnauthorizedHandler } from './api/http';
 import { useAuthStore } from './stores/auth';
 import './styles/tokens.css';
+import './styles/app.css';
 
 const app = createApp(App);
 const pinia = createPinia();
