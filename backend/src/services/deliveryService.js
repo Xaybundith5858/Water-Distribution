@@ -231,6 +231,18 @@ async function deliver(runId, stopId, body, ctx) {
     });
     saleService.checkDiscountRight(input, ctx.user);
     const saleId = await saleService.createInTransaction(t, ctx, input, null, { deliveryRunId: run.id });
+    // Only what is on the truck can be handed over: full tanks out on this run (this bill included) <= loaded.
+    // The run row is locked above, so two stops cannot both take the last tanks.
+    const [[onRun]] = await sequelize.query(
+      `SELECT COALESCE(SUM(si.qty_total), 0) AS qty, COALESCE(SUM(CASE WHEN s.id = :sale THEN si.qty_total ELSE 0 END), 0) AS this_bill
+         FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
+        WHERE s.delivery_run_id = :run AND s.status = 'COMPLETED' AND p.kind IN ('FILL', 'WATER')`,
+      { replacements: { run: run.id, sale: saleId }, transaction: t },
+    );
+    if (Number(onRun.qty) > run.qty_loaded) {
+      const left = run.qty_loaded - (Number(onRun.qty) - Number(onRun.this_bill));
+      throw AppError.conflict(`Only ${left} full tanks are left on the truck`, { code: 'TRUCK_SHORT', left: Math.max(0, left), field: 'items' });
+    }
 
     if (paymentBody) {
       const sale = await Sale.findByPk(saleId, { transaction: t });

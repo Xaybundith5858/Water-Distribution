@@ -238,4 +238,26 @@ describe('delivery queue', () => {
     assert.equal(await models.AuditLog.count({ where: { action: 'QUEUE', table_name: 'customers' } }), 1);
     assert.equal((await admin.post(`/delivery/runs/${res.body.id}/void`, { reason: 'ທົດສອບຄິວ' })).status, 200);
   });
+
+  test('a stop cannot take more full tanks than are left on the truck', async () => {
+    // 4 loaded; the house wants 10: 10 is refused and nothing is billed, 4 goes through, then the truck is empty
+    const run = (await admin.post('/delivery/runs', { run_date: NEXT, shift: 'EXTRA', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 4, customer_ids: [c.first.id, c.second.id] })).body;
+    const stopA = run.stops.find((x) => x.customer_id === c.first.id);
+    const stopB = run.stops.find((x) => x.customer_id === c.second.id);
+    const bills = await models.Sale.count();
+    const ten = await admin.post(`/delivery/runs/${run.id}/stops/${stopA.id}/deliver`, { items: [{ product_id: w20.id, qty: 10 }] });
+    assert.equal(ten.status, 409, JSON.stringify(ten.body));
+    assert.deepEqual([ten.body.error.code, ten.body.error.details.left], ['TRUCK_SHORT', 4]);
+    assert.equal(await models.Sale.count(), bills);
+    const four = await admin.post(`/delivery/runs/${run.id}/stops/${stopA.id}/deliver`, { items: [{ product_id: w20.id, qty: 4 }] });
+    assert.equal(four.status, 200, JSON.stringify(four.body));
+    assert.equal(four.body.summary.tanks_left, 0);
+    const none = await admin.post(`/delivery/runs/${run.id}/stops/${stopB.id}/deliver`, { items: [{ product_id: w20.id, qty: 1 }] });
+    assert.deepEqual([none.status, none.body.error.details.left], [409, 0]);
+    // Caps and other items are not tanks and do not count against the load
+    const sale = (await admin.get(`/delivery/runs/${run.id}`)).body.stops.find((x) => x.customer_id === c.first.id).sale_id;
+    assert.equal((await admin.post(`/sales/${sale}/void`, { reason: 'ທົດສອບລົດ' })).status, 200);
+    const back = (await admin.get(`/delivery/runs/${run.id}`)).body.summary;
+    assert.equal(back.tanks_left, 4);
+  });
 });

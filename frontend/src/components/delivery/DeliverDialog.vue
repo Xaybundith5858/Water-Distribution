@@ -18,6 +18,8 @@
             <v-btn icon="mdi-plus" variant="outlined" aria-label="+1" @click="water.qty = (water.qty || 0) + 1" />
           </div>
         </div>
+        <div v-if="truckLeft != null && !truckMsg" class="truck">{{ t('delivery.truckLeft', { n: qty(Math.max(0, truckLeft)) }) }}</div>
+        <v-alert v-if="truckMsg" type="error" variant="tonal" density="compact" class="mt-2">{{ truckMsg }}<div class="tip">{{ t('delivery.truckShortTip') }}</div></v-alert>
         <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details class="mt-3 gift" />
 
         <div v-for="(it, i) in extras" :key="i" class="extra-row">
@@ -192,8 +194,13 @@ watch([items, discount, tanksReturned, () => props.stop], () => {
   }, 300);
 }, { deep: true });
 
+// Only what is on the truck can be handed over; the API refuses more (TRUCK_SHORT)
+const truckLeft = computed(() => (props.run?.summary?.tanks_left ?? null));
+const truckMsg = computed(() => (truckLeft.value != null && Number.isInteger(water.qty) && water.qty > truckLeft.value
+  ? t('errors.TRUCK_SHORT', { left: qty(Math.max(0, truckLeft.value)) }) : ''));
+
 const paying = computed(() => canPay && payMode.value !== 'LATER' && quote.value && quote.value.totals.grand_total > 0);
-const canSave = computed(() => !!quote.value && !quoting.value && !saving.value
+const canSave = computed(() => !!quote.value && !quoting.value && !saving.value && !truckMsg.value
   && (!paying.value || (accountId.value && Number.isInteger(amount.value) && amount.value > 0 && amount.value <= quote.value.totals.grand_total)));
 
 async function save() {
@@ -267,6 +274,15 @@ function close() {
 .step-input:focus {
   outline: 2px solid var(--c-primary);
   outline-offset: -1px;
+}
+.truck {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.tip {
+  font-size: var(--fs-xs);
+  margin-top: 2px;
 }
 .gift {
   max-width: 160px;
