@@ -1,0 +1,209 @@
+// Delivery queue: plan a run by district/village in queue order, deliver (a sale at 13,000 per tank,
+// paid on the spot or owed), skip with a reason, close with full tanks back, carry the rest.
+const { models, sequelize, loginAs, userWithRole, api } = require('./helpers');
+const { test, before, after, describe } = require('node:test');
+const assert = require('node:assert/strict');
+
+after(() => sequelize.close());
+
+const DAY = '2026-11-07';
+const NEXT = '2026-11-08';
+
+describe('delivery queue', () => {
+  let admin;
+  let staff;
+  let office;
+  let w20;
+  let cap;
+  let cash;
+  let vehicle;
+  let driver;
+  const c = {};
+  let run;
+  const reload = async (model, id) => (await model.findByPk(id)).get({ plain: true });
+  const stopOf = (r, customer) => r.stops.find((s) => s.customer_id === customer.id);
+  // The run as it stands now (stops change with every action)
+  const fresh = async () => { run = (await admin.get(`/delivery/runs/${run.id}`)).body; return run; };
+
+  before(async () => {
+    admin = api(await loginAs());
+    staff = api(await userWithRole('d_staff', 'STAFF'));
+    office = api(await userWithRole('d_office', 'OFFICE'));
+    w20 = await models.Product.findOne({ where: { code: 'W20' } });
+    // A cap product of its own, so other test files' cap stock is untouched
+    cap = (await admin.post('/master/products', { code: 'CAPDLV', name: 'ຝາ (dlv)', unit: 'ອັນ', kind: 'CAP', is_sellable: true, track_stock: true })).body;
+    await admin.post('/stock/adjustments', { mode: 'OPENING', product_id: cap.id, qty: 10, date: '2026-11-01' });
+    const mk = async (key, body) => {
+      c[key] = (await admin.post('/master/customers', { category: 'RETAIL', district: 'ໄຊທານີ (dlv)', ...body })).body;
+      await admin.post(`/customers/${c[key].id}/prices`, { product_id: w20.id, price: 13000, effective_from: '2026-11-01' });
+    };
+    // Queue order inside ບ້ານໂພນທັນ: seq 1, seq 2, then the one without a seq
+    await mk('third', { name: 'ນາງ ຄຳ (dlv)', village: 'ໂພນທັນ (dlv)' });
+    await mk('second', { name: 'ທ້າວ ບຸນ (dlv)', village: 'ໂພນທັນ (dlv)', delivery_seq: 2, address: 'ຮ່ອມ 1' });
+    await mk('first', { name: 'ນາງ ແກ້ວ (dlv)', village: 'ໂພນທັນ (dlv)', delivery_seq: 1, phone: '020 5555 0001' });
+    await mk('other', { name: 'ທ້າວ ສີ (dlv)', village: 'ດົງໂດກ (dlv)', delivery_seq: 1 });
+    await mk('oncall', { name: 'ຮ້ານ ໃໝ່ (dlv)', district: 'ສີສັດຕະນາກ (dlv)', village: 'ທົ່ງກາງ (dlv)' });
+    c.agent = (await admin.post('/master/customers', { name: 'ຕົວແທນ (dlv)', category: 'AGENT' })).body;
+    cash = (await admin.post('/master/money-accounts', { name: 'ເງິນສົດ ຄົນຂັບ (dlv)', type: 'CASH' })).body;
+    vehicle = (await admin.post('/master/vehicles', { plate_no: 'ກຂ 1234 (dlv)' })).body;
+    driver = (await admin.post('/master/employees', { nickname: 'ຄົນຂັບ (dlv)' })).body;
+  });
+
+  test('route options group villages under districts with customer counts', async () => {
+    const res = await staff.get('/delivery/route-options');
+    assert.equal(res.status, 200);
+    const d = res.body.data.find((x) => x.district === 'ໄຊທານີ (dlv)');
+    assert.equal(d.customers, 4);
+    assert.deepEqual(d.villages.map((x) => [x.village, x.customers]), [['ດົງໂດກ (dlv)', 1], ['ໂພນທັນ (dlv)', 3]]);
+  });
+
+  test('route customers come in queue order: delivery_seq first, unset last', async () => {
+    const res = await admin.get(`/delivery/route-customers?district=${encodeURIComponent('ໄຊທານີ (dlv)')}&villages=${encodeURIComponent('ໂພນທັນ (dlv)')}`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.map((x) => x.id), [c.first.id, c.second.id, c.third.id]);
+  });
+
+  test('create a run: stops keep the given order, agents and bad input refused', async () => {
+    const base = { run_date: DAY, shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 20 };
+    assert.equal((await admin.post('/delivery/runs', { ...base, customer_ids: [c.agent.id] })).status, 400);
+    assert.equal((await admin.post('/delivery/runs', { ...base, customer_ids: [c.first.id, c.first.id] })).status, 400);
+    assert.equal((await admin.post('/delivery/runs', { ...base, qty_loaded: -1 })).status, 400);
+
+    const res = await staff.post('/delivery/runs', { ...base, customer_ids: [c.first.id, c.second.id, c.third.id] });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    run = res.body;
+    assert.match(run.run_no, /^DR-\d{4}-\d{5}$/);
+    assert.deepEqual(run.stops.map((s) => [s.customer_id, s.seq, s.status]), [[c.first.id, 1, 'PENDING'], [c.second.id, 2, 'PENDING'], [c.third.id, 3, 'PENDING']]);
+    assert.equal(stopOf(run, c.first).customer.phone, '020 5555 0001');
+    assert.equal(run.summary.tanks_left, 20);
+  });
+
+  test('add an on-call stop at the end; the same customer twice is refused', async () => {
+    const res = await admin.post(`/delivery/runs/${run.id}/stops`, { customer_id: c.oncall.id, qty_planned: 3, note: 'ໂທມາສັ່ງ' });
+    assert.equal(res.status, 201);
+    assert.deepEqual([stopOf(res.body, c.oncall).seq, stopOf(res.body, c.oncall).qty_planned], [4, 3]);
+    assert.equal((await admin.post(`/delivery/runs/${run.id}/stops`, { customer_id: c.oncall.id })).body.error.code, 'STOP_EXISTS');
+  });
+
+  test('move a stop up swaps it with its neighbour', async () => {
+    const stop = stopOf(await fresh(), c.third);
+    const res = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/move`, { direction: 'up' });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.stops.map((s) => s.customer_id), [c.first.id, c.third.id, c.second.id, c.oncall.id]);
+  });
+
+  test('deliver and pay in full: 2 tanks x 13,000 = 26,000 cash, nothing owed', async () => {
+    const stop = stopOf(await fresh(), c.first);
+    const res = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, {
+      items: [{ product_id: w20.id, qty: 2 }],
+      payment: { method: 'CASH', money_account_id: cash.id },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const s = stopOf(res.body, c.first);
+    assert.equal(s.status, 'DELIVERED');
+    assert.deepEqual([s.sale.grand_total, s.sale.paid_amount, s.sale.balance_due, s.tanks], [26000, 26000, 0, 2]);
+    const sale = await reload(models.Sale, s.sale_id);
+    assert.deepEqual([sale.channel, sale.shift, sale.sale_date, sale.delivery_run_id], ['WEEKEND', 'MORNING', DAY, run.id]);
+    assert.equal((await reload(models.MoneyAccount, cash.id)).balance, 26000);
+    assert.equal((await reload(models.Customer, c.first.id)).balance_due, 0);
+    // The same stop cannot be delivered twice
+    const again = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 2 }] });
+    assert.equal(again.body.error.code, 'STOP_NOT_PENDING');
+  });
+
+  test('deliver on credit with a cap: 3 x 13,000 owed, the cap leaves stock', async () => {
+    const stop = stopOf(await fresh(), c.oncall);
+    const capBefore = (await reload(models.Product, cap.id)).stock_qty;
+    await admin.post('/customers/' + c.oncall.id + '/prices', { product_id: cap.id, price: 5000, effective_from: '2026-11-01' });
+    const res = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 3 }, { product_id: cap.id, qty: 1 }] });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const s = stopOf(res.body, c.oncall);
+    assert.deepEqual([s.sale.grand_total, s.sale.balance_due, s.tanks], [44000, 44000, 3]);
+    assert.equal((await reload(models.Customer, c.oncall.id)).balance_due, 44000);
+    assert.equal((await reload(models.Product, cap.id)).stock_qty, capBefore - 1);
+    assert.deepEqual([res.body.summary.tanks_delivered, res.body.summary.billed, res.body.summary.collected, res.body.summary.unpaid, res.body.summary.tanks_left], [5, 70000, 26000, 44000, 15]);
+  });
+
+  test('prices come from the customer, not the request; staff cannot discount or take money', async () => {
+    const stop = stopOf(await fresh(), c.third);
+    const priced = await staff.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 1, unit_price: 1 }], discount: 1000 });
+    assert.equal(priced.status, 403);
+    const paid = await staff.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 1 }], payment: { method: 'CASH', money_account_id: cash.id } });
+    assert.equal(paid.status, 403);
+    const tooMuch = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 1 }], payment: { method: 'CASH', money_account_id: cash.id, amount: 13001 } });
+    assert.equal(tooMuch.status, 400);
+    // The failed attempts left nothing behind
+    assert.equal((await reload(models.DeliveryStop, stop.id)).status, 'PENDING');
+    assert.equal((await reload(models.Customer, c.third.id)).balance_due, 0);
+  });
+
+  test('skip needs a reason and can be undone while the run is out', async () => {
+    const stop = stopOf(await fresh(), c.third);
+    assert.equal((await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/skip`, {})).status, 400);
+    const res = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/skip`, { reason: 'ບໍ່ຢູ່ເຮືອນ' });
+    assert.equal(stopOf(res.body, c.third).status, 'SKIPPED');
+    const back = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/reopen`, {});
+    assert.equal(stopOf(back.body, c.third).status, 'PENDING');
+    await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/skip`, { reason: 'ບໍ່ຢູ່ເຮືອນ' });
+  });
+
+  test('close: full tanks back cannot exceed the load; waiting stops are carried', async () => {
+    assert.equal((await admin.post(`/delivery/runs/${run.id}/close`, { qty_returned_full: 21 })).status, 400);
+    const res = await admin.post(`/delivery/runs/${run.id}/close`, { qty_returned_full: 15 });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, 'CLOSED');
+    assert.deepEqual(res.body.stops.map((s) => s.status), ['DELIVERED', 'SKIPPED', 'CARRIED', 'DELIVERED']);
+    const late = await admin.post(`/delivery/runs/${run.id}/stops/${stopOf(res.body, c.second).id}/deliver`, { items: [{ product_id: w20.id, qty: 1 }] });
+    assert.equal(late.body.error.code, 'RUN_NOT_OPEN');
+  });
+
+  test('carried stops wait for the next run and are picked up once', async () => {
+    const waiting = (await admin.get('/delivery/carryover')).body.data.filter((s) => s.run_id === run.id);
+    assert.deepEqual(waiting.map((s) => s.customer_id), [c.second.id]);
+    const base = { run_date: NEXT, shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 10 };
+    const next = await admin.post('/delivery/runs', { ...base, carry_ids: [waiting[0].id], customer_ids: [c.second.id, c.other.id] });
+    assert.equal(next.status, 201, JSON.stringify(next.body));
+    // The carried stop comes first and the duplicate customer is not added again
+    assert.deepEqual(next.body.stops.map((s) => [s.customer_id, s.carried_from_id]), [[c.second.id, waiting[0].id], [c.other.id, null]]);
+    assert.equal((await admin.get('/delivery/carryover')).body.data.filter((s) => s.run_id === run.id).length, 0);
+    assert.equal((await admin.post('/delivery/runs', { ...base, carry_ids: [waiting[0].id] })).status, 409);
+
+    // Voiding the new run puts its waiting stops back in the carry-over list
+    assert.equal((await admin.post(`/delivery/runs/${next.body.id}/void`, {})).status, 400);
+    const voided = await admin.post(`/delivery/runs/${next.body.id}/void`, { reason: 'ວາງແຜນຜິດ' });
+    assert.equal(voided.body.status, 'VOID');
+    const again = (await admin.get('/delivery/carryover')).body.data.map((s) => s.customer_id);
+    assert.ok(again.includes(c.second.id) && again.includes(c.other.id));
+  });
+
+  test('voiding a delivered bill sends the stop back to the queue; a run with bills cannot be voided', async () => {
+    const res = await admin.post('/delivery/runs', { run_date: NEXT, shift: 'EVENING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 5, customer_ids: [c.third.id] });
+    const stop = res.body.stops[0];
+    const done = await admin.post(`/delivery/runs/${res.body.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 1 }] });
+    assert.equal((await admin.post(`/delivery/runs/${res.body.id}/void`, { reason: 'x' })).body.error.code, 'HAS_SALES');
+    const saleId = done.body.stops[0].sale_id;
+    assert.equal((await admin.post(`/sales/${saleId}/void`, { reason: 'ສົ່ງຜິດຄົນ' })).status, 200);
+    const after = (await admin.get(`/delivery/runs/${res.body.id}`)).body;
+    assert.deepEqual([after.stops[0].status, after.stops[0].sale_id], ['PENDING', null]);
+    assert.equal((await reload(models.Customer, c.third.id)).balance_due, 0);
+  });
+
+  test('list runs with stop counts; roles without delivery rights are refused', async () => {
+    const res = await office.get(`/delivery/runs?date_from=${DAY}&date_to=${DAY}`);
+    assert.equal(res.status, 200);
+    const mine = res.body.data.find((r) => r.id === run.id);
+    assert.deepEqual(mine.stop_counts, { total: 4, pending: 0, delivered: 2, skipped: 1, carried: 1 });
+
+    const role = await models.Role.findOne({ where: { code: 'STAFF' } });
+    const kept = await models.RolePermission.findAll({ where: { role_id: role.id, permission_code: ['delivery.view', 'delivery.manage'] } });
+    assert.equal(kept.length, 2);
+    await models.RolePermission.destroy({ where: { role_id: role.id, permission_code: ['delivery.view', 'delivery.manage'] } });
+    try {
+      const plain = api(await loginAs('d_staff', 'd_staff-pass-1'));
+      assert.equal((await plain.get('/delivery/runs')).status, 403);
+      assert.equal((await plain.post('/delivery/runs', {})).status, 403);
+    } finally {
+      await models.RolePermission.bulkCreate(kept.map((k) => ({ role_id: k.role_id, permission_code: k.permission_code })));
+    }
+  });
+});

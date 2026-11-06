@@ -1,0 +1,297 @@
+<template>
+  <v-dialog :model-value="modelValue" max-width="760" scrollable persistent :fullscreen="smAndDown" @update:model-value="close">
+    <v-card>
+      <v-card-title class="dlg-title">{{ t('delivery.newRun') }}</v-card-title>
+      <v-card-text class="pt-4">
+        <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
+        <v-alert v-if="lookupsReady && (!vehicleItems.length || !driverItems.length)" type="warning" density="compact" class="mb-4">{{ t('delivery.noVehicle') }}</v-alert>
+
+        <div class="form-grid">
+          <v-text-field v-model="form.run_date" type="date" :label="t('common.date')" />
+          <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
+          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="t('delivery.vehicle')" />
+          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="t('delivery.driver')" />
+          <v-text-field v-model.number="form.qty_loaded" type="number" min="0" inputmode="numeric" :label="t('delivery.loaded')" :suffix="t('common.tanks')" />
+        </div>
+
+        <!-- Stops left from earlier runs go to the front of the queue -->
+        <template v-if="carry.length">
+          <div class="section-title">{{ t('delivery.carryover') }} <span class="text-muted hint">· {{ t('delivery.carryHint') }}</span></div>
+          <div class="pick-list">
+            <label v-for="s in carry" :key="s.id" class="pick">
+              <input v-model="carryIds" type="checkbox" :value="s.id" />
+              <span class="pick-main">
+                <span class="pick-name">{{ s.customer.name }}</span>
+                <span class="cell-sub">{{ placeOf(s.customer) }} · {{ t('delivery.fromRun', { no: s.run.run_no }) }}<template v-if="s.qty_planned"> · {{ t('delivery.ordered', { n: s.qty_planned }) }}</template></span>
+              </span>
+            </label>
+          </div>
+        </template>
+
+        <div class="section-title">{{ t('delivery.route') }}</div>
+        <v-alert v-if="routesLoaded && !routes.length" type="info" variant="tonal" density="compact">{{ t('delivery.noRoute') }}</v-alert>
+        <template v-else>
+          <v-select
+            v-model="districtKey"
+            :items="districtItems"
+            :label="t('delivery.district')"
+            :loading="!routesLoaded"
+            hide-details
+            class="mb-3"
+          />
+          <div v-if="district" class="villages">
+            <span class="field-label">{{ t('delivery.villages') }}</span>
+            <v-chip-group v-model="villageKeys" multiple column selected-class="village-on">
+              <v-chip v-for="vl in district.villages" :key="vl.village ?? ''" :value="vl.village ?? ''" variant="outlined" size="small" filter>
+                {{ vl.village || t('delivery.noVillage') }} <span class="chip-count">{{ vl.customers }}</span>
+              </v-chip>
+            </v-chip-group>
+          </div>
+
+          <template v-if="villageKeys.length">
+            <div class="queue-head">
+              <span class="field-label mb-0">{{ t('delivery.queue') }} <span class="hint">· {{ t('delivery.queueHint') }}</span></span>
+            </div>
+            <div v-if="queueLoading" class="text-muted pa-2">{{ t('common.loading') }}</div>
+            <div v-else-if="!queue.length" class="text-muted pa-2">{{ t('delivery.noCustomers') }}</div>
+            <div v-else class="pick-list">
+              <label v-for="(c, i) in queue" :key="c.id" class="pick">
+                <input v-model="customerIds" type="checkbox" :value="c.id" />
+                <span class="pick-seq">{{ i + 1 }}</span>
+                <span class="pick-main">
+                  <span class="pick-name">{{ c.name }}</span>
+                  <span class="cell-sub">{{ [c.village, c.address].filter(Boolean).join(' · ') || '—' }}</span>
+                </span>
+              </label>
+            </div>
+          </template>
+        </template>
+      </v-card-text>
+      <v-card-actions>
+        <span class="text-muted count">{{ t('delivery.selected', { n: stopCount }) }}</span>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('delivery.newRun') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import { nowLocalInput, todayISO } from '@/utils/format';
+
+const props = defineProps({ modelValue: Boolean });
+const emit = defineEmits(['update:modelValue', 'saved']);
+const { t } = useI18n();
+const { smAndDown } = useDisplay();
+const toMessage = useApiError();
+
+const vehicles = useLookup('vehicles', '&active=true');
+const employees = useLookup('employees', '&active=true');
+const lookupsReady = computed(() => !vehicles.loading.value && !employees.loading.value);
+const vehicleItems = computed(() => vehicles.items.value.map((v) => ({ ...v, label: [v.plate_no, v.name].filter(Boolean).join(' · ') })));
+const driverItems = computed(() => employees.items.value);
+const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
+
+const blank = () => ({
+  run_date: todayISO(),
+  shift: Number(nowLocalInput().slice(11, 13)) < 12 ? 'MORNING' : 'EVENING',
+  vehicle_id: null,
+  driver_id: null,
+  qty_loaded: null,
+});
+const form = reactive(blank());
+const routes = ref([]);
+const routesLoaded = ref(false);
+const districtKey = ref(null);
+const villageKeys = ref([]);
+const queue = ref([]);
+const queueLoading = ref(false);
+const customerIds = ref([]);
+const carry = ref([]);
+const carryIds = ref([]);
+const saving = ref(false);
+const error = ref('');
+
+// A district without a name is keyed '' so it can still be picked
+const districtItems = computed(() => routes.value.map((d) => ({
+  value: d.district ?? '',
+  title: `${d.district || t('delivery.noDistrict')} · ${t('delivery.people', { n: d.customers })}`,
+})));
+const district = computed(() => routes.value.find((d) => (d.district ?? '') === districtKey.value));
+const placeOf = (c) => [c.village, c.district].filter(Boolean).join(', ') || '—';
+
+watch(() => props.modelValue, async (open) => {
+  if (!open) return;
+  Object.assign(form, blank());
+  if (vehicleItems.value.length === 1) form.vehicle_id = vehicleItems.value[0].id;
+  error.value = '';
+  districtKey.value = null;
+  villageKeys.value = [];
+  queue.value = [];
+  customerIds.value = [];
+  routesLoaded.value = false;
+  try {
+    const [r, c] = await Promise.all([api('/delivery/route-options'), api('/delivery/carryover')]);
+    routes.value = r.data;
+    carry.value = c.data;
+    carryIds.value = c.data.map((s) => s.id);
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    routesLoaded.value = true;
+  }
+});
+
+watch(vehicleItems, (items) => {
+  if (!form.vehicle_id && items.length === 1) form.vehicle_id = items[0].id;
+});
+
+watch(districtKey, () => {
+  villageKeys.value = district.value ? district.value.villages.map((v) => v.village ?? '') : [];
+});
+
+let seq = 0;
+watch(villageKeys, async (keys) => {
+  const mine = ++seq;
+  if (!keys.length) {
+    queue.value = [];
+    customerIds.value = [];
+    return;
+  }
+  queueLoading.value = true;
+  const params = new URLSearchParams({ district: districtKey.value ?? '' });
+  keys.forEach((k) => params.append('villages', k));
+  try {
+    const res = await api(`/delivery/route-customers?${params}`);
+    if (mine !== seq) return;
+    queue.value = res.data;
+    customerIds.value = res.data.map((c) => c.id);
+  } catch (err) {
+    if (mine === seq) error.value = toMessage(err);
+  } finally {
+    if (mine === seq) queueLoading.value = false;
+  }
+});
+
+// Ticked customers in queue order, without anyone already coming from the carry-over list
+const orderedCustomerIds = computed(() => {
+  const carried = new Set(carry.value.filter((s) => carryIds.value.includes(s.id)).map((s) => s.customer_id));
+  return queue.value.filter((c) => customerIds.value.includes(c.id) && !carried.has(c.id)).map((c) => c.id);
+});
+const stopCount = computed(() => carryIds.value.length + orderedCustomerIds.value.length);
+const canSave = computed(() => form.run_date && form.shift && form.vehicle_id && form.driver_id
+  && Number.isInteger(form.qty_loaded) && form.qty_loaded >= 0 && !saving.value);
+
+async function save() {
+  if (!canSave.value) return;
+  saving.value = true;
+  error.value = '';
+  try {
+    const carryOrdered = carry.value.filter((s) => carryIds.value.includes(s.id)).map((s) => s.id);
+    const run = await api('/delivery/runs', { method: 'POST', body: { ...form, carry_ids: carryOrdered, customer_ids: orderedCustomerIds.value } });
+    emit('saved', run);
+    emit('update:modelValue', false);
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+function close() {
+  if (!saving.value) emit('update:modelValue', false);
+}
+</script>
+
+<style scoped>
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--sp-3);
+}
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.hint {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.villages {
+  margin-bottom: var(--sp-2);
+}
+.chip-count {
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+:deep(.village-on) {
+  background: var(--c-primary-soft);
+  border-color: var(--c-primary) !important;
+  color: var(--c-primary);
+}
+.queue-head {
+  margin: var(--sp-2) 0;
+}
+.pick-list {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  max-height: 340px;
+  overflow-y: auto;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--c-divider);
+  cursor: pointer;
+  min-height: 48px;
+}
+.pick:last-child {
+  border-bottom: 0;
+}
+.pick:hover {
+  background: var(--c-surface-2);
+}
+.pick input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--c-primary);
+  flex-shrink: 0;
+}
+.pick-seq {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pick-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pick-name {
+  font-weight: 500;
+}
+.count {
+  font-size: var(--fs-sm);
+  padding-left: var(--sp-3);
+}
+</style>

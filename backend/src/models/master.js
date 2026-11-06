@@ -8,6 +8,8 @@ module.exports = (sequelize) => {
     phone: DataTypes.STRING(40),
     address: DataTypes.STRING(255),
     village: DataTypes.STRING(120),
+    district: DataTypes.STRING(120),
+    delivery_seq: DataTypes.INTEGER.UNSIGNED,
     lat: DataTypes.DECIMAL(10, 7),
     lng: DataTypes.DECIMAL(10, 7),
     bonus_bp: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },

@@ -33,7 +33,7 @@ const ENTITIES = {
     read: 'customers.view',
     write: 'customers.manage',
     codePrefix: (data) => (data.category === 'AGENT' ? 'A' : 'C'),
-    search: ['code', 'name', 'phone', 'village'],
+    search: ['code', 'name', 'phone', 'village', 'district'],
     filters: { category: ['AGENT', 'RETAIL'] },
     fields: (b, partial) => ({
       code: v.str(b.code, 'code', { optional: true, max: 20 }),
@@ -42,6 +42,8 @@ const ENTITIES = {
       phone: v.str(b.phone, 'phone', { optional: true, max: 40 }),
       address: v.str(b.address, 'address', { optional: true }),
       village: v.str(b.village, 'village', { optional: true, max: 120 }),
+      district: v.str(b.district, 'district', { optional: true, max: 120 }),
+      delivery_seq: v.int(b.delivery_seq, 'delivery_seq', { optional: true, min: 1, max: 99999 }),
       lat: v.decimal(b.lat, 'lat', { optional: true }),
       lng: v.decimal(b.lng, 'lng', { optional: true }),
       bonus_bp: v.int(b.bonus_bp, 'bonus_bp', { optional: true, min: 0, max: 10000 }),

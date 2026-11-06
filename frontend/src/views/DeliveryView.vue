@@ -1,0 +1,106 @@
+<template>
+  <div>
+    <PageHeader :title="t('nav.delivery')" :subtitle="t('delivery.subtitle')">
+      <v-btn v-if="auth.can('delivery.manage')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('delivery.newRun') }}</v-btn>
+    </PageHeader>
+
+    <v-alert v-if="carryCount" type="info" variant="tonal" density="compact" icon="mdi-account-clock-outline" class="mb-4">
+      {{ t('delivery.carryCount', { n: carryCount }) }}
+    </v-alert>
+
+    <v-card>
+      <div class="filter-bar">
+        <v-text-field v-model="list.filters.date_from" type="date" :label="t('common.from')" density="compact" hide-details />
+        <v-text-field v-model="list.filters.date_to" type="date" :label="t('common.to')" density="compact" hide-details />
+        <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
+      </div>
+      <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+
+      <v-data-table-server
+        v-model:page="list.page.value"
+        :items-per-page="list.limit"
+        :items-per-page-options="[list.limit]"
+        :headers="headers"
+        :items="list.rows.value"
+        :items-length="list.total.value"
+        :loading="list.loading.value"
+        class="row-click"
+        density="comfortable"
+        mobile-breakpoint="sm"
+        @click:row="(_, { item }) => router.push(`/delivery/${item.id}`)"
+      >
+        <template #item.run_date="{ item }">
+          <div>{{ shortDate(item.run_date) }}</div>
+          <div class="cell-sub">{{ t(`shift.${item.shift}`) }}</div>
+        </template>
+        <template #item.run_no="{ item }">
+          <div>{{ item.run_no }}</div>
+          <div class="cell-sub">{{ item.vehicle?.plate_no }} · {{ item.driver?.nickname }}</div>
+        </template>
+        <template #item.progress="{ item }">
+          <span class="num">{{ item.stop_counts.delivered }} / {{ item.stop_counts.total }}</span>
+          <div v-if="item.stop_counts.skipped || item.stop_counts.carried" class="cell-sub">
+            <span v-if="item.stop_counts.skipped">{{ t('status.SKIPPED') }} {{ item.stop_counts.skipped }}</span>
+            <span v-if="item.stop_counts.skipped && item.stop_counts.carried"> · </span>
+            <span v-if="item.stop_counts.carried">{{ t('status.CARRIED') }} {{ item.stop_counts.carried }}</span>
+          </div>
+        </template>
+        <template #item.qty_loaded="{ item }"><span class="num">{{ qty(item.qty_loaded) }}</span></template>
+        <template #item.status="{ item }"><StatusChip :value="item.status" /></template>
+        <template #no-data>
+          <EmptyState icon="mdi-map-marker-path" :title="t('delivery.emptyTitle')" :body="t('delivery.emptyBody')" />
+        </template>
+      </v-data-table-server>
+    </v-card>
+
+    <RunFormDialog v-model="formOpen" @saved="onSaved" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import PageHeader from '@/components/PageHeader.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import RunFormDialog from '@/components/delivery/RunFormDialog.vue';
+import { addDays, qty, shortDate, todayISO } from '@/utils/format';
+
+const { t } = useI18n();
+const router = useRouter();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+
+const formOpen = ref(false);
+const carryCount = ref(0);
+const today = todayISO();
+const list = useList('/delivery/runs', { date_from: addDays(today, -13), date_to: addDays(today, 7), status: null });
+
+onMounted(async () => {
+  list.load();
+  try {
+    carryCount.value = (await api('/delivery/carryover')).data.length;
+  } catch {
+    carryCount.value = 0; // the banner is a hint; the list above shows its own error
+  }
+});
+
+const statusItems = computed(() => ['OPEN', 'CLOSED', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const headers = computed(() => [
+  { title: t('common.date'), key: 'run_date', sortable: false },
+  { title: t('delivery.run'), key: 'run_no', sortable: false },
+  { title: t('delivery.done'), key: 'progress', align: 'end', sortable: false },
+  { title: t('delivery.loaded'), key: 'qty_loaded', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'status', sortable: false },
+]);
+
+function onSaved(run) {
+  notify.success(t('delivery.opened', { no: run.run_no }));
+  router.push(`/delivery/${run.id}`);
+}
+</script>

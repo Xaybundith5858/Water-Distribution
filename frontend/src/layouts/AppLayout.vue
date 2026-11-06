@@ -89,7 +89,7 @@ const visibleGroups = computed(() =>
 
 const pageTitle = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : ''));
 const groupTitle = computed(() => {
-  const group = NAV_GROUPS.find((g) => g.items.includes(route.name));
+  const group = NAV_GROUPS.find((g) => g.items.includes(route.meta.navName || route.name));
   return group ? t(`nav.${group.key}`) : t('app.name');
 });
 const initial = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCase());

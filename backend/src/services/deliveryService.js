@@ -1,0 +1,364 @@
+// Delivery queue. A run is one trip (date, shift, vehicle, driver, tanks loaded) with its stops in
+// queue order: picked by district and village, plus stops carried over from earlier runs and on-call
+// orders added on the way. Delivering a stop creates a normal sale (channel WEEKEND) linked to the run,
+// with an optional pay-now payment; skipping needs a reason. Closing a run carries what is left.
+const { Op } = require('sequelize');
+const m = require('../models');
+const v = require('../utils/validate');
+const AppError = require('../utils/AppError');
+const audit = require('./auditService');
+const docNo = require('./documentNumberService');
+const saleService = require('./saleService');
+
+const { sequelize, DeliveryRun, DeliveryStop, Customer, Sale, SaleItem, Product } = m;
+const SHIFTS = ['MORNING', 'EVENING', 'EXTRA'];
+const CUSTOMER_FIELDS = ['id', 'code', 'name', 'phone', 'address', 'village', 'district', 'lat', 'lng', 'note', 'balance_due', 'delivery_seq'];
+
+// Active retail customers in queue order: district, village, delivery_seq (unset last), name
+const queueOrder = [
+  [sequelize.literal('district IS NULL'), 'ASC'], ['district', 'ASC'],
+  [sequelize.literal('village IS NULL'), 'ASC'], ['village', 'ASC'],
+  [sequelize.literal('delivery_seq IS NULL'), 'ASC'], ['delivery_seq', 'ASC'], ['name', 'ASC'],
+];
+
+// Districts and their villages with how many active retail customers each has (for the route picker)
+async function routeOptions() {
+  const rows = await Customer.findAll({
+    attributes: ['district', 'village', [sequelize.fn('COUNT', sequelize.col('id')), 'customers']],
+    where: { category: 'RETAIL', is_active: true },
+    group: ['district', 'village'],
+    order: [[sequelize.literal('district IS NULL'), 'ASC'], ['district', 'ASC'], [sequelize.literal('village IS NULL'), 'ASC'], ['village', 'ASC']],
+    raw: true,
+  });
+  const districts = new Map();
+  for (const r of rows) {
+    const key = r.district || '';
+    if (!districts.has(key)) districts.set(key, { district: r.district, customers: 0, villages: [] });
+    const d = districts.get(key);
+    d.customers += Number(r.customers);
+    d.villages.push({ village: r.village, customers: Number(r.customers) });
+  }
+  return { data: [...districts.values()] };
+}
+
+// Customers of the chosen villages in queue order; a null village is asked for as ''
+async function routeCustomers(query) {
+  const district = query.district === undefined ? undefined : (query.district || null);
+  const villages = [].concat(query.villages ?? query.village ?? []).map((x) => (x === '' ? null : String(x)));
+  const where = { category: 'RETAIL', is_active: true };
+  if (district !== undefined) where.district = district;
+  if (villages.length) {
+    const named = villages.filter((x) => x !== null);
+    const or = [];
+    if (named.length) or.push({ village: { [Op.in]: named } });
+    if (named.length !== villages.length) or.push({ village: null });
+    where[Op.or] = or;
+  }
+  return { data: await Customer.findAll({ attributes: CUSTOMER_FIELDS, where, order: queueOrder }) };
+}
+
+// CARRIED stops that no later run has picked up yet
+async function carryover() {
+  const stops = await DeliveryStop.findAll({
+    where: { status: 'CARRIED', id: { [Op.notIn]: sequelize.literal('(SELECT carried_from_id FROM delivery_stops WHERE carried_from_id IS NOT NULL)') } },
+    include: [
+      { model: Customer, as: 'customer', attributes: CUSTOMER_FIELDS },
+      { model: DeliveryRun, as: 'run', attributes: ['id', 'run_no', 'run_date', 'shift'] },
+    ],
+    order: [[{ model: DeliveryRun, as: 'run' }, 'run_date', 'ASC'], ['seq', 'ASC']],
+  });
+  return { data: stops };
+}
+
+async function lockRun(t, id, { open = true } = {}) {
+  const run = await DeliveryRun.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
+  if (!run) throw AppError.notFound();
+  if (open && run.status !== 'OPEN') throw AppError.conflict(`Run ${run.run_no} is ${run.status.toLowerCase()}`, { code: 'RUN_NOT_OPEN' });
+  return run;
+}
+
+async function lockStop(t, run, stopId) {
+  const stop = await DeliveryStop.findOne({ where: { id: v.id(stopId, 'stopId'), run_id: run.id }, transaction: t, lock: t.LOCK.UPDATE });
+  if (!stop) throw AppError.notFound();
+  return stop;
+}
+
+async function retailCustomer(id, t) {
+  const c = await Customer.findByPk(id, { transaction: t });
+  if (!c || !c.is_active) throw AppError.badRequest(`customer ${id}: not found or inactive`);
+  if (c.category !== 'RETAIL') throw AppError.badRequest(`customer ${id}: agents pick up at the plant, they are not delivery stops`);
+  return c;
+}
+
+async function nextSeq(t, runId) {
+  const max = await DeliveryStop.max('seq', { where: { run_id: runId }, transaction: t });
+  return (max || 0) + 1;
+}
+
+async function createRun(body, ctx) {
+  body = body || {};
+  const input = {
+    run_date: v.date(body.run_date, 'run_date'),
+    shift: v.oneOf(body.shift, 'shift', SHIFTS),
+    vehicle_id: v.id(body.vehicle_id, 'vehicle_id'),
+    driver_id: v.id(body.driver_id, 'driver_id'),
+    qty_loaded: v.int(body.qty_loaded, 'qty_loaded', { min: 0, max: 100000 }),
+    note: v.str(body.note, 'note', { optional: true }),
+  };
+  const carryIds = (body.carry_ids == null ? [] : v.arr(body.carry_ids, 'carry_ids', { max: 500 })).map((x, i) => v.id(x, `carry_ids[${i}]`));
+  const customerIds = (body.customer_ids == null ? [] : v.arr(body.customer_ids, 'customer_ids', { max: 500 })).map((x, i) => v.id(x, `customer_ids[${i}]`));
+  if (new Set(customerIds).size !== customerIds.length) throw AppError.badRequest('customer_ids: each customer may appear only once');
+
+  const id = await sequelize.transaction(async (t) => {
+    const vehicle = await m.Vehicle.findByPk(input.vehicle_id, { transaction: t });
+    if (!vehicle || !vehicle.is_active) throw AppError.badRequest('vehicle_id: not found or inactive');
+    const driver = await m.Employee.findByPk(input.driver_id, { transaction: t });
+    if (!driver || !driver.is_active) throw AppError.badRequest('driver_id: not found or inactive');
+
+    const runNo = await docNo.next('DR', t, new Date(`${input.run_date}T12:00:00+07:00`));
+    const run = await DeliveryRun.create({ ...input, run_no: runNo, status: 'OPEN', created_by: ctx.user.id }, { transaction: t });
+
+    const seen = new Set();
+    let seq = 0;
+    for (const carryId of carryIds) {
+      const from = await DeliveryStop.findByPk(carryId, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!from || from.status !== 'CARRIED') throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
+      const taken = await DeliveryStop.count({ where: { carried_from_id: from.id }, transaction: t });
+      if (taken) throw AppError.conflict(`carry_ids: stop ${carryId} is already on another run`);
+      if (seen.has(from.customer_id)) throw AppError.badRequest(`carry_ids: customer ${from.customer_id} appears twice`);
+      await retailCustomer(from.customer_id, t);
+      seen.add(from.customer_id);
+      seq += 1;
+      await DeliveryStop.create({ run_id: run.id, customer_id: from.customer_id, seq, qty_planned: from.qty_planned, carried_from_id: from.id, note: from.note, created_by: ctx.user.id }, { transaction: t });
+    }
+    for (const customerId of customerIds) {
+      if (seen.has(customerId)) continue; // already on the run as a carried stop
+      await retailCustomer(customerId, t);
+      seen.add(customerId);
+      seq += 1;
+      await DeliveryStop.create({ run_id: run.id, customer_id: customerId, seq, created_by: ctx.user.id }, { transaction: t });
+    }
+    await audit.log(ctx, { action: 'CREATE', table: 'delivery_runs', recordId: run.id, after: { ...run.get({ plain: true }), stops: seq } }, t);
+    return run.id;
+  });
+  return getRun(id);
+}
+
+// An on-call order or a customer met on the way, added at the end of the queue
+async function addStop(runId, body, ctx) {
+  body = body || {};
+  const customerId = v.id(body.customer_id, 'customer_id');
+  const qtyPlanned = v.int(body.qty_planned, 'qty_planned', { optional: true, min: 1, max: 100000 });
+  const note = v.str(body.note, 'note', { optional: true });
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId);
+    await retailCustomer(customerId, t);
+    const dup = await DeliveryStop.count({ where: { run_id: run.id, customer_id: customerId }, transaction: t });
+    if (dup) throw AppError.conflict('This customer is already on the run', { code: 'STOP_EXISTS' });
+    const stop = await DeliveryStop.create({ run_id: run.id, customer_id: customerId, seq: await nextSeq(t, run.id), qty_planned: qtyPlanned, note, created_by: ctx.user.id }, { transaction: t });
+    await audit.log(ctx, { action: 'CREATE', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
+  });
+  return getRun(runId);
+}
+
+// Swap a waiting stop with its neighbour so the queue follows the road
+async function moveStop(runId, stopId, body) {
+  const direction = v.oneOf((body || {}).direction, 'direction', ['up', 'down']);
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId);
+    const stop = await lockStop(t, run, stopId);
+    const neighbour = await DeliveryStop.findOne({
+      where: { run_id: run.id, seq: direction === 'up' ? { [Op.lt]: stop.seq } : { [Op.gt]: stop.seq } },
+      order: [['seq', direction === 'up' ? 'DESC' : 'ASC']],
+      transaction: t,
+      lock: t.LOCK.UPDATE,
+    });
+    if (!neighbour) return;
+    const [a, b] = [stop.seq, neighbour.seq];
+    await stop.update({ seq: b }, { transaction: t });
+    await neighbour.update({ seq: a }, { transaction: t });
+  });
+  return getRun(runId);
+}
+
+// Hand over the water: a sale at the customer's own price, optionally paid on the spot.
+// payment.amount may be left out to pay the whole bill.
+async function deliver(runId, stopId, body, ctx) {
+  body = body || {};
+  const paymentBody = body.payment || null;
+  if (paymentBody && !ctx.user.permissions.includes('payments.create')) throw AppError.forbidden('No permission to take payments');
+
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId);
+    const stop = await lockStop(t, run, stopId);
+    if (stop.status !== 'PENDING') throw AppError.conflict(`Stop is ${stop.status.toLowerCase()}`, { code: 'STOP_NOT_PENDING' });
+
+    const input = saleService.parseInput({
+      sale_date: run.run_date, shift: run.shift, channel: 'WEEKEND', customer_id: stop.customer_id,
+      discount: body.discount, note: body.note, items: body.items,
+    });
+    saleService.checkDiscountRight(input, ctx.user);
+    const saleId = await saleService.createInTransaction(t, ctx, input, null, { deliveryRunId: run.id });
+
+    if (paymentBody) {
+      const sale = await Sale.findByPk(saleId, { transaction: t });
+      const amount = paymentBody.amount == null || paymentBody.amount === '' ? sale.grand_total : v.lak(paymentBody.amount, 'payment.amount', { min: 1 });
+      if (amount > sale.grand_total) throw AppError.badRequest(`payment.amount: the bill is ${sale.grand_total}`, { field: 'payment.amount' });
+      if (amount > 0) {
+        const paymentService = require('./paymentService');
+        await paymentService.createInTransaction(t, ctx, {
+          customer_id: stop.customer_id, method: paymentBody.method, money_account_id: paymentBody.money_account_id,
+          transfer_ref: paymentBody.transfer_ref, amount, paid_at: new Date().toISOString(),
+          note: run.run_no, allocations: [{ sale_id: saleId, amount }],
+        });
+      }
+    }
+    await stop.update({ status: 'DELIVERED', sale_id: saleId, done_at: new Date() }, { transaction: t });
+    await audit.log(ctx, { action: 'DELIVER', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
+  });
+  return getRun(runId);
+}
+
+async function skip(runId, stopId, body, ctx) {
+  const reason = v.str((body || {}).reason, 'reason');
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId);
+    const stop = await lockStop(t, run, stopId);
+    if (stop.status !== 'PENDING') throw AppError.conflict(`Stop is ${stop.status.toLowerCase()}`, { code: 'STOP_NOT_PENDING' });
+    await stop.update({ status: 'SKIPPED', skip_reason: reason, done_at: new Date() }, { transaction: t });
+    await audit.log(ctx, { action: 'SKIP', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
+  });
+  return getRun(runId);
+}
+
+// Undo a skip while the run is still out (the customer came back home)
+async function reopen(runId, stopId, ctx) {
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId);
+    const stop = await lockStop(t, run, stopId);
+    if (stop.status !== 'SKIPPED') throw AppError.conflict('Only a skipped stop can be reopened', { code: 'STOP_NOT_SKIPPED' });
+    await stop.update({ status: 'PENDING', skip_reason: null, done_at: null }, { transaction: t });
+    await audit.log(ctx, { action: 'REOPEN', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
+  });
+  return getRun(runId);
+}
+
+// Back at the plant: count the full tanks that came back; stops not reached wait for a later run
+async function closeRun(runId, body, ctx) {
+  const returned = v.int((body || {}).qty_returned_full, 'qty_returned_full', { min: 0, max: 100000 });
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId);
+    if (returned > run.qty_loaded) throw AppError.badRequest(`qty_returned_full: only ${run.qty_loaded} tanks were loaded`, { field: 'qty_returned_full' });
+    const before = run.get({ plain: true });
+    const [carried] = await DeliveryStop.update({ status: 'CARRIED' }, { where: { run_id: run.id, status: 'PENDING' }, transaction: t });
+    await run.update({ status: 'CLOSED', qty_returned_full: returned, closed_at: new Date() }, { transaction: t });
+    await audit.log(ctx, { action: 'CLOSE', table: 'delivery_runs', recordId: run.id, before, after: { ...run.get({ plain: true }), carried } }, t);
+  });
+  return getRun(runId);
+}
+
+// A run planned by mistake. Its bills must be voided first; waiting stops are carried, not lost.
+async function voidRun(runId, body, ctx) {
+  const reason = v.str((body || {}).reason, 'reason');
+  await sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId, { open: false });
+    if (run.status === 'VOID') throw AppError.conflict('Run is already void');
+    const delivered = await DeliveryStop.count({ where: { run_id: run.id, status: 'DELIVERED' }, transaction: t });
+    if (delivered) throw AppError.conflict('Void the bills of this run first', { code: 'HAS_SALES' });
+    const before = run.get({ plain: true });
+    await DeliveryStop.update({ status: 'CARRIED' }, { where: { run_id: run.id, status: 'PENDING' }, transaction: t });
+    await run.update({ status: 'VOID', note: [run.note, `VOID: ${reason}`].filter(Boolean).join(' · ').slice(0, 255) }, { transaction: t });
+    await audit.log(ctx, { action: 'VOID', table: 'delivery_runs', recordId: run.id, before, after: run }, t);
+  });
+  return getRun(runId);
+}
+
+// Tanks handed over per stop: the FILL/WATER lines of its sale (caps and other goods are not tanks)
+async function tanksBySale(saleIds) {
+  if (!saleIds.length) return new Map();
+  const rows = await SaleItem.findAll({
+    attributes: ['sale_id', [sequelize.fn('SUM', sequelize.col('qty_total')), 'qty']],
+    where: { sale_id: { [Op.in]: saleIds } },
+    include: [{ model: Product, as: 'product', attributes: [], where: { kind: { [Op.in]: ['FILL', 'WATER'] } } }],
+    group: ['sale_id'],
+    raw: true,
+  });
+  return new Map(rows.map((r) => [Number(r.sale_id), Number(r.qty)]));
+}
+
+async function getRun(id) {
+  const run = await DeliveryRun.findByPk(v.id(id, 'id'), {
+    include: [
+      { model: m.Vehicle, as: 'vehicle', attributes: ['id', 'plate_no', 'name'] },
+      { model: m.Employee, as: 'driver', attributes: ['id', 'code', 'nickname'] },
+      { model: m.User, as: 'creator', attributes: ['id', 'username'] },
+      {
+        model: DeliveryStop, as: 'stops',
+        include: [
+          { model: Customer, as: 'customer', attributes: CUSTOMER_FIELDS },
+          { model: Sale, as: 'sale', attributes: ['id', 'sale_no', 'grand_total', 'paid_amount', 'balance_due', 'payment_status', 'status'] },
+          { model: DeliveryStop, as: 'carriedFrom', attributes: ['id', 'run_id', 'skip_reason'], include: [{ model: DeliveryRun, as: 'run', attributes: ['run_no', 'run_date'] }] },
+        ],
+      },
+    ],
+    order: [[{ model: DeliveryStop, as: 'stops' }, 'seq', 'ASC']],
+  });
+  if (!run) throw AppError.notFound();
+  const plain = run.get({ plain: true });
+  const tanks = await tanksBySale(plain.stops.filter((s) => s.sale_id).map((s) => Number(s.sale_id)));
+  const count = (status) => plain.stops.filter((s) => s.status === status).length;
+  let delivered = 0;
+  let billed = 0;
+  let collected = 0;
+  for (const s of plain.stops) {
+    s.tanks = s.sale_id ? tanks.get(Number(s.sale_id)) || 0 : 0;
+    if (s.sale) {
+      delivered += s.tanks;
+      billed += s.sale.grand_total;
+      collected += s.sale.paid_amount;
+    }
+  }
+  plain.summary = {
+    stops: plain.stops.length, pending: count('PENDING'), delivered_stops: count('DELIVERED'), skipped: count('SKIPPED'), carried: count('CARRIED'),
+    tanks_delivered: delivered, billed, collected, unpaid: billed - collected,
+    // Tanks that should still be on the truck; after closing, the gap between this and qty_returned_full
+    tanks_left: plain.qty_loaded - delivered,
+  };
+  return plain;
+}
+
+async function listRuns(query, { limit, offset }) {
+  const where = {};
+  const from = v.date(query.date_from, 'date_from', { optional: true });
+  const to = v.date(query.date_to, 'date_to', { optional: true });
+  if (from || to) where.run_date = { ...(from && { [Op.gte]: from }), ...(to && { [Op.lte]: to }) };
+  const status = v.oneOf(query.status, 'status', ['OPEN', 'CLOSED', 'VOID'], { optional: true });
+  if (status) where.status = status;
+
+  const { rows, count } = await DeliveryRun.findAndCountAll({
+    where,
+    include: [
+      { model: m.Vehicle, as: 'vehicle', attributes: ['id', 'plate_no', 'name'] },
+      { model: m.Employee, as: 'driver', attributes: ['id', 'nickname'] },
+    ],
+    order: [['run_date', 'DESC'], ['id', 'DESC']],
+    limit,
+    offset,
+    distinct: true,
+  });
+  const ids = rows.map((r) => r.id);
+  const counts = ids.length ? await DeliveryStop.findAll({
+    attributes: ['run_id', 'status', [sequelize.fn('COUNT', sequelize.col('id')), 'n']],
+    where: { run_id: { [Op.in]: ids } },
+    group: ['run_id', 'status'],
+    raw: true,
+  }) : [];
+  const data = rows.map((r) => {
+    const mine = counts.filter((c) => c.run_id === r.id);
+    const n = (st) => Number((mine.find((c) => c.status === st) || {}).n || 0);
+    return { ...r.get({ plain: true }), stop_counts: { total: mine.reduce((s, c) => s + Number(c.n), 0), pending: n('PENDING'), delivered: n('DELIVERED'), skipped: n('SKIPPED'), carried: n('CARRIED') } };
+  });
+  return { rows: data, count };
+}
+
+module.exports = { routeOptions, routeCustomers, carryover, createRun, addStop, moveStop, deliver, skip, reopen, closeRun, voidRun, getRun, listRuns };

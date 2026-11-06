@@ -5,6 +5,7 @@ import { NAV_ITEMS } from './nav';
 // Screens built so far; the rest show the placeholder until their phase
 const VIEWS = {
   sales: () => import('@/views/SalesView.vue'),
+  delivery: () => import('@/views/DeliveryView.vue'),
   payments: () => import('@/views/PaymentsView.vue'),
   customers: () => import('@/views/CustomersView.vue'),
   production: () => import('@/views/ProductionView.vue'),
@@ -32,6 +33,8 @@ const routes = [
     children: [
       { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard' } },
       ...moduleRoutes,
+      // One run with its stops; navName keeps the sidebar and breadcrumb on Delivery
+      { path: 'delivery/:id', name: 'delivery-run', component: () => import('@/views/DeliveryRunView.vue'), meta: { permission: 'delivery.view', titleKey: 'nav.delivery', navName: 'delivery' } },
       { path: 'forbidden', name: 'forbidden', component: () => import('@/views/ErrorView.vue'), props: { kind: 'forbidden' } },
       { path: ':pathMatch(.*)*', name: 'not-found', component: () => import('@/views/ErrorView.vue'), props: { kind: 'notFound' } },
     ],

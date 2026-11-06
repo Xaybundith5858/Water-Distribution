@@ -1,6 +1,6 @@
 // One list drives both the sidebar and the routes; permission codes match backend/src/utils/permissions.js
 export const NAV_GROUPS = [
-  { key: 'groupDaily', items: ['dashboard', 'sales', 'payments', 'customers', 'production', 'stock'] },
+  { key: 'groupDaily', items: ['dashboard', 'sales', 'delivery', 'payments', 'customers', 'production', 'stock'] },
   { key: 'groupFinance', items: ['expenses', 'money', 'payroll', 'debts', 'reports'] },
   { key: 'groupAdmin', items: ['settings'] },
 ];
@@ -8,6 +8,7 @@ export const NAV_GROUPS = [
 export const NAV_ITEMS = [
   { name: 'dashboard', path: '/', icon: 'mdi-view-dashboard-outline', permission: 'dashboard.view' },
   { name: 'sales', path: '/sales', icon: 'mdi-truck-delivery-outline', permission: 'sales.view' },
+  { name: 'delivery', path: '/delivery', icon: 'mdi-map-marker-path', permission: 'delivery.view' },
   { name: 'payments', path: '/payments', icon: 'mdi-cash-check', permission: 'payments.view' },
   { name: 'customers', path: '/customers', icon: 'mdi-account-group-outline', permission: 'customers.view' },
   { name: 'production', path: '/production', icon: 'mdi-water-sync', permission: 'production.view' },

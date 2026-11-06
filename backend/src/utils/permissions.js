@@ -1,6 +1,7 @@
 // Permission codes live in code; roles get them through role_permissions.
 // records.viewAll: see sales and payments recorded by others (without it, only your own).
 // sales.discount: give a discount or free gift tanks on a bill (both lower the set price).
+// delivery.manage: plan delivery runs and record each stop (a delivered stop is a sale).
 // ADMIN always has every permission. users.manage stays ADMIN-only to block self-promotion.
 
 const PERMISSIONS = [
@@ -8,6 +9,7 @@ const PERMISSIONS = [
   'records.viewAll',
   'sales.view', 'sales.create', 'sales.discount', 'sales.void',
   'payments.view', 'payments.create', 'payments.void',
+  'delivery.view', 'delivery.manage',
   'customers.view', 'customers.manage',
   'products.manage',
   'production.view', 'production.manage',
@@ -30,6 +32,7 @@ const IMPLIES = {
   'sales.void': ['sales.view'],
   'payments.create': ['payments.view'],
   'payments.void': ['payments.view'],
+  'delivery.manage': ['delivery.view', 'sales.create'],
   'customers.manage': ['customers.view'],
   'production.manage': ['production.view'],
   'stock.manage': ['stock.view'],
@@ -54,7 +57,7 @@ function withImplied(codes) {
 const DEFAULT_GRANTS = {
   OWNER: PERMISSIONS,
   OFFICE: PERMISSIONS.filter((p) => !['reports.profit', 'settings.manage', 'payroll.manage', 'debts.manage'].includes(p)),
-  STAFF: ['dashboard.view', 'sales.view', 'sales.create', 'payments.view', 'customers.view', 'production.view', 'production.manage', 'stock.view'],
+  STAFF: ['dashboard.view', 'sales.view', 'sales.create', 'delivery.view', 'delivery.manage', 'payments.view', 'customers.view', 'production.view', 'production.manage', 'stock.view'],
 };
 
 module.exports = { PERMISSIONS, ADMIN_ONLY, IMPLIES, withImplied, DEFAULT_GRANTS };

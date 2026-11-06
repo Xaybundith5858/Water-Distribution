@@ -37,7 +37,8 @@ test('toLak rejects floats and junk', () => {
 test('document numbers are sequential per prefix', async () => {
   const a = await sequelize.transaction((t) => documentNumber.next('SL', t, new Date('2026-11-06T10:00:00+07:00')));
   const b = await sequelize.transaction((t) => documentNumber.next('SL', t, new Date('2026-11-06T10:00:00+07:00')));
-  assert.equal(a, 'SL-2026-00001');
-  assert.equal(b, 'SL-2026-00002');
+  // Other test files may have used SL numbers this year already; each call takes the next one
+  assert.match(a, /^SL-2026-\d{5}$/);
+  assert.equal(b, `SL-2026-${String(Number(a.slice(-5)) + 1).padStart(5, '0')}`);
   await assert.rejects(() => documentNumber.next('SL'));
 });

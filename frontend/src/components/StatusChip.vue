@@ -12,6 +12,7 @@ const { t } = useI18n();
 const TONES = {
   PAID: 'ok', ACTIVE: 'ok', COMPLETED: 'ok', OPEN: 'info',
   PARTIAL: 'warn', UNPAID: 'bad', VOID: 'muted', CLOSED: 'muted',
+  PENDING: 'info', DELIVERED: 'ok', SKIPPED: 'warn', CARRIED: 'muted',
 };
 const tone = computed(() => TONES[props.value] || 'muted');
 </script>

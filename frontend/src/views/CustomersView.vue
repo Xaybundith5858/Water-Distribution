@@ -80,9 +80,13 @@ const fields = [
   { key: 'name', label: 'master.name', column: true, required: true },
   { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL' },
   { key: 'phone', label: 'master.phone', column: true },
+  { key: 'district', label: 'customers.district', column: true },
   { key: 'village', label: 'customers.village', column: true },
+  { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int', hint: 'customers.deliverySeqHint' },
   { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', hint: 'customers.bonusHint', default: 0 },
   { key: 'address', label: 'customers.address', wide: true },
+  { key: 'lat', label: 'customers.lat', hint: 'customers.locationHint' },
+  { key: 'lng', label: 'customers.lng' },
   { key: 'note', label: 'common.note', wide: true },
   { key: 'balance_due', label: 'customers.balanceDue', type: 'lak', column: true, display: true, blankZero: true },
 ];

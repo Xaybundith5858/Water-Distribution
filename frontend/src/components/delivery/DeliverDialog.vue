@@ -1,0 +1,318 @@
+<template>
+  <v-dialog :model-value="!!stop" max-width="560" scrollable persistent :fullscreen="xs" @update:model-value="close">
+    <v-card v-if="stop">
+      <v-card-title class="dlg-title">{{ t('delivery.deliverTitle', { name: stop.customer.name }) }}</v-card-title>
+      <v-card-text class="pt-3">
+        <div class="who text-muted">
+          {{ [stop.customer.village, stop.customer.address].filter(Boolean).join(' · ') }}
+          <span v-if="stop.customer.balance_due > 0" class="debt">{{ t('delivery.oldDebt', { amount: kip(stop.customer.balance_due) }) }} {{ t('common.kip') }}</span>
+        </div>
+        <v-alert v-if="error" type="error" density="compact" class="my-3">{{ error }}</v-alert>
+
+        <!-- Main line: the water, with a big stepper for gloves-on use -->
+        <div class="water">
+          <v-select v-model="water.product_id" :items="waterProducts" item-title="name" item-value="id" :label="t('delivery.water')" hide-details class="water-product" />
+          <div class="stepper">
+            <v-btn icon="mdi-minus" variant="outlined" :disabled="water.qty <= 1" aria-label="-1" @click="water.qty -= 1" />
+            <input v-model.number="water.qty" class="step-input" type="number" min="1" inputmode="numeric" :aria-label="t('sales.qty')" />
+            <v-btn icon="mdi-plus" variant="outlined" aria-label="+1" @click="water.qty = (water.qty || 0) + 1" />
+          </div>
+        </div>
+        <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details class="mt-3 gift" />
+
+        <div v-for="(it, i) in extras" :key="i" class="extra-row">
+          <v-select v-model="it.product_id" :items="extraProducts" item-title="name" item-value="id" :label="t('delivery.extras')" hide-details density="compact" class="extra-product" />
+          <v-text-field v-model.number="it.qty" type="number" min="1" inputmode="numeric" :label="t('sales.qty')" hide-details density="compact" class="extra-qty" />
+          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.remove')" @click="extras.splice(i, 1)" />
+        </div>
+        <v-btn v-if="extraProducts.length" variant="text" size="small" prepend-icon="mdi-plus" class="mt-2" @click="extras.push({ product_id: extraProducts[0].id, qty: 1 })">{{ t('delivery.addExtra') }}</v-btn>
+
+        <!-- Price and total come from the server quote, never typed here -->
+        <div class="quote">
+          <div v-if="quoting" class="text-muted">{{ t('common.loading') }}</div>
+          <v-alert v-else-if="quoteError" type="warning" density="compact">{{ quoteError }}</v-alert>
+          <template v-else-if="quote">
+            <div v-for="(l, i) in quote.lines" :key="i" class="q-line">
+              <span>{{ l.product_name }} <span class="text-muted">× {{ qty(l.qty_total) }}<template v-if="l.qty_free"> ({{ t('sales.free') }} {{ qty(l.qty_free) }})</template></span></span>
+              <span class="num">{{ kip(l.line_total) }}</span>
+            </div>
+            <div v-if="canDiscount" class="q-line">
+              <span>{{ t('sales.discount') }}</span>
+              <v-text-field v-model.number="discount" type="number" min="0" density="compact" hide-details class="discount" />
+            </div>
+            <div class="q-line grand">
+              <span>{{ t('sales.grandTotal') }}</span>
+              <span class="num">{{ kip(quote.totals.grand_total) }} {{ t('common.kip') }}</span>
+            </div>
+          </template>
+        </div>
+
+        <template v-if="canPay && quote && quote.totals.grand_total > 0">
+          <span class="field-label">{{ t('payments.method') }}</span>
+          <v-btn-toggle v-model="payMode" mandatory divided variant="outlined" color="primary" class="pay-toggle">
+            <v-btn value="CASH">{{ t('method.CASH') }}</v-btn>
+            <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
+            <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
+          </v-btn-toggle>
+          <div v-if="payMode !== 'LATER'" class="pay-grid">
+            <v-select v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+            <v-text-field v-model.number="amount" type="number" min="1" inputmode="numeric" :label="t('common.amount')" :suffix="t('common.kip')" />
+          </div>
+        </template>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" size="large" :loading="saving" :disabled="!canSave" prepend-icon="mdi-check" @click="save">{{ t('delivery.deliver') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import { kip, qty } from '@/utils/format';
+
+// stop: the stop being delivered (null = closed); run: its run, for date and shift
+const props = defineProps({ run: { type: Object, default: null }, stop: { type: Object, default: null } });
+const emit = defineEmits(['close', 'saved']);
+const { t } = useI18n();
+const { xs } = useDisplay();
+const auth = useAuthStore();
+const toMessage = useApiError();
+const canDiscount = auth.can('sales.discount');
+const canPay = auth.can('payments.create');
+
+const products = useLookup('products');
+const accounts = useLookup('money-accounts', '&active=true');
+const waterProducts = computed(() => products.items.value.filter((p) => p.is_sellable && p.is_active && p.kind === 'WATER'));
+const extraProducts = computed(() => products.items.value.filter((p) => p.is_sellable && p.is_active && !['WATER', 'FILL'].includes(p.kind)));
+
+const water = reactive({ product_id: null, qty: 1, gift_qty: 0 });
+const extras = ref([]);
+const discount = ref(0);
+const payMode = ref('CASH');
+const accountId = ref(null);
+const amount = ref(null);
+const quote = ref(null);
+const quoting = ref(false);
+const quoteError = ref('');
+const saving = ref(false);
+const error = ref('');
+
+// The account last used for each method is remembered on this device only
+const ACC_KEY = 'delivery.account.';
+const remembered = (method) => {
+  try {
+    return Number(localStorage.getItem(ACC_KEY + method)) || null;
+  } catch {
+    return null;
+  }
+};
+const accountItems = computed(() => accounts.items.value.filter((a) => a.type === (payMode.value === 'TRANSFER' ? 'BANK' : 'CASH')));
+function pickAccount() {
+  const list = accountItems.value;
+  const last = remembered(payMode.value);
+  accountId.value = list.find((a) => a.id === last)?.id ?? list[0]?.id ?? null;
+}
+
+watch(() => props.stop, (stop) => {
+  if (!stop) return;
+  Object.assign(water, { product_id: waterProducts.value[0]?.id ?? null, qty: stop.qty_planned || 1, gift_qty: 0 });
+  extras.value = [];
+  discount.value = 0;
+  payMode.value = canPay ? 'CASH' : 'LATER';
+  quote.value = null;
+  error.value = '';
+  quoteError.value = '';
+  pickAccount();
+});
+watch(waterProducts, (list) => {
+  if (!water.product_id && list.length) water.product_id = list[0].id;
+});
+watch([payMode, accountItems], pickAccount);
+
+const items = computed(() => {
+  const out = [];
+  if (water.product_id && Number.isInteger(water.qty) && water.qty > 0) {
+    out.push({ product_id: water.product_id, qty: water.qty, gift_qty: Number.isInteger(water.gift_qty) ? water.gift_qty : 0 });
+  }
+  for (const e of extras.value) {
+    if (e.product_id && Number.isInteger(e.qty) && e.qty > 0 && !out.some((o) => o.product_id === e.product_id)) out.push({ product_id: e.product_id, qty: e.qty, gift_qty: 0 });
+  }
+  return out;
+});
+
+let timer = null;
+let seq = 0;
+watch([items, discount, () => props.stop], () => {
+  clearTimeout(timer);
+  if (!props.stop || !items.value.length) {
+    quote.value = null;
+    return;
+  }
+  timer = setTimeout(async () => {
+    const mine = ++seq;
+    quoting.value = true;
+    quoteError.value = '';
+    try {
+      const q = await api('/sales/quote', {
+        method: 'POST',
+        body: { sale_date: props.run.run_date, shift: props.run.shift, channel: 'WEEKEND', customer_id: props.stop.customer_id, discount: Number.isInteger(discount.value) ? discount.value : 0, items: items.value },
+      });
+      if (mine !== seq) return;
+      quote.value = q;
+      amount.value = q.totals.grand_total;
+    } catch (err) {
+      if (mine === seq) {
+        quote.value = null;
+        quoteError.value = toMessage(err);
+      }
+    } finally {
+      if (mine === seq) quoting.value = false;
+    }
+  }, 300);
+}, { deep: true });
+
+const paying = computed(() => canPay && payMode.value !== 'LATER' && quote.value && quote.value.totals.grand_total > 0);
+const canSave = computed(() => !!quote.value && !quoting.value && !saving.value
+  && (!paying.value || (accountId.value && Number.isInteger(amount.value) && amount.value > 0 && amount.value <= quote.value.totals.grand_total)));
+
+async function save() {
+  if (!canSave.value) return;
+  saving.value = true;
+  error.value = '';
+  const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0 };
+  if (paying.value) body.payment = { method: payMode.value, money_account_id: accountId.value, amount: amount.value };
+  try {
+    const run = await api(`/delivery/runs/${props.run.id}/stops/${props.stop.id}/deliver`, { method: 'POST', body });
+    if (paying.value) {
+      try {
+        localStorage.setItem(ACC_KEY + payMode.value, String(accountId.value));
+      } catch {
+        // a private window keeps no memory; the first account is picked next time
+      }
+    }
+    emit('saved', run);
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+function close() {
+  if (!saving.value) emit('close');
+}
+</script>
+
+<style scoped>
+.who {
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-3);
+}
+.debt {
+  display: inline-block;
+  margin-left: var(--sp-2);
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  font-size: var(--fs-xs);
+}
+.water {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.water-product {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.step-input {
+  width: 72px;
+  height: 48px;
+  text-align: center;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--c-navy);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
+}
+.step-input:focus {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -1px;
+}
+.gift {
+  max-width: 160px;
+}
+.extra-row {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-top: var(--sp-3);
+}
+.extra-product {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.extra-qty {
+  flex: 0 0 96px;
+}
+.quote {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-bg);
+  border-radius: var(--r-md);
+  min-height: 48px;
+}
+.q-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  padding: 2px 0;
+}
+.grand {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--c-navy);
+  border-top: 1px solid var(--c-border);
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+.discount {
+  max-width: 140px;
+}
+.pay-toggle {
+  width: 100%;
+  margin-bottom: var(--sp-3);
+}
+.pay-toggle .v-btn {
+  flex: 1 1 0;
+}
+.pay-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sp-3);
+}
+@media (max-width: 600px) {
+  .pay-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

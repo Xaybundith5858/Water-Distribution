@@ -18,6 +18,20 @@ module.exports = (sequelize) => {
     created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   }, { tableName: 'delivery_runs' });
 
+  const DeliveryStop = sequelize.define('DeliveryStop', {
+    run_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    customer_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    seq: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    qty_planned: DataTypes.INTEGER.UNSIGNED,
+    status: { ...enumOf('PENDING', 'DELIVERED', 'SKIPPED', 'CARRIED'), defaultValue: 'PENDING' },
+    sale_id: DataTypes.BIGINT.UNSIGNED,
+    skip_reason: DataTypes.STRING(255),
+    carried_from_id: DataTypes.INTEGER.UNSIGNED,
+    done_at: DataTypes.DATE,
+    note: DataTypes.STRING(255),
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'delivery_stops' });
+
   const BonusPeriod = sequelize.define('BonusPeriod', {
     customer_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     period: { type: DataTypes.CHAR(7), allowNull: false },
@@ -106,6 +120,14 @@ module.exports = (sequelize) => {
     DeliveryRun.belongsTo(m.Vehicle, { foreignKey: 'vehicle_id', as: 'vehicle' });
     DeliveryRun.belongsTo(m.Employee, { foreignKey: 'driver_id', as: 'driver' });
     DeliveryRun.hasMany(m.Sale, { foreignKey: 'delivery_run_id', as: 'sales' });
+    DeliveryRun.hasMany(m.DeliveryStop, { foreignKey: 'run_id', as: 'stops' });
+    DeliveryRun.belongsTo(m.User, { foreignKey: 'created_by', as: 'creator' });
+  };
+  DeliveryStop.associate = (m) => {
+    DeliveryStop.belongsTo(m.DeliveryRun, { foreignKey: 'run_id', as: 'run' });
+    DeliveryStop.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
+    DeliveryStop.belongsTo(m.Sale, { foreignKey: 'sale_id', as: 'sale' });
+    DeliveryStop.belongsTo(m.DeliveryStop, { foreignKey: 'carried_from_id', as: 'carriedFrom' });
   };
   BonusPeriod.associate = (m) => BonusPeriod.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
   Sale.associate = (m) => {
@@ -131,5 +153,5 @@ module.exports = (sequelize) => {
   };
   TankMovement.associate = (m) => TankMovement.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
 
-  return { DeliveryRun, BonusPeriod, Sale, SaleItem, Payment, PaymentAllocation, TankMovement };
+  return { DeliveryRun, DeliveryStop, BonusPeriod, Sale, SaleItem, Payment, PaymentAllocation, TankMovement };
 };

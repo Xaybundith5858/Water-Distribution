@@ -9,6 +9,7 @@ const reports = require('../controllers/reportController');
 const users = require('../controllers/userController');
 const company = require('../controllers/companyController');
 const stock = require('../controllers/stockController');
+const delivery = require('../controllers/deliveryController');
 
 const router = Router();
 
@@ -36,6 +37,21 @@ router.get('/payments', can('payments.view'), sales.listPayments);
 router.post('/payments', can('payments.create'), sales.createPayment);
 router.get('/payments/:id', can('payments.view'), sales.getPayment);
 router.post('/payments/:id/void', can('payments.void'), sales.voidPayment);
+
+// Delivery queue: runs with stops in order; a delivered stop is a sale
+router.get('/delivery/route-options', can('delivery.view'), delivery.routeOptions);
+router.get('/delivery/route-customers', can('delivery.view'), delivery.routeCustomers);
+router.get('/delivery/carryover', can('delivery.view'), delivery.carryover);
+router.get('/delivery/runs', can('delivery.view'), delivery.listRuns);
+router.post('/delivery/runs', can('delivery.manage'), delivery.createRun);
+router.get('/delivery/runs/:id', can('delivery.view'), delivery.getRun);
+router.post('/delivery/runs/:id/stops', can('delivery.manage'), delivery.addStop);
+router.post('/delivery/runs/:id/stops/:stopId/move', can('delivery.manage'), delivery.moveStop);
+router.post('/delivery/runs/:id/stops/:stopId/deliver', can('delivery.manage'), delivery.deliver);
+router.post('/delivery/runs/:id/stops/:stopId/skip', can('delivery.manage'), delivery.skip);
+router.post('/delivery/runs/:id/stops/:stopId/reopen', can('delivery.manage'), delivery.reopen);
+router.post('/delivery/runs/:id/close', can('delivery.manage'), delivery.closeRun);
+router.post('/delivery/runs/:id/void', can('delivery.manage'), delivery.voidRun);
 
 // Washing batches and wages
 router.get('/production/batches', can('production.view'), ops.listBatches);

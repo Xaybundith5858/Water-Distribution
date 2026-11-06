@@ -38,6 +38,26 @@ List filters: `?q=` search, `?active=true|false|all`, plus `category`, `kind` or
 - A void needs its payments voided first. It returns stock and the free tanks used.
 - Without `records.viewAll`, a user sees only the sales and payments they recorded.
 
+## Delivery queue (`delivery.view` / `delivery.manage`)
+A run is one trip; its stops are in queue order. A delivered stop is a normal sale (channel WEEKEND, price from
+`customer_prices`) linked by `sales.delivery_run_id`, with an optional pay-now payment (needs `payments.create`;
+`amount` left out = whole bill). Closing or voiding a run marks waiting stops `CARRIED`; a later run takes them
+via `carry_ids`. Voiding the sale of a delivered stop puts the stop back (`PENDING`, or `CARRIED` on a closed run).
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/delivery/route-options` (districts → villages, customer counts) | delivery.view |
+| GET | `/delivery/route-customers?district=&villages=` (queue order) | delivery.view |
+| GET | `/delivery/carryover` | delivery.view |
+| GET/POST | `/delivery/runs` (POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[]) | view / manage |
+| GET | `/delivery/runs/:id` (stops + summary) | delivery.view |
+| POST | `/delivery/runs/:id/stops` (customer_id, qty_planned?, note?) | delivery.manage |
+| POST | `/delivery/runs/:id/stops/:stopId/move` (direction up/down) | delivery.manage |
+| POST | `/delivery/runs/:id/stops/:stopId/deliver` (items, discount?, payment?) | delivery.manage |
+| POST | `/delivery/runs/:id/stops/:stopId/skip` (reason) · `/reopen` | delivery.manage |
+| POST | `/delivery/runs/:id/close` (qty_returned_full ≤ qty_loaded) · `/void` (reason; no delivered stops) | delivery.manage |
+
+Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `HAS_SALES`.
+
 ## Payments
 | Method | Path | Permission |
 |---|---|---|

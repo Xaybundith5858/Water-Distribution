@@ -105,40 +105,43 @@ function paymentStatus(paid, grand) {
 async function create(body, ctx) {
   const input = parseInput(body || {});
   checkDiscountRight(input, ctx.user);
-  const paymentInput = body.payment || null;
+  const id = await sequelize.transaction((t) => createInTransaction(t, ctx, input, (body || {}).payment || null));
+  return get(id, ctx.user);
+}
+
+// Saves a parsed sale (and an optional pay-now payment) inside the caller's transaction; returns the sale id.
+// deliveryRunId links the bill to the delivery run it was handed over on.
+async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId = null } = {}) {
   // Required lazily to avoid a require cycle (paymentService allocates against sales)
   const paymentService = require('./paymentService');
+  const built = await buildLines(input, t, { lock: true });
+  const saleNo = await docNo.next('SL', t, new Date(`${input.sale_date}T12:00:00+07:00`));
+  const sale = await Sale.create({
+    sale_no: saleNo, sale_date: input.sale_date, shift: input.shift, channel: input.channel,
+    customer_id: input.customer_id, delivery_run_id: deliveryRunId, ...built.totals, paid_amount: 0, balance_due: built.totals.grand_total,
+    payment_status: paymentStatus(0, built.totals.grand_total), status: 'COMPLETED', note: input.note, created_by: ctx.user.id,
+  }, { transaction: t });
 
-  return sequelize.transaction(async (t) => {
-    const built = await buildLines(input, t, { lock: true });
-    const saleNo = await docNo.next('SL', t, new Date(`${input.sale_date}T12:00:00+07:00`));
-    const sale = await Sale.create({
-      sale_no: saleNo, sale_date: input.sale_date, shift: input.shift, channel: input.channel,
-      customer_id: input.customer_id, ...built.totals, paid_amount: 0, balance_due: built.totals.grand_total,
-      payment_status: paymentStatus(0, built.totals.grand_total), status: 'COMPLETED', note: input.note, created_by: ctx.user.id,
-    }, { transaction: t });
-
-    for (const line of built.lines) {
-      const { product, ...row } = line;
-      await SaleItem.create({ ...row, sale_id: sale.id }, { transaction: t });
-      if (product.track_stock) {
-        await ledger.moveStock(t, ctx, { productId: product.id, qty: -line.qty_total, type: 'SALE', refTable: 'sales', refId: sale.id, note: saleNo });
-      }
+  for (const line of built.lines) {
+    const { product, ...row } = line;
+    await SaleItem.create({ ...row, sale_id: sale.id }, { transaction: t });
+    if (product.track_stock) {
+      await ledger.moveStock(t, ctx, { productId: product.id, qty: -line.qty_total, type: 'SALE', refTable: 'sales', refId: sale.id, note: saleNo });
     }
-    if (built.bonusUsed > 0) await built.period.increment('used_qty', { by: built.bonusUsed, transaction: t });
-    await ledger.adjustCustomerBalance(t, input.customer_id, built.totals.grand_total);
-    await audit.log(ctx, { action: 'CREATE', table: 'sales', recordId: sale.id, after: { ...sale.get({ plain: true }), lines: view(built).lines } }, t);
+  }
+  if (built.bonusUsed > 0) await built.period.increment('used_qty', { by: built.bonusUsed, transaction: t });
+  await ledger.adjustCustomerBalance(t, input.customer_id, built.totals.grand_total);
+  await audit.log(ctx, { action: 'CREATE', table: 'sales', recordId: sale.id, after: { ...sale.get({ plain: true }), lines: view(built).lines } }, t);
 
-    if (paymentInput) {
-      await paymentService.createInTransaction(t, ctx, {
-        ...paymentInput,
-        customer_id: input.customer_id,
-        paid_at: paymentInput.paid_at || new Date().toISOString(),
-        allocations: [{ sale_id: sale.id, amount: paymentInput.amount }],
-      });
-    }
-    return sale.id;
-  }).then((id) => get(id, ctx.user));
+  if (paymentInput) {
+    await paymentService.createInTransaction(t, ctx, {
+      ...paymentInput,
+      customer_id: input.customer_id,
+      paid_at: paymentInput.paid_at || new Date().toISOString(),
+      allocations: [{ sale_id: sale.id, amount: paymentInput.amount }],
+    });
+  }
+  return sale.id;
 }
 
 async function voidSale(id, body, ctx) {
@@ -161,6 +164,12 @@ async function voidSale(id, body, ctx) {
       }
     }
     await ledger.adjustCustomerBalance(t, sale.customer_id, -sale.balance_due);
+    // A delivered stop goes back to the queue: still to visit on an open run, carried on a closed one
+    const stop = await m.DeliveryStop.findOne({ where: { sale_id: sale.id }, transaction: t, lock: t.LOCK.UPDATE });
+    if (stop) {
+      const run = await m.DeliveryRun.findByPk(stop.run_id, { transaction: t });
+      await stop.update({ status: run.status === 'OPEN' ? 'PENDING' : 'CARRIED', sale_id: null, done_at: null }, { transaction: t });
+    }
     await sale.update({ status: 'VOID', void_reason: reason, voided_at: new Date(), voided_by: ctx.user.id }, { transaction: t });
     await audit.log(ctx, { action: 'VOID', table: 'sales', recordId: sale.id, before, after: sale }, t);
   });
@@ -204,4 +213,4 @@ async function list(query, user, { limit, offset }) {
   });
 }
 
-module.exports = { create, quote, voidSale, get, list, paymentStatus, ownScope };
+module.exports = { create, createInTransaction, parseInput, checkDiscountRight, quote, voidSale, get, list, paymentStatus, ownScope };

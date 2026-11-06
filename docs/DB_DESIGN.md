@@ -28,7 +28,7 @@ v2 ปรับจาก v1 หลังอ่านสมุดบันทึ�
 6. ไม่ลบเอกสาร ยกเลิกด้วย `status='VOID'` + เหตุผล + movement กลับ ทุกการแก้เขียน `audit_logs`
 7. ไม่มี VAT (ภาษีเหมา) · snake_case · `timezone: '+07:00'` · `underscored: true`
 
-## 3. กลุ่มตาราง (34 ตาราง)
+## 3. กลุ่มตาราง (35 ตาราง)
 
 ```
 ระบบ (6)        company_settings, roles, role_permissions, users, audit_logs, document_sequences
@@ -101,7 +101,9 @@ erDiagram
 - **sale_items** `sale_id, product_id, qty_total, qty_free, qty_charged, unit_price, line_total, free_reason ENUM('BONUS','GIFT') NULL`
   - `qty_charged = qty_total − qty_free`, `line_total = qty_charged × unit_price`
 - **bonus_periods** `customer_id, period CHAR(7) '2026-11', base_qty, bonus_bp, entitled_qty, used_qty (cache), status ENUM('OPEN','CLOSED')` UNIQUE(customer_id, period)
-- **delivery_runs** (เฉพาะรถโรงงาน เสาร์-อาทิตย์) `run_date, shift, vehicle_id, driver_id, qty_loaded, qty_returned_full, status, note`
+- **delivery_runs** (เฉพาะรถโรงงาน เสาร์-อาทิตย์ + ส่งตามสั่ง) `run_date, shift, vehicle_id, driver_id, qty_loaded, qty_returned_full, status, note`
+- **delivery_stops** (เพิ่ม 2026-11-06) `run_id, customer_id, seq, qty_planned, status PENDING/DELIVERED/SKIPPED/CARRIED, sale_id, skip_reason, carried_from_id, done_at, note` — UNIQUE (run_id, customer_id), sale_id, carried_from_id; CHECK DELIVERED ⇔ มี sale_id, SKIPPED ต้องมีเหตุผล
+- **customers** เพิ่ม `district` (ເມືອງ) และ `delivery_seq` (ลำดับคิวในบ้าน) + index (district, village, delivery_seq)
   - ปิดรอบได้เมื่อ ขึ้นรถ − กลับมา = Σ qty_total ของบิลในรอบ
 - **payments** `payment_no, paid_at, customer_id, amount, tank_count NULL (ตัวแทนจ่ายเป็นถัง), method ENUM('CASH','TRANSFER'), money_account_id (คนรับ), transfer_ref, status, note`
 - **payment_allocations** `payment_id, sale_id, amount` (ตัดบิลเก่าสุดก่อน FIFO หรือเลือกบิลเอง)
