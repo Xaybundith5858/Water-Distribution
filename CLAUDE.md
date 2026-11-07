@@ -80,4 +80,5 @@ Production: `FRONTEND_DIST=../frontend/dist` ให้ backend เปิดห�
 - ฟอร์ม ตาราง รายงาน (2026-11-07, branch `ui-forms-reports`): `DialogHeader`, `RowAction` (ไอคอน + tooltip), `DateField`/`MonthField` (DD/MM/YYYY), `ICON` ใน `utils/icons.js`, ช่องบังคับ `req()`; หน้ารายงานใหม่ (แท็บไอคอน, preset + ล้าง, KPI เทียบช่วงก่อน, กราฟรายวัน, สัดส่วน, อายุหนี้, ตารางเรียง/รวม, CSV, พิมพ์) ไม่แก้ API/การคำนวณ; ตรวจ 144 หน้า (16 x 3 ภาษา x 3 จอ) ผล `docs/QA_REPORT.md`; เทสต์ 128/128 i18n 793 key
 - มาตรฐาน Enterprise (2026-11-07, branch `ui-enterprise`): เจ้าของคงสี A; ภาพรวมมีการ์ดเที่ยวส่ง + ต้องจัดการ 5 รายการ, `ErrorState` + ລອງໃໝ່ ทุกหน้ารายการ, แถบเตือนพื้นอ่อนขอบซ้าย, ปุ่มเพิ่มลูกค้าที่หัวหน้า; เทสต์ 128/128 i18n 801 key
 - ถังแถม B1 (2026-11-07): เจ้าของยืนยัน 12% เฉพาะสาขา, คิดท้ายเดือน, เศษปัดขึ้นเสมอ (24.4 → 25) → `bonusEntitlement` ใช้ ceil; ฐานจริงยังไม่มี bonus_periods จึงไม่มีข้อมูลต้องแก้; เทสต์ 128/128
-- ถัดไป: deploy ตาม checklist (พักไว้)
+- ล้างข้อมูลทดลองฐานจริง (2026-11-07): `node scripts/clear-transactions.js --db <db> --yes` (ลำดับลบจาก FK, ปลดลิงก์ users.employee_id) เหลือ 199 แถว (ผู้ใช้ บทบาท สินค้า หมวด บ้าน รายการเลือก ข้อมูลร้าน); สำรอง `backups/water_plant-20261107-122623.sql.gz`; ลองบนฐานทดสอบแล้วไล่ flow ตั้งต้น→ขาย→ส่ง→รับเงินผ่าน integrity 0
+- ถัดไป: เจ้าของใส่ข้อมูลตั้งต้นตาม `docs/DEPLOYMENT.md` ข้อ 8 (A–F), deploy (พักไว้)
