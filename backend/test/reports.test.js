@@ -61,6 +61,10 @@ describe('reports', () => {
     assert.deepEqual(res.body.money.received.map((r) => [r.account_id, r.amount]), [[cash.id, 300000]]);
     assert.equal(res.body.money.expenses, 50000);
     assert.ok(res.body.money.owing_total >= 535000);
+    // Received split by method; today's unpaid bills match the bills themselves
+    assert.deepEqual(res.body.money.by_method, { cash: 300000, transfer: 0, total: 300000, count: 1 });
+    const [[open]] = await sequelize.query(`SELECT COALESCE(SUM(balance_due),0) AS a, COUNT(*) AS b FROM sales WHERE status='COMPLETED' AND opening_amount=0 AND balance_due>0 AND sale_date=?`, { replacements: [DAY] });
+    assert.deepEqual([res.body.money.owing_today, res.body.money.owing_today_bills], [Number(open.a), Number(open.b)]);
   });
 
   test('dashboard hides money from roles without reports.view', async () => {
@@ -112,6 +116,13 @@ describe('reports', () => {
     assert.deepEqual([res.body.revenue, res.body.expenses, res.body.profit], [800000, 50000, 750000]);
     assert.deepEqual(res.body.categories.map((c) => [c.code, c.amount]), [['FUEL', 50000]]);
     assert.equal(res.body.wash_wages_earned, 220 * washRate);
+    // Every day of the range, and the days add up to the totals
+    assert.equal(res.body.by_day.length, 31);
+    assert.deepEqual(res.body.by_day.find((d) => d.date === DAY), { date: DAY, revenue: 800000, expenses: 50000, profit: 750000 });
+    const add = (k) => res.body.by_day.reduce((s, d) => s + d[k], 0);
+    assert.deepEqual([add('revenue'), add('expenses'), add('profit')], [res.body.revenue, res.body.expenses, res.body.profit]);
+    const sum = await admin.get('/reports/sales-summary?date_from=2025-01-01&date_to=2025-01-31');
+    assert.deepEqual(sum.body.received, { cash: 300000, transfer: 0, total: 300000, count: 1 });
     assert.equal((await office.get('/reports/profit?date_from=2025-01-01&date_to=2025-01-31')).status, 403);
   });
 

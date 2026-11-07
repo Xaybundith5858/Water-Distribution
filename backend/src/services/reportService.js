@@ -17,6 +17,28 @@ function range(query, { maxDays = 1100 } = {}) {
   return { from, to };
 }
 
+// Every date from..to (inclusive), so charts get a 0 for days with nothing instead of a gap
+function eachDay(from, to) {
+  const out = [];
+  for (let d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+    out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+// Money received (ACTIVE payments) split by method, by payment time in Vientiane
+async function receivedByMethod(from, to) {
+  const rows = await q(
+    `SELECT method, SUM(amount) AS amount, COUNT(*) AS count FROM payments
+      WHERE status = 'ACTIVE' AND paid_at BETWEEN :start AND :end GROUP BY method`,
+    { start: `${from} 00:00:00`, end: `${to} 23:59:59` },
+  );
+  const get = (m) => rows.find((r) => r.method === m);
+  const cash = n(get('CASH')?.amount);
+  const transfer = n(get('TRANSFER')?.amount);
+  return { cash, transfer, total: cash + transfer, count: rows.reduce((s, r) => s + n(r.count), 0) };
+}
+
 // FILL tanks and money per day; the shared base of the dashboard and the sales summary
 async function salesByDay(from, to) {
   const rows = await q(
@@ -89,8 +111,17 @@ async function dashboard(query, user) {
   );
   const [spent] = await q(`SELECT COALESCE(SUM(amount), 0) AS amount FROM expenses WHERE status = 'ACTIVE' AND expense_date = :day`, { day });
   const [owing] = await q(`SELECT COALESCE(SUM(balance_due), 0) AS amount, COUNT(*) AS customers FROM customers WHERE balance_due > 0`);
+  // Still unpaid on today's bills (opening debts are not today's sales)
+  const [owingToday] = await q(
+    `SELECT COALESCE(SUM(balance_due), 0) AS amount, COUNT(*) AS bills FROM sales
+      WHERE status = 'COMPLETED' AND opening_amount = 0 AND balance_due > 0 AND sale_date = :day`,
+    { day },
+  );
   result.money = {
     revenue: sales?.revenue ?? 0,
+    by_method: await receivedByMethod(day, day),
+    owing_today: n(owingToday.amount),
+    owing_today_bills: n(owingToday.bills),
     received: received.map((r) => ({ account_id: r.id, name: r.name, type: r.type, amount: n(r.amount), count: n(r.count) })),
     received_total: received.reduce((s, r) => s + n(r.amount), 0),
     expenses: n(spent.amount),
@@ -135,6 +166,7 @@ async function salesSummary(query) {
       .map((c) => ({ customer_id: c.id, code: c.code, name: c.name, category: c.category, bills: n(c.bills), fill_out: n(c.fill_out), fill_bonus: n(c.fill_bonus), qty_all: n(c.qty_all), revenue: n(cm.get(c.id)?.revenue), owing: n(cm.get(c.id)?.owing) }))
       .sort((a, b) => b.revenue - a.revenue),
     channels: byChannel.map((c) => ({ channel: c.channel, bills: n(c.bills), revenue: n(c.revenue) })),
+    received: await receivedByMethod(from, to),
     totals: { bills: sum('bills'), fill_out: sum('fill_out'), fill_charged: sum('fill_charged'), fill_bonus: sum('fill_bonus'), gift: sum('gift'), revenue: sum('revenue'), owing: sum('owing') },
   };
 }
@@ -225,12 +257,31 @@ async function profit(query) {
   );
   const expenses = cats.reduce((s, c) => s + n(c.amount), 0);
   const [wages] = await q(`SELECT COALESCE(SUM(wage_total), 0) AS amount FROM production_batches WHERE status = 'ACTIVE' AND batch_date BETWEEN :from AND :to`, { from, to });
+  // Same sums per day (sale date, expense date), every day present; they add up to the totals above
+  const revDay = await q(
+    `SELECT sale_date AS day, SUM(total) AS amount FROM sales
+      WHERE status = 'COMPLETED' AND opening_amount = 0 AND sale_date BETWEEN :from AND :to GROUP BY sale_date`,
+    { from, to },
+  );
+  const expDay = await q(
+    `SELECT expense_date AS day, SUM(amount) AS amount FROM expenses
+      WHERE status = 'ACTIVE' AND expense_date BETWEEN :from AND :to GROUP BY expense_date`,
+    { from, to },
+  );
+  const rm = new Map(revDay.map((r) => [r.day, n(r.amount)]));
+  const em = new Map(expDay.map((r) => [r.day, n(r.amount)]));
+  const byDay = eachDay(from, to).map((date) => {
+    const revenue = rm.get(date) || 0;
+    const expenses = em.get(date) || 0;
+    return { date, revenue, expenses, profit: revenue - expenses };
+  });
   return {
     date_from: from, date_to: to,
     revenue: n(rev.revenue), bills: n(rev.bills),
     expenses, categories: cats.map((c) => ({ category_id: c.id, code: c.code, name: c.name, amount: n(c.amount), count: n(c.count) })),
     profit: n(rev.revenue) - expenses,
     wash_wages_earned: n(wages.amount),
+    by_day: byDay,
   };
 }
 
