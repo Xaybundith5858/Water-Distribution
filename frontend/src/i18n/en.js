@@ -333,7 +333,7 @@ export default {
   bonus: {
     period: 'Month', generate: 'Calculate free tanks', manual: 'Set manually',
     rate: 'Rate', base: 'Charged last month', entitled: 'Free', used: 'Used', left: 'Left',
-    rule: "Free tanks = charged tanks of the previous month × the agent's rate, rounded to the nearest tank. Unused tanks do not carry over.",
+    rule: "Free tanks = charged tanks of the previous month × the agent's rate, with any fraction rounded up to a whole tank (24.4 → 25). Unused tanks do not carry over.",
     generated: 'Calculated for {n} agents', skipped: 'Not recalculated (already used more than the new amount): {names}',
     manualHint: 'For the first month in the system, when last month\'s sales are only in the logbook.',
     emptyTitle: 'No free tanks for this month', emptyBody: 'Press "Calculate free tanks" once the previous month is complete',

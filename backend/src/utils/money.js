@@ -8,11 +8,11 @@ function toLak(value, field = 'amount') {
 }
 
 // Free tanks for next month = base × rate, rate in basis points (1200 = 12%).
-// Rounds half up (749.88 -> 750). Pending owner confirmation, question B1 in docs/REQUIREMENTS.md.
+// No part tanks: any fraction rounds UP (24.4 -> 25, 280.08 -> 281). Owner confirmed 2026-11-07 (B1).
 function bonusEntitlement(baseQty, bonusBp) {
   if (!Number.isSafeInteger(baseQty) || baseQty < 0) throw new Error('baseQty must be a non-negative integer');
   if (!Number.isSafeInteger(bonusBp) || bonusBp < 0 || bonusBp > 10000) throw new Error('bonusBp must be 0..10000');
-  return Math.floor((baseQty * bonusBp + 5000) / 10000);
+  return Math.ceil((baseQty * bonusBp) / 10000);
 }
 
 // Split a wage evenly; the remainder goes to the first workers one kip at a time

@@ -1,5 +1,5 @@
 // Monthly free tanks for agents: entitled = charged FILL tanks of the previous month x bonus rate.
-// Rounding and carry-over follow docs/REQUIREMENTS.md B1 (pending owner confirmation).
+// Fractions round up (docs/REQUIREMENTS.md B1, owner confirmed 2026-11-07).
 const { Op, QueryTypes } = require('sequelize');
 const { BonusPeriod, Customer, sequelize } = require('../models');
 const { bonusEntitlement } = require('../utils/money');
