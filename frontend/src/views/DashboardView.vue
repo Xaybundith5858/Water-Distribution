@@ -271,7 +271,8 @@ const todo = computed(() => {
   if (data.value && washGap.value !== 0 && data.value.tanks.out) {
     items.push({
       key: 'wash', icon: 'mdi-scale-balance', tone: 'info', to: { name: 'production' },
-      title: t('dashboard.todoWash'), sub: t('dashboard.todoWashSub', { out: qty(data.value.tanks.out), washed: qty(data.value.tanks.washed) }),
+      title: t('dashboard.todoWash', { out: qty(data.value.tanks.out), washed: qty(data.value.tanks.washed) }),
+      sub: t(washGap.value > 0 ? 'dashboard.todoWashMore' : 'dashboard.todoWashLess'),
     });
   }
   const overdue = (receivables.value?.customers || []).filter((c) => c.overdue);
