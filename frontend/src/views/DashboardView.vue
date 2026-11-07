@@ -8,67 +8,180 @@
     </PageHeader>
 
     <ErrorState v-if="error" :message="error" class="mb-4" @retry="load(day)" />
-    <div v-if="!data && !error" class="kpis wide">
-      <v-skeleton-loader v-for="n in 5" :key="n" type="article" class="skel" />
+    <div v-if="!data && !error" class="kpis">
+      <v-skeleton-loader v-for="n in 4" :key="n" type="article" class="skel" />
     </div>
 
     <template v-if="data">
-      <div class="kpis" :class="{ wide: money }">
-        <KpiCard :label="t('dashboard.tanksOut')" :value="qty(data.tanks.out)" :unit="t('common.tanks')" icon="mdi-truck-outline" tone="info" :empty="!data.tanks.out">
-          <template v-if="!data.tanks.bills">{{ t('dashboard.noSales') }}</template>
-          <template v-else-if="!data.tanks.out">{{ t('dashboard.bills', { n: data.tanks.bills }) }}</template>
-          <template v-else>
-            {{ t('dashboard.charged') }} {{ qty(data.tanks.charged) }}
-            <template v-if="data.tanks.bonus"> · {{ t('dashboard.bonus') }} {{ qty(data.tanks.bonus) }}</template>
-            <template v-if="data.tanks.gift"> · {{ t('dashboard.gift') }} {{ qty(data.tanks.gift) }}</template>
-            <template v-if="data.tanks.water"> · {{ t('dashboard.water') }} {{ qty(data.tanks.water) }}</template>
+      <!-- 1. Today's money (or today's tanks for roles that do not see money) -->
+      <div v-if="money" class="kpis">
+        <KpiCard :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue">
+          <template v-if="delta">
+            <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
+            {{ t('dashboard.vsYesterday', { n: kip(prevMoney.revenue) }) }}
           </template>
+          <template v-else>{{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}</template>
+        </KpiCard>
+        <KpiCard :label="t('dashboard.received')" :value="kip(money.received_total)" :unit="t('common.kip')" icon="mdi-cash-check" tone="primary" :empty="!money.received_total">
+          <template v-if="money.received_total">{{ t('dashboard.receivedSplit', { cash: kip(money.by_method.cash), transfer: kip(money.by_method.transfer) }) }}</template>
+          <template v-else>{{ t('dashboard.noReceived') }}</template>
+        </KpiCard>
+        <KpiCard :label="t('dashboard.owingToday')" :value="kip(money.owing_today)" :unit="t('common.kip')" icon="mdi-receipt-text-clock-outline" tone="warning" :empty="!money.owing_today">
+          <template v-if="money.owing_today">{{ t('dashboard.bills', { n: money.owing_today_bills }) }}</template>
+          <template v-else-if="money.revenue">{{ t('dashboard.allPaid') }}</template>
+          <template v-else>{{ t('dashboard.noSales') }}</template>
+        </KpiCard>
+        <KpiCard
+          :label="t('dashboard.owing')" :value="kip(money.owing_total)" :unit="t('common.kip')" icon="mdi-account-clock-outline" tone="error"
+          :empty="!money.owing_total" :alert="money.owing_total > 0" :to="auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null"
+        >
+          {{ t('dashboard.owingCustomers', { n: money.owing_customers }) }}
+        </KpiCard>
+      </div>
+      <div v-else class="kpis two">
+        <KpiCard :label="t('dashboard.tanksOut')" :value="qty(data.tanks.out)" :unit="t('common.tanks')" icon="mdi-truck-outline" tone="info" :empty="!data.tanks.out">
+          {{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}
         </KpiCard>
         <KpiCard :label="t('dashboard.washed')" :value="qty(data.tanks.washed)" :unit="t('common.tanks')" icon="mdi-water-sync" tone="primary" :empty="!data.tanks.washed">
-          <template v-if="!data.tanks.washed && !data.tanks.out">{{ t('dashboard.noWash') }}</template>
-          <template v-else-if="washGap === 0">{{ t('dashboard.washMatches') }}</template>
-          <span v-else class="warn">{{ t(washGap > 0 ? 'dashboard.washMore' : 'dashboard.washLess', { n: qty(Math.abs(washGap)) }) }}</span>
+          {{ data.tanks.washed ? '' : t('dashboard.noWash') }}
         </KpiCard>
-        <template v-if="money">
-          <KpiCard :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue">
-            <template v-if="delta">
-              <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
-              {{ t('dashboard.vsYesterday', { n: kip(prevMoney.revenue) }) }}
-            </template>
-            <template v-else>{{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}</template>
-          </KpiCard>
-          <KpiCard :label="t('dashboard.received')" :value="kip(money.received_total)" :unit="t('common.kip')" icon="mdi-cash-check" tone="warning" :empty="!money.received_total">
-            {{ money.expenses ? t('dashboard.spent', { n: kip(money.expenses) }) : t('dashboard.noSpend') }}
-          </KpiCard>
-          <KpiCard
-            :label="t('dashboard.owing')" :value="kip(money.owing_total)" :unit="t('common.kip')" icon="mdi-account-clock-outline" tone="error"
-            :empty="!money.owing_total" :alert="money.owing_total > 0" :to="auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null"
-          >
-            {{ t('dashboard.owingCustomers', { n: money.owing_customers }) }}
-          </KpiCard>
-        </template>
       </div>
 
-      <div class="grid" :class="{ single: !trend && !runs }">
-        <div v-if="trend || runs" class="col">
-        <v-card v-if="trend">
-          <div class="card-head">
-            <h3>{{ t('dashboard.trendTitle') }}</h3>
-            <v-btn-toggle v-model="trendBy" mandatory density="compact" variant="outlined" divided class="seg">
-              <v-btn value="revenue" size="small">{{ t('dashboard.sales') }}</v-btn>
-              <v-btn value="tanks" size="small">{{ t('dashboard.tanksOut') }}</v-btn>
-            </v-btn-toggle>
+      <!-- 2. Income, expense, profit over a range  +  things to do -->
+      <div class="grid" :class="{ single: !canProfit }">
+        <v-card v-if="canProfit">
+          <div class="card-head wrap">
+            <h3>{{ t('dashboard.chartTitle') }}</h3>
+            <RangeToggle v-model="range" />
           </div>
-          <div class="chart-wrap">
-            <div v-if="!trendMax" class="chart-empty text-muted">{{ t('dashboard.noTrend') }}</div>
-            <div class="chart" :class="{ faded: !trendMax }" role="img" :aria-label="t('dashboard.trendTitle')">
-              <div v-for="d in trend" :key="d.date" class="bar" :class="{ today: d.date === day, empty: !d.value }">
-                <span class="bar-val num">{{ d.value ? (trendBy === 'revenue' ? kip(d.value) : qty(d.value)) : '' }}</span>
-                <span class="bar-fill" :style="{ height: `${trendMax ? Math.max((d.value / trendMax) * 100, d.value ? 3 : 0) : 0}%` }" />
-                <span class="bar-label">{{ d.date === day ? t('dashboard.today') : d.label }}</span>
-              </div>
+          <div class="totals">
+            <div>
+              <span class="tot-lbl"><span class="sw inc" />{{ t('dashboard.income') }}</span>
+              <span class="tot-val num">{{ kip(profit?.revenue ?? 0) }}</span>
+              <span v-if="incomeDelta" class="tot-sub" :class="incomeDelta.up ? 'up' : 'down'">
+                <v-icon :icon="incomeDelta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ incomeDelta.pct }}% {{ t('dashboard.vsPrev') }}
+              </span>
+            </div>
+            <div>
+              <span class="tot-lbl"><span class="sw exp" />{{ t('dashboard.expense') }}</span>
+              <span class="tot-val num">{{ kip(profit?.expenses ?? 0) }}</span>
+            </div>
+            <div>
+              <span class="tot-lbl"><span class="sw pro" />{{ t('dashboard.profit') }}</span>
+              <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0 }">{{ kip(profit?.profit ?? 0) }}</span>
             </div>
           </div>
+          <div class="chart-box">
+            <v-progress-linear v-if="rangeLoading" indeterminate color="primary" height="2" class="chart-load" />
+            <MoneyChart v-if="profit" :days="profit.by_day" :labels="{ income: t('dashboard.income'), expense: t('dashboard.expense'), profit: t('dashboard.profit') }" :label="t('dashboard.chartTitle')" :class="{ faded: !hasMoneyInRange }" />
+            <div v-if="profit && !hasMoneyInRange" class="chart-empty text-muted">{{ t('dashboard.noMoney') }}</div>
+          </div>
+          <p class="chart-hint text-muted">{{ t('dashboard.chartHint') }}</p>
+        </v-card>
+
+        <v-card>
+          <div class="card-head">
+            <h3>{{ t('dashboard.todo') }}</h3>
+            <span v-if="todo.length" class="count-pill">{{ todo.length }}</span>
+          </div>
+          <ul v-if="todo.length" class="todo">
+            <li v-for="item in todoShown" :key="item.key">
+              <router-link :to="item.to" class="todo-row">
+                <span class="todo-ic" :class="`tone-${item.tone}`"><v-icon :icon="item.icon" size="18" /></span>
+                <span class="todo-text">
+                  <span class="todo-title">{{ item.title }}</span>
+                  <span class="todo-sub">{{ item.sub }}</span>
+                </span>
+                <span class="todo-go">{{ item.action }}<v-icon icon="mdi-chevron-right" size="16" /></span>
+              </router-link>
+            </li>
+          </ul>
+          <div v-if="todo.length > TODO_MAX" class="todo-more">
+            <v-btn variant="text" size="small" @click="todoAll = !todoAll">{{ todoAll ? t('common.showLess') : t('common.showAll', { n: todo.length }) }}</v-btn>
+          </div>
+          <EmptyState v-if="!todo.length" compact icon="mdi-check-circle-outline" :title="t('dashboard.todoNone')" />
+        </v-card>
+      </div>
+
+      <!-- 3. Cash or transfer · the plant's tanks · who holds the money -->
+      <div class="trio">
+        <v-card v-if="canReports">
+          <div class="card-head wrap">
+            <h3>{{ t('dashboard.methodTitle') }}</h3>
+            <RangeToggle v-if="!canProfit" v-model="range" />
+            <span v-else class="text-muted head-note">{{ rangeLabel }}</span>
+          </div>
+          <div class="pad">
+            <DonutChart
+              v-if="received?.total"
+              :items="[
+                { key: 'cash', name: t('dashboard.cash'), value: received.cash, color: 'var(--c-chart-cash)' },
+                { key: 'transfer', name: t('dashboard.transfer'), value: received.transfer, color: 'var(--c-chart-transfer)' },
+              ]"
+              :center-label="t('dashboard.total')" :center-value="compact(received.total)" :label="t('dashboard.methodTitle')"
+            />
+            <EmptyState v-else-if="received" compact icon="mdi-cash-remove" :title="t('dashboard.noReceivedRange')" />
+          </div>
+        </v-card>
+
+        <v-card>
+          <div class="card-head">
+            <h3>{{ t('dashboard.tanksTitle') }}</h3>
+            <span v-if="pool" class="text-muted head-note">{{ t('dashboard.tanksAll', { n: qty(pool.owned) }) }}</span>
+          </div>
+          <div class="pad">
+            <template v-if="pool">
+              <div class="stack" role="img" :aria-label="t('dashboard.tanksTitle')">
+                <span v-for="s in poolParts" :key="s.key" :class="s.key" :style="{ width: `${s.pct}%` }" />
+              </div>
+              <div class="kv"><span><span class="dot plant" />{{ t('dashboard.atPlant') }}</span><b class="num" :class="{ warn: pool.low || pool.at_plant < 0 }">{{ qty(pool.at_plant) }}</b></div>
+              <div class="kv"><span><span class="dot cust" />{{ t('dashboard.atCustomers') }}</span><b class="num">{{ qty(pool.at_customers) }}</b></div>
+              <div class="kv"><span><span class="dot truck" />{{ t('dashboard.onTrucks') }}</span><b class="num">{{ qty(pool.on_trucks) }}</b></div>
+            </template>
+            <div v-else class="no-pool">
+              <span class="text-muted">{{ t('dashboard.noTankCount') }}</span>
+              <router-link v-if="auth.can('stock.view')" :to="{ name: 'stock' }">{{ t('dashboard.setTanks') }}</router-link>
+            </div>
+            <div class="kv today"><span>{{ t('dashboard.todayOutWashed') }}</span><b class="num">{{ qty(data.tanks.out) }} / {{ qty(data.tanks.washed) }}</b></div>
+          </div>
+        </v-card>
+
+        <v-card v-if="holders">
+          <div class="card-head">
+            <h3>{{ t('dashboard.holdersTitle') }}</h3>
+            <router-link :to="{ name: 'money' }" class="head-note">{{ t('dashboard.holdersTotal', { n: kip(holders.totals.all) }) }}</router-link>
+          </div>
+          <div v-if="holders.accounts.length" class="pad">
+            <div v-for="a in holders.accounts" :key="a.id" class="kv">
+              <span class="acc"><v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" :class="a.type === 'CASH' ? 'cash' : 'bank'" />{{ a.name }}</span>
+              <b class="num" :class="{ neg: a.balance < 0 }">{{ kip(a.balance) }}</b>
+            </div>
+          </div>
+          <EmptyState v-else compact icon="mdi-wallet-outline" :title="t('dashboard.noAccounts')" />
+        </v-card>
+      </div>
+
+      <!-- 4. Agents today · delivery today -->
+      <div class="grid even" :class="{ single: !runs }">
+        <v-card>
+          <div class="card-head"><h3>{{ t('dashboard.agentsToday') }}</h3></div>
+          <v-table v-if="data.agents.length">
+            <thead>
+              <tr><th>{{ t('sales.customer') }}</th><th>{{ t('sales.shift') }}</th><th class="num">{{ t('common.tanks') }}</th><th class="num">{{ t('dashboard.bonus') }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="a in data.agents" :key="`${a.customer_id}-${a.shift}`">
+                <td>{{ a.name }}<span class="cell-sub">{{ a.code }}</span></td>
+                <td>{{ t(`shift.${a.shift}`) }}</td>
+                <td class="num">{{ qty(a.tanks) }}</td>
+                <td class="num">{{ a.bonus ? qty(a.bonus) : '' }}</td>
+              </tr>
+            </tbody>
+            <tfoot v-if="data.agents.length > 1">
+              <tr><td colspan="2">{{ t('common.total') }}</td><td class="num">{{ qty(agentTanks) }}</td><td class="num">{{ agentBonus ? qty(agentBonus) : '' }}</td></tr>
+            </tfoot>
+          </v-table>
+          <EmptyState v-else compact icon="mdi-truck-outline" :title="t('dashboard.noAgents')" />
         </v-card>
 
         <v-card v-if="runs">
@@ -96,105 +209,12 @@
           </template>
           <EmptyState v-else compact icon="mdi-map-marker-path" :title="t('dashboard.noRuns')" />
         </v-card>
-        </div>
-
-        <v-card>
-          <div class="card-head">
-            <h3>{{ t('dashboard.todo') }}</h3>
-            <span v-if="todo.length" class="count-pill">{{ todo.length }}</span>
-          </div>
-          <ul v-if="todo.length" class="todo">
-            <li v-for="item in todoShown" :key="item.key">
-              <router-link :to="item.to" class="todo-row">
-                <span class="todo-ic" :class="`tone-${item.tone}`"><v-icon :icon="item.icon" size="18" /></span>
-                <span class="todo-text">
-                  <span class="todo-title">{{ item.title }}</span>
-                  <span class="todo-sub">{{ item.sub }}</span>
-                </span>
-                <v-icon icon="mdi-chevron-right" size="18" class="todo-go" />
-              </router-link>
-            </li>
-          </ul>
-          <div v-if="todo.length > TODO_MAX" class="todo-more">
-            <v-btn variant="text" size="small" @click="todoAll = !todoAll">{{ todoAll ? t('common.showLess') : t('common.showAll', { n: todo.length }) }}</v-btn>
-          </div>
-          <EmptyState v-if="!todo.length" compact icon="mdi-check-circle-outline" :title="t('dashboard.todoNone')" />
-        </v-card>
       </div>
-
-      <div class="grid" :class="{ single: !money }">
-        <v-card>
-          <div class="card-head"><h3>{{ t('dashboard.agentsToday') }}</h3></div>
-          <v-table v-if="data.agents.length">
-            <thead>
-              <tr><th>{{ t('sales.customer') }}</th><th>{{ t('sales.shift') }}</th><th class="num">{{ t('common.tanks') }}</th><th class="num">{{ t('dashboard.bonus') }}</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="a in data.agents" :key="`${a.customer_id}-${a.shift}`">
-                <td>{{ a.name }}<span class="cell-sub">{{ a.code }}</span></td>
-                <td>{{ t(`shift.${a.shift}`) }}</td>
-                <td class="num">{{ qty(a.tanks) }}</td>
-                <td class="num">{{ a.bonus ? qty(a.bonus) : '' }}</td>
-              </tr>
-            </tbody>
-            <tfoot v-if="data.agents.length > 1">
-              <tr><td colspan="2">{{ t('common.total') }}</td><td class="num">{{ qty(agentTanks) }}</td><td class="num">{{ agentBonus ? qty(agentBonus) : '' }}</td></tr>
-            </tfoot>
-          </v-table>
-          <EmptyState v-else compact icon="mdi-truck-outline" :title="t('dashboard.noAgents')" />
-        </v-card>
-
-        <v-card v-if="money">
-          <div class="card-head">
-            <h3>{{ t('dashboard.receivedBy') }}</h3>
-            <router-link v-if="auth.can('money.view')" :to="{ name: 'money' }">{{ t('nav.money') }}</router-link>
-          </div>
-          <v-table v-if="money.received.length">
-            <tbody>
-              <tr v-for="r in money.received" :key="r.account_id">
-                <td>
-                  <span class="acc"><v-icon :icon="r.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" :class="r.type === 'CASH' ? 'cash' : 'bank'" />{{ r.name }}</span>
-                  <span class="cell-sub">{{ t('dashboard.count', { n: r.count }) }}</span>
-                </td>
-                <td class="num strong">{{ kip(r.amount) }}</td>
-              </tr>
-            </tbody>
-          </v-table>
-          <EmptyState v-else compact icon="mdi-cash-remove" :title="t('dashboard.noReceived')" />
-        </v-card>
-      </div>
-
-      <v-card v-if="recent">
-        <div class="card-head">
-          <h3>{{ t('dashboard.recentBills') }}</h3>
-          <router-link :to="{ name: 'sales' }">{{ t('dashboard.viewAll') }}</router-link>
-        </div>
-        <v-table v-if="recent.length">
-          <thead>
-            <tr>
-              <th class="d-none d-sm-table-cell">{{ t('common.date') }}</th><th>{{ t('sales.customer') }}</th><th class="d-none d-sm-table-cell">{{ t('sales.channel') }}</th>
-              <th class="num">{{ t('sales.grandTotal') }}</th><th class="num d-none d-sm-table-cell">{{ t('sales.balance') }}</th><th>{{ t('common.status') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="s in recent" :key="s.id" :class="{ void: s.status === 'VOID' }">
-              <td class="d-none d-sm-table-cell">{{ shortDate(s.sale_date) }}<span class="cell-sub">{{ s.sale_no }}</span></td>
-              <td>{{ s.customer.name }}<span class="cell-sub d-sm-none">{{ shortDate(s.sale_date) }} · <span class="nowrap">{{ s.sale_no }}</span></span></td>
-              <td class="d-none d-sm-table-cell">{{ t(`channel.${s.channel}`) }}</td>
-              <td class="num"><span :class="{ struck: s.status === 'VOID' }">{{ kip(s.grand_total) }}</span></td>
-              <td class="num d-none d-sm-table-cell owing">{{ s.status !== 'VOID' && s.balance_due ? kip(s.balance_due) : '' }}</td>
-              <td><StatusChip :value="s.status === 'VOID' ? 'VOID' : s.payment_status" /></td>
-            </tr>
-          </tbody>
-        </v-table>
-        <EmptyState v-else compact icon="mdi-receipt-text-outline" :title="t('dashboard.noBills')" />
-      </v-card>
     </template>
   </div>
 </template>
 
 <script setup>
-import ErrorState from '@/components/ErrorState.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -204,10 +224,14 @@ import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import ErrorState from '@/components/ErrorState.vue';
 import StatusChip from '@/components/StatusChip.vue';
+import DateField from '@/components/DateField.vue';
+import MoneyChart from '@/components/dashboard/MoneyChart.vue';
+import DonutChart from '@/components/dashboard/DonutChart.vue';
+import RangeToggle from '@/components/dashboard/RangeToggle.vue';
 import { formatLongDate } from '@/utils/date';
 import { addDays, kip, qty, shortDate, todayISO } from '@/utils/format';
-import DateField from '@/components/DateField.vue';
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();
@@ -218,43 +242,63 @@ const today = todayISO();
 const day = ref(today);
 const data = ref(null);
 const prev = ref(null);
-const summary = ref(null);
 const receivables = ref(null);
 const stock = ref(null);
-const recent = ref(null);
 const runs = ref(null);
+const staleRuns = ref([]);
+const holders = ref(null);
+const profit = ref(null);
+const prevProfit = ref(null);
+const received = ref(null);
+const range = ref('30');
+const rangeLoading = ref(false);
 const todoAll = ref(false);
 const TODO_MAX = 5;
 const error = ref('');
-const trendBy = ref('revenue');
 
+const canProfit = computed(() => auth.can('reports.profit'));
+const canReports = computed(() => auth.can('reports.view'));
 const longDate = computed(() => formatLongDate(new Date(`${day.value}T12:00:00+07:00`), locale.value));
 const money = computed(() => data.value?.money || null);
 const prevMoney = computed(() => prev.value?.money || null);
-const washGap = computed(() => (data.value ? data.value.tanks.washed - data.value.tanks.out : 0));
+const pool = computed(() => data.value?.plant_tanks || null);
 const agentTanks = computed(() => data.value.agents.reduce((s, a) => s + a.tanks, 0));
 const agentBonus = computed(() => data.value.agents.reduce((s, a) => s + a.bonus, 0));
 
+const pctChange = (now, before) => (now && before ? { up: now >= before, pct: Math.round((Math.abs(now - before) * 100) / before) } : null);
 // Change against the day before; only when both days had sales, so a first sale is not "+100%"
-const delta = computed(() => {
-  const now = money.value?.revenue;
-  const before = prevMoney.value?.revenue;
-  if (!now || !before) return null;
-  const pct = Math.round((Math.abs(now - before) * 100) / before);
-  return { up: now >= before, pct };
-});
+const delta = computed(() => pctChange(money.value?.revenue, prevMoney.value?.revenue));
+const incomeDelta = computed(() => pctChange(profit.value?.revenue, prevProfit.value?.revenue));
+const hasMoneyInRange = computed(() => !!profit.value?.by_day.some((d) => d.revenue || d.expenses));
 
-// Seven days ending on the chosen day; days without sales are 0, not missing
-const trend = computed(() => {
-  if (!summary.value) return null;
-  const byDate = new Map(summary.value.days.map((d) => [d.date, d]));
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(day.value, i - 6);
-    const row = byDate.get(date);
-    return { date, label: shortDate(date).slice(0, 5), value: row ? (trendBy.value === 'revenue' ? row.revenue : row.fill_out + row.water_out) : 0 };
-  });
+// The chosen range ends on the chosen day; the previous range has the same length just before it
+// (this month = 1st..day, compared with the same days of last month)
+const dates = computed(() => {
+  const to = day.value;
+  if (range.value === 'month') {
+    const from = `${to.slice(0, 8)}01`;
+    const prevFrom = addDays(from, -1).slice(0, 8) + '01';
+    const prevEnd = addDays(from, -1);
+    const sameDay = `${prevFrom.slice(0, 8)}${to.slice(8, 10)}`;
+    return { from, to, prevFrom, prevTo: sameDay < prevEnd ? sameDay : prevEnd };
+  }
+  const len = Number(range.value);
+  const from = addDays(to, 1 - len);
+  return { from, to, prevFrom: addDays(from, -len), prevTo: addDays(from, -1) };
 });
-const trendMax = computed(() => (trend.value ? Math.max(...trend.value.map((d) => d.value)) : 0));
+const rangeLabel = computed(() => t(`dashboard.range.${range.value}`));
+
+// Where the plant's tanks are; the bar needs all three parts present
+const poolParts = computed(() => {
+  const p = pool.value;
+  const parts = [
+    { key: 'plant', v: Math.max(p.at_plant, 0) },
+    { key: 'cust', v: p.at_customers },
+    { key: 'truck', v: p.on_trucks },
+  ];
+  const sum = parts.reduce((s, x) => s + x.v, 0) || 1;
+  return parts.map((x) => ({ ...x, pct: (x.v * 100) / sum }));
+});
 
 // Delivery runs of the chosen day (void runs left out): stops done of all stops, tanks loaded
 const stops = computed(() => (runs.value || []).reduce((a, r) => ({
@@ -266,40 +310,42 @@ const stops = computed(() => (runs.value || []).reduce((a, r) => ({
 const loaded = computed(() => (runs.value || []).reduce((a, r) => a + r.qty_loaded, 0));
 const stopsPct = computed(() => (stops.value.total ? Math.round((stops.value.delivered * 100) / stops.value.total) : 0));
 
+const compact = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : kip(v));
+
+// Only what needs someone to act, each with the place to act
 const todo = computed(() => {
   const items = [];
-  if (data.value && washGap.value !== 0 && data.value.tanks.out) {
-    items.push({
-      key: 'wash', icon: 'mdi-scale-balance', tone: 'info', to: { name: 'production' },
-      title: t('dashboard.todoWash', { out: qty(data.value.tanks.out), washed: qty(data.value.tanks.washed) }),
-      sub: t(washGap.value > 0 ? 'dashboard.todoWashMore' : 'dashboard.todoWashLess'),
-    });
-  }
   const overdue = (receivables.value?.customers || []).filter((c) => c.overdue);
   for (const c of overdue.slice(0, 3)) {
     items.push({
-      key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error', to: { name: 'reports', query: { tab: 'receivables' } },
+      key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error',
+      ...(auth.can('payments.create') ? { to: { name: 'payments' }, action: t('dashboard.actPay') } : { to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView') }),
       title: t('dashboard.todoOverdue', { days: c.days_oldest, name: c.name }), sub: t('dashboard.todoOverdueSub', { amount: kip(c.owing), bills: c.open_bills }),
     });
   }
   if (overdue.length > 3) {
     items.push({
-      key: 'debt-more', icon: 'mdi-account-multiple-outline', tone: 'error', to: { name: 'reports', query: { tab: 'receivables' } },
+      key: 'debt-more', icon: 'mdi-account-multiple-outline', tone: 'error', to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView'),
       title: t('dashboard.moreOverdue', { n: overdue.length - 3 }), sub: t('dashboard.todoOverdueDays', { n: receivables.value.alert_days }),
     });
   }
-  // The plant's own tanks: what is left at the plant after customers and open runs
-  const pool = data.value?.plant_tanks;
-  if (pool?.low) {
+  // A run from an earlier day still open: its tanks and money are not settled
+  for (const r of staleRuns.value) {
     items.push({
-      key: 'plant-tanks', icon: 'mdi-water-alert-outline', tone: 'warning', to: { name: 'reports', query: { tab: 'tanks' } },
-      title: t('dashboard.todoTanks'), sub: t('dashboard.todoTanksSub', { n: qty(pool.at_plant), min: qty(pool.min_stock) }),
+      key: `run-${r.id}`, icon: 'mdi-truck-alert-outline', tone: 'warning', to: { name: 'delivery-run', params: { id: r.id } }, action: t('dashboard.actView'),
+      title: t('dashboard.todoRun', { no: r.run_no }), sub: t('dashboard.todoRunSub', { date: shortDate(r.run_date), n: r.stop_counts.pending }),
+    });
+  }
+  if (pool.value?.low) {
+    items.push({
+      key: 'plant-tanks', icon: 'mdi-water-alert-outline', tone: 'warning', to: { name: 'reports', query: { tab: 'tanks' } }, action: t('dashboard.actView'),
+      title: t('dashboard.todoTanks'), sub: t('dashboard.todoTanksSub', { n: qty(pool.value.at_plant), min: qty(pool.value.min_stock) }),
     });
   }
   // TANK stock is the plant's total tanks, not what is free: the pool above warns for it
   for (const p of (stock.value || []).filter((x) => x.low && x.kind !== 'TANK')) {
     items.push({
-      key: `stock-${p.id}`, icon: 'mdi-package-variant', tone: 'warning', to: { name: 'stock' },
+      key: `stock-${p.id}`, icon: 'mdi-package-variant', tone: 'warning', to: { name: 'stock' }, action: t('dashboard.actBuy'),
       title: t('dashboard.todoLow', { name: p.name }), sub: t('dashboard.todoLowSub', { qty: `${qty(p.stock_qty)} ${p.unit}`, min: qty(p.min_stock) }),
     });
   }
@@ -314,27 +360,52 @@ async function load(d) {
   const calls = [
     api(`/reports/dashboard?date=${d}`),
     api(`/reports/dashboard?date=${addDays(d, -1)}`),
-    can('reports.view') ? api(`/reports/sales-summary?date_from=${addDays(d, -6)}&date_to=${d}`) : null,
     can('reports.view') ? api('/reports/receivables') : null,
     can('stock.view') ? api('/stock') : null,
-    can('sales.view') ? api('/sales?page=1&limit=6') : null,
     can('delivery.view') ? api(`/delivery/runs?page=1&limit=20&date_from=${d}&date_to=${d}`) : null,
+    can('delivery.view') ? api(`/delivery/runs?page=1&limit=10&status=OPEN&date_to=${addDays(d, -1)}`) : null,
+    can('money.view') ? api('/money/summary') : null,
   ];
-  const [main, before, sum, rec, st, sales, dl] = await Promise.allSettled(calls);
+  const results = await Promise.allSettled(calls);
   if (day.value !== d) return; // the user picked another day meanwhile
+  const [main, before, rec, st, dl, stale, mon] = results;
   const value = (r) => (r.status === 'fulfilled' ? r.value : null);
-  const failed = [main, before, sum, rec, st, sales, dl].find((r) => r.status === 'rejected');
+  const failed = results.find((r) => r.status === 'rejected');
   if (failed) error.value = toMessage(failed.reason);
   prev.value = value(before);
-  summary.value = value(sum);
   receivables.value = value(rec);
   stock.value = value(st)?.data ?? null;
-  recent.value = value(sales)?.data ?? null;
   runs.value = value(dl)?.data?.filter((r) => r.status !== 'VOID') ?? null;
+  staleRuns.value = value(stale)?.data ?? [];
+  holders.value = value(mon);
   data.value = value(main);
 }
 
+// The range charts load on their own, so switching 7 / 30 / month does not reload the page
+async function loadRange() {
+  if (!canProfit.value && !canReports.value) return;
+  const r = dates.value;
+  const key = `${day.value}|${range.value}`;
+  rangeLoading.value = true;
+  try {
+    const [cur, before, sum] = await Promise.all([
+      canProfit.value ? api(`/reports/profit?date_from=${r.from}&date_to=${r.to}`) : null,
+      canProfit.value ? api(`/reports/profit?date_from=${r.prevFrom}&date_to=${r.prevTo}`) : null,
+      canReports.value ? api(`/reports/sales-summary?date_from=${r.from}&date_to=${r.to}`) : null,
+    ]);
+    if (key !== `${day.value}|${range.value}`) return;
+    profit.value = cur;
+    prevProfit.value = before;
+    received.value = sum?.received ?? null;
+  } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    rangeLoading.value = false;
+  }
+}
+
 watch(day, (d) => d && load(d), { immediate: true });
+watch([day, range], () => day.value && loadRange(), { immediate: true });
 </script>
 
 <style scoped>
@@ -344,12 +415,12 @@ watch(day, (d) => d && load(d), { immediate: true });
 }
 .kpis {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sp-4);
   margin-bottom: var(--sp-4);
 }
-.kpis.wide {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.kpis.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .skel {
   border: 1px solid var(--c-border);
@@ -362,15 +433,152 @@ watch(day, (d) => d && load(d), { immediate: true });
   margin-bottom: var(--sp-4);
   align-items: start;
 }
+.grid.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .grid.single {
   grid-template-columns: minmax(0, 1fr);
 }
-.col {
+.trio {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  align-items: start;
+}
+.card-head.wrap {
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.head-note {
+  font-size: var(--fs-xs);
+}
+.pad {
+  padding: var(--sp-4) var(--sp-5);
+}
+
+/* income / expense / profit totals above the chart */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5) 0;
+}
+.totals > div {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
   min-width: 0;
 }
+.tot-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.tot-val {
+  text-align: left;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.tot-sub {
+  font-size: var(--fs-xs);
+  display: inline-flex;
+  align-items: center;
+}
+.sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+.sw.inc { background: var(--c-chart-income); }
+.sw.exp { background: var(--c-chart-expense); }
+.sw.pro { background: var(--c-chart-profit); height: 3px; }
+.chart-box {
+  position: relative;
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+.chart-load {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.faded {
+  opacity: 0.45;
+}
+.chart-empty {
+  position: absolute;
+  inset: 0 0 26px;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-sm);
+}
+.chart-hint {
+  font-size: var(--fs-xs);
+  padding: var(--sp-1) var(--sp-5) var(--sp-4);
+  margin: 0;
+}
+.up { color: var(--c-success); }
+.down { color: var(--c-error); }
+.neg { color: var(--c-error); }
+.warn { color: var(--c-warning); }
+
+/* tanks */
+.stack {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--c-divider);
+  margin-bottom: var(--sp-3);
+}
+.stack .plant, .dot.plant { background: var(--c-chart-cash); }
+.stack .cust, .dot.cust { background: #8fb8e6; }
+.stack .truck, .dot.truck { background: var(--c-chart-expense); }
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: var(--sp-2);
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  padding: var(--sp-2) 0;
+}
+.kv + .kv {
+  border-top: 1px solid var(--c-divider);
+}
+.kv b {
+  font-weight: 600;
+}
+.kv.today {
+  color: var(--c-text-muted);
+}
+.no-pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  padding-bottom: var(--sp-2);
+}
+.acc {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.acc .cash { color: var(--c-success); }
+.acc .bank { color: var(--c-info); }
+
+/* delivery */
 .dl-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -389,9 +597,7 @@ watch(day, (d) => d && load(d), { immediate: true });
   font-weight: 600;
   line-height: 1.2;
 }
-.dl-num.warn {
-  color: var(--c-warning);
-}
+.dl-num.warn { color: var(--c-warning); }
 .dl-of {
   font-size: var(--fs-md);
   font-weight: 400;
@@ -405,97 +611,13 @@ watch(day, (d) => d && load(d), { immediate: true });
   margin: 0 var(--sp-5) var(--sp-3);
   width: auto;
 }
-.dl-row {
-  cursor: pointer;
-}
+.dl-row { cursor: pointer; }
 .dl-status {
   width: 1%;
   white-space: nowrap;
 }
-.todo-more {
-  border-top: 1px solid var(--c-divider);
-  padding: var(--sp-1) var(--sp-3);
-  text-align: center;
-}
-.seg {
-  height: 30px !important;
-  border-color: var(--c-border-strong) !important;
-}
-.seg .v-btn {
-  font-size: var(--fs-xs);
-  min-width: 0;
-}
 
-/* 7-day bars: plain CSS, no chart library */
-.chart-wrap {
-  position: relative;
-  padding: var(--sp-6) var(--sp-5) var(--sp-4);
-}
-.chart {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--sp-3);
-  height: 210px;
-  padding-bottom: 26px;
-  background: repeating-linear-gradient(to top, var(--c-divider) 0, var(--c-divider) 1px, transparent 1px, transparent 25%);
-  background-size: 100% calc(100% - 26px);
-  background-repeat: no-repeat;
-}
-.chart.faded {
-  opacity: 0.5;
-}
-.chart-empty {
-  position: absolute;
-  inset: 0 0 26px;
-  display: grid;
-  place-items: center;
-  font-size: var(--fs-sm);
-  z-index: 1;
-}
-.bar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: stretch;
-  min-width: 0;
-}
-.bar-fill {
-  display: block;
-  width: 100%;
-  max-width: 56px;
-  margin: 0 auto;
-  border-radius: 6px 6px 0 0;
-  background: #7cc4d3;
-  transition: height 0.25s ease;
-}
-.bar.today .bar-fill {
-  background: var(--c-primary);
-}
-.bar-val {
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-  color: var(--c-text);
-  margin-bottom: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.bar-label {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -26px;
-  text-align: center;
-  font-size: var(--fs-xs);
-  color: var(--c-text-muted);
-  white-space: nowrap;
-}
-.bar.today .bar-label {
-  color: var(--c-text);
-  font-weight: 600;
-}
-
+/* things to do */
 .count-pill {
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -522,9 +644,7 @@ watch(day, (d) => d && load(d), { immediate: true });
   color: inherit;
   text-decoration: none;
 }
-.todo-row:hover {
-  background: #fafbfc;
-}
+.todo-row:hover { background: var(--c-hover); }
 .todo-row:focus-visible {
   outline: 2px solid var(--c-primary);
   outline-offset: -2px;
@@ -558,80 +678,41 @@ watch(day, (d) => d && load(d), { immediate: true });
   color: var(--c-text-muted);
 }
 .todo-go {
-  color: var(--c-text-faint);
-}
-.acc {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--c-primary);
 }
-.acc .cash {
-  color: var(--c-success);
+.todo-more {
+  border-top: 1px solid var(--c-divider);
+  padding: var(--sp-1) var(--sp-3);
+  text-align: center;
 }
-.acc .bank {
-  color: var(--c-info);
-}
-.owing {
-  color: var(--c-error);
-}
-.nowrap {
-  white-space: nowrap;
-}
-.struck {
-  text-decoration: line-through;
-}
-tr.void td {
-  color: var(--c-text-faint);
-}
-/* five cards on medium screens: three on top, two wider below, no empty slot */
+
 @media (max-width: 1280px) {
-  .kpis.wide {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .kpis.wide > :nth-child(-n + 3) {
-    grid-column: span 2;
-  }
-  .kpis.wide > :nth-child(n + 4) {
-    grid-column: span 3;
-  }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
-  .grid,
-  .grid.single {
-    grid-template-columns: 1fr;
-  }
+  .grid, .grid.even, .grid.single { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .kpis,
-  .kpis.wide {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-3);
+  .kpis { gap: var(--sp-3); }
+  .totals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4) 0;
   }
-  .kpis.wide > * {
-    grid-column: auto !important;
-  }
-  /* an odd last card takes the full row instead of leaving half a row empty */
-  .kpis > :last-child:nth-child(odd) {
-    grid-column: 1 / -1 !important;
-  }
-  .chart-wrap {
-    padding: var(--sp-5) var(--sp-3) var(--sp-3);
-  }
-  .chart {
-    gap: var(--sp-1);
-  }
-  .bar-val {
-    display: none;
-  }
-  .todo-row {
-    padding: var(--sp-3) var(--sp-4);
-  }
+  .tot-val { font-size: var(--fs-md); }
+  .chart-box { padding: var(--sp-3) var(--sp-2) 0; }
+  .chart-hint, .pad { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+  .todo-row { padding: var(--sp-3) var(--sp-4); }
+  .todo-go { font-size: 0; }
   .dl-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: var(--sp-3) var(--sp-4);
   }
-  .dl-bar {
-    margin: 0 var(--sp-4) var(--sp-3);
-  }
+  .dl-bar { margin: 0 var(--sp-4) var(--sp-3); }
 }
 </style>
