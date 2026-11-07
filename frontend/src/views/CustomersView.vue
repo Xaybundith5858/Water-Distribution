@@ -2,6 +2,8 @@
   <div>
     <PageHeader :title="t('nav.customers')" :subtitle="t('customers.subtitle')">
       <v-btn v-if="auth.can('customers.manage')" color="primary" variant="flat" :prepend-icon="ICON.add" @click="crud?.add()">{{ t('customers.add') }}</v-btn>
+      <v-btn v-if="auth.can('customers.manage')" variant="outlined" :prepend-icon="ICON.upload" @click="importOpen = true">{{ t('import.button') }}</v-btn>
+      <ExportButton path="/master/customers" :filters="crud?.filters || {}" :name="t('nav.customers')" :columns="exportCols" />
     </PageHeader>
     <v-card>
       <MasterCrud
@@ -18,6 +20,9 @@
       >
         <template #field-village_id="{ form }">
           <AreaPicker v-model="form.village_id" :province-id="form.province_id" :district-id="form.district_id" />
+        </template>
+        <template #field-opening_tanks="{ form }">
+          <OpeningTanks v-model:tanks="form.opening_tanks" v-model:deposit="form.opening_deposit" :category="form.category" :deposit-required="form.deposit_required" />
         </template>
         <template #row-actions="{ item }">
           <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" @click="tankFor = item" />
@@ -57,6 +62,7 @@
     </v-dialog>
 
     <TankDialog :customer="tankFor" @close="tankFor = null" @changed="crud?.reload()" />
+    <ImportDialog v-model="importOpen" @done="crud?.reload()" />
   </div>
 </template>
 
@@ -72,6 +78,9 @@ import PageHeader from '@/components/PageHeader.vue';
 import MasterCrud from '@/components/MasterCrud.vue';
 import AreaPicker from '@/components/AreaPicker.vue';
 import TankDialog from '@/components/customers/TankDialog.vue';
+import OpeningTanks from '@/components/customers/OpeningTanks.vue';
+import ImportDialog from '@/components/customers/ImportDialog.vue';
+import ExportButton from '@/components/ExportButton.vue';
 import { kip, shortDate, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -96,6 +105,8 @@ const fields = [
   { key: 'village_id', type: 'slot', label: 'places.village' },
   { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', ') },
   { key: 'deposit_required', label: 'tanks.depositRequired', type: 'bool' },
+  { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true },
+  { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true },
   { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
   { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int' },
   { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: 0 },
@@ -106,6 +117,24 @@ const fields = [
   { key: 'balance_due', label: 'customers.balanceDue', type: 'lak', column: true, display: true, blankZero: true },
 ];
 
+const importOpen = ref(false);
+const yesNo = (v) => (v ? '✓' : '');
+const exportCols = computed(() => [
+  { title: t('master.code'), value: (c) => c.code },
+  { title: t('master.name'), value: (c) => c.name },
+  { title: t('customers.category'), value: (c) => t(c.category === 'AGENT' ? 'customers.agent' : 'customers.retail') },
+  { title: t('master.phone'), value: (c) => c.phone },
+  { title: t('import.col.district'), value: (c) => c.district },
+  { title: t('import.col.village'), value: (c) => c.village },
+  { title: t('customers.address'), value: (c) => c.address },
+  { title: t('customers.deliverySeq'), value: (c) => c.delivery_seq },
+  { title: t('customers.bonus'), value: (c) => (c.bonus_bp ? c.bonus_bp / 100 : null) },
+  { title: t('tanks.depositRequired'), value: (c) => yesNo(c.deposit_required) },
+  { title: t('tanks.held'), value: (c) => c.tanks_held },
+  { title: t('tanks.depositHeld'), value: (c) => c.deposit_balance },
+  { title: t('customers.balanceDue'), value: (c) => c.balance_due },
+  { title: t('common.note'), value: (c) => c.note },
+]);
 const priceFor = ref(null);
 const tankFor = ref(null);
 const crud = ref(null);

@@ -45,7 +45,17 @@
             <p class="text-muted hint">{{ t('tanks.adjustHint') }}</p>
             <div class="form-row">
               <v-text-field v-model.number="adj.tanks_held" type="number" min="0" :label="t('tanks.held')" hide-details="auto" />
-              <v-text-field v-model.number="adj.deposit_balance" type="number" min="0" :label="t('tanks.depositHeld')" :suffix="t('common.kip')" hide-details="auto" />
+              <v-text-field
+                v-model.number="adj.deposit_balance"
+                type="number"
+                min="0"
+                :label="t('tanks.depositHeld')"
+                :suffix="t('common.kip')"
+                :hint="data.customer.deposit_required ? (data.deposit_rate ? t('tanks.depositAuto', { n: adjCount, rate: kip(data.deposit_rate) }) : t('tanks.depositNoRate')) : ''"
+                persistent-hint
+                hide-details="auto"
+                @update:model-value="adjTyped = true"
+              />
               <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" />
             </div>
             <div class="panel-actions">
@@ -110,6 +120,14 @@ const error = ref('');
 const mode = ref(null);
 const ret = reactive({ qty: 1, money_account_id: null, note: '' });
 const adj = reactive({ tanks_held: 0, deposit_balance: 0, note: '' });
+// For deposit customers the deposit follows tanks x rate until it is typed (an older rate)
+const adjTyped = ref(false);
+const adjCount = computed(() => (Number.isInteger(adj.tanks_held) && adj.tanks_held > 0 ? adj.tanks_held : 0));
+watch(() => adj.tanks_held, () => {
+  const c = data.value?.customer;
+  if (adjTyped.value || !c?.deposit_required) return;
+  adj.deposit_balance = adjCount.value * data.value.deposit_rate;
+});
 
 async function load() {
   loading.value = true;
@@ -128,6 +146,7 @@ function reset() {
   const c = data.value?.customer;
   Object.assign(ret, { qty: 1, money_account_id: accounts.items.value[0]?.id ?? null, note: '' });
   Object.assign(adj, { tanks_held: c?.tanks_held ?? 0, deposit_balance: c?.deposit_balance ?? 0, note: '' });
+  adjTyped.value = false;
 }
 
 watch(() => props.customer, async (c) => {

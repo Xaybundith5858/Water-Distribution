@@ -122,6 +122,8 @@ router.post('/users/:id/password', can('users.manage'), users.setPassword);
 // Customer prices before the generic master routes so /customers/:id/prices is not taken as an entity
 router.get('/customers/:id/prices', can('customers.view'), master.listPrices);
 router.post('/customers/:id/prices', can('customers.manage'), master.setPrice);
+// Customers from a spreadsheet: dry_run checks, then all rows or none
+router.post('/customers/import', can('customers.manage'), master.importCustomers);
 // Plant tanks a customer holds, and the tank deposit
 router.get('/customers/:id/tanks', can('customers.view'), master.tanks);
 router.post('/customers/:id/tanks/return', can('customers.manage'), master.returnTanks);

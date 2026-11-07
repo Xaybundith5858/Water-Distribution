@@ -235,8 +235,8 @@ async function profit(query) {
 }
 
 async function company() {
-  const s = await CompanySetting.findOne({ order: [['id', 'ASC']], attributes: ['name', 'phone', 'address', 'logo_path', 'receipt_footer'] });
-  return s || { name: '', phone: null, address: null, logo_path: null, receipt_footer: null };
+  const s = await CompanySetting.findOne({ order: [['id', 'ASC']], attributes: ['name', 'phone', 'address', 'logo_path', 'receipt_footer', 'tank_deposit_amount'] });
+  return s || { name: '', phone: null, address: null, logo_path: null, receipt_footer: null, tank_deposit_amount: 0 };
 }
 
 // The plant's own tanks: owned = stock of TANK products (opening count + purchases - damaged),

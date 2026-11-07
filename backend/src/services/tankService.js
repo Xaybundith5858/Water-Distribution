@@ -71,16 +71,31 @@ async function adjust(id, body, ctx) {
   const note = v.str(body.note, 'note');
   await sequelize.transaction(async (t) => {
     const c = await lockCustomer(t, id);
-    const nextDeposit = deposit ?? c.deposit_balance;
-    const dq = tanks - c.tanks_held;
-    const dd = nextDeposit - c.deposit_balance;
-    if (!dq && !dd) return;
-    const before = c.get({ plain: true });
-    await TankMovement.create({ moved_at: new Date(), customer_id: c.id, type: 'ADJUST', qty: dq, deposit_amount: dd, note, created_by: ctx.user.id }, { transaction: t });
-    await c.update({ tanks_held: tanks, deposit_balance: nextDeposit }, { transaction: t });
-    await audit.log(ctx, { action: 'TANK_ADJUST', table: 'customers', recordId: c.id, before, after: c }, t);
+    await setCounts(t, c, tanks, deposit ?? c.deposit_balance, note, ctx);
   });
   return get(id);
 }
 
-module.exports = { get, returnTanks, adjust, refundFor };
+// Books the difference as one ADJUST row and sets the cached counts, inside the caller's transaction
+async function setCounts(t, c, tanks, deposit, note, ctx) {
+  const dq = tanks - c.tanks_held;
+  const dd = deposit - c.deposit_balance;
+  if (!dq && !dd) return;
+  const before = c.get({ plain: true });
+  await TankMovement.create({ moved_at: new Date(), customer_id: c.id, type: 'ADJUST', qty: dq, deposit_amount: dd, note, created_by: ctx.user.id }, { transaction: t });
+  await c.update({ tanks_held: tanks, deposit_balance: deposit }, { transaction: t });
+  await audit.log(ctx, { action: 'TANK_ADJUST', table: 'customers', recordId: c.id, before, after: c }, t);
+}
+
+// Tanks a new customer already holds when added. The deposit defaults to tanks x the current rate
+// for deposit customers; a different amount (an older rate) can be given.
+async function opening(t, c, body, ctx) {
+  const tanks = v.int(body.opening_tanks, 'opening_tanks', { optional: true, min: 0, max: 100000 }) ?? 0;
+  const given = v.lak(body.opening_deposit, 'opening_deposit', { optional: true });
+  if (!tanks && !given) return;
+  if (c.category === 'AGENT') throw AppError.badRequest('opening_tanks: agents use their own tanks', { field: 'opening_tanks' });
+  const deposit = given ?? (c.deposit_required ? tanks * (await depositRate(t)) : 0);
+  await setCounts(t, c, tanks, deposit, v.str(body.opening_note, 'opening_note', { optional: true }) || 'ຍອດຍົກມາ', ctx);
+}
+
+module.exports = { get, returnTanks, adjust, refundFor, opening, depositRate };

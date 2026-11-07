@@ -1,6 +1,7 @@
 const masterService = require('../services/masterService');
 const priceService = require('../services/priceService');
 const tankService = require('../services/tankService');
+const customerImportService = require('../services/customerImportService');
 const AppError = require('../utils/AppError');
 const { paging, pageResult, ctxOf } = require('../utils/paging');
 
@@ -52,4 +53,9 @@ async function adjustTanks(req, res) {
   res.json(await tankService.adjust(req.params.id, req.body, ctxOf(req)));
 }
 
-module.exports = { list, get, create, update, listPrices, setPrice, tanks, returnTanks, adjustTanks };
+async function importCustomers(req, res) {
+  const out = await customerImportService.run(req.body, ctxOf(req));
+  res.status(out.dry_run ? 200 : 201).json(out);
+}
+
+module.exports = { list, get, create, update, listPrices, setPrice, tanks, returnTanks, adjustTanks, importCustomers };

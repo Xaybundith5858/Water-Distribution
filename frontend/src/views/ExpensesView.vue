@@ -2,6 +2,7 @@
   <div>
     <PageHeader :title="t('nav.expenses')" :subtitle="t('expenses.subtitle')">
       <v-btn v-if="auth.can('expenses.manage')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('expenses.new') }}</v-btn>
+      <ExportButton path="/expenses" :filters="list.filters" :name="t('nav.expenses')" :columns="exportCols" />
     </PageHeader>
 
     <v-card>
@@ -89,6 +90,7 @@ import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
+import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
@@ -111,6 +113,15 @@ const list = useList('/expenses', { date_from: `${today.slice(0, 7)}-01`, date_t
 onMounted(list.load);
 
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const exportCols = computed(() => [
+  { title: t('common.date'), value: (r) => shortDate(r.expense_date) },
+  { title: 'No.', value: (r) => r.expense_no },
+  { title: t('expenses.description'), value: (r) => r.description },
+  { title: t('expenses.category'), value: (r) => r.category?.name },
+  { title: t('expenses.paidFrom'), value: (r) => r.account?.name },
+  { title: t('common.amount'), value: (r) => r.amount },
+  { title: t('common.status'), value: (r) => t(`status.${r.status}`) },
+]);
 const headers = computed(() => [
   { title: t('common.date'), key: 'expense_date', sortable: false },
   { title: t('expenses.description'), key: 'description', sortable: false },

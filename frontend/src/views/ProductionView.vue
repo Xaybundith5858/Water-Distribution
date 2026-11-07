@@ -2,6 +2,7 @@
   <div>
     <PageHeader :title="t('nav.production')" :subtitle="t('production.subtitle')">
       <v-btn v-if="auth.can('production.manage')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('production.new') }}</v-btn>
+      <ExportButton path="/production/batches" :filters="list.filters" :name="t('nav.production')" :columns="exportCols" />
     </PageHeader>
 
     <v-card>
@@ -187,6 +188,7 @@ import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
+import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
@@ -210,6 +212,14 @@ onMounted(list.load);
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
 const washers = computed(() => employees.items.value.filter((e) => e.is_washer));
+const exportCols = computed(() => [
+  { title: t('common.date'), value: (r) => shortDate(r.batch_date) },
+  { title: 'No.', value: (r) => r.batch_no },
+  { title: t('production.workers'), value: (r) => (r.workers || []).map((w) => w.employee?.nickname).join(', ') },
+  { title: t('production.qtyWashed'), value: (r) => r.qty_washed },
+  { title: t('production.wageTotal'), value: (r) => r.wage_total },
+  { title: t('common.status'), value: (r) => t(`status.${r.status}`) },
+]);
 const batchHeaders = computed(() => [
   { title: t('common.date'), key: 'batch_date', sortable: false },
   { title: t('production.workers'), key: 'workers', sortable: false },

@@ -202,6 +202,27 @@ describe('plant tanks and deposit', () => {
     assert.equal((await admin.post(`/customers/${agent.id}/tanks/adjust`, { tanks_held: 1, note: 'x' })).status, 400);
   });
 
+  test('a new customer can bring the tanks they hold; the deposit is tanks x rate unless given', async () => {
+    const dep = await admin.post('/master/customers', { name: 'ຫ້ອງເຊົ່າ ມີຕຸກ (lt)', category: 'RETAIL', deposit_required: true, opening_tanks: 10 });
+    assert.equal(dep.status, 201, JSON.stringify(dep.body));
+    assert.deepEqual([dep.body.tanks_held, dep.body.deposit_balance], [10, 500000]);
+    const moves = (await admin.get(`/customers/${dep.body.id}/tanks`)).body.movements;
+    assert.deepEqual(moves.map((x) => [x.type, x.qty, x.deposit_amount, x.note]), [['ADJUST', 10, 500000, 'ຍອດຍົກມາ']]);
+    // Paid at an older rate: the amount given wins
+    const old = (await admin.post('/master/customers', { name: 'ເຊົ່າເກົ່າ (lt)', category: 'RETAIL', deposit_required: true, opening_tanks: 3, opening_deposit: 90000 })).body;
+    assert.deepEqual([old.tanks_held, old.deposit_balance], [3, 90000]);
+    // No deposit for a home customer
+    const home = (await admin.post('/master/customers', { name: 'ບ້ານ ມີຕຸກ (lt)', category: 'RETAIL', opening_tanks: 4 })).body;
+    assert.deepEqual([home.tanks_held, home.deposit_balance], [4, 0]);
+    // Agents use their own tanks; a bad count leaves no customer behind
+    const before = await models.Customer.count();
+    assert.equal((await admin.post('/master/customers', { name: 'ຕົວແທນ ມີຕຸກ (lt)', category: 'AGENT', opening_tanks: 2 })).status, 400);
+    assert.equal((await admin.post('/master/customers', { name: 'ຜິດ (lt)', category: 'RETAIL', opening_tanks: -1 })).status, 400);
+    assert.equal(await models.Customer.count(), before);
+    // The screen reads the rate from /company
+    assert.equal((await staff.get('/company')).body.tank_deposit_amount, 50000);
+  });
+
   test('deposit amount is a whole kip', async () => {
     for (const bad of [-1, 1.5, '5e4']) assert.equal((await admin.patch('/settings/company', { tank_deposit_amount: bad })).status, 400);
   });

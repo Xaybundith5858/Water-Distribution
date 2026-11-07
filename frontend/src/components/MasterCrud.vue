@@ -50,7 +50,7 @@
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div :key="formKey" class="grid-2">
-            <template v-for="f in formFields" :key="f.key">
+            <template v-for="f in shownFields" :key="f.key">
               <div v-if="f.type === 'slot'" class="span-2">
                 <slot :name="`field-${f.key}`" :form="form" :editing="editing" />
               </div>
@@ -108,7 +108,7 @@ import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
 
 // fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
-//           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?,
+//           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?, hidden? (sent, not drawn),
 //           readonly? (shown in the form, never sent: system codes), format?(item, t) for the table cell,
 //           type 'slot': the form shows the parent's #field-<key> slot with { form, editing } }]
 const props = defineProps({
@@ -133,6 +133,8 @@ const canWrite = computed(() => auth.can(props.writePermission));
 const filterFields = computed(() => props.fields.filter((f) => f.filter));
 const columns = computed(() => props.fields.filter((f) => f.column));
 const formFields = computed(() => props.fields.filter((f) => !f.display));
+// hidden: sent but drawn by another field's slot; a createOnly slot is not shown when editing
+const shownFields = computed(() => formFields.value.filter((f) => !f.hidden && !(f.type === 'slot' && f.createOnly && editing.value)));
 const formKey = ref(0);
 const list = useList(`/master/${props.entity}`, { q: '', active: 'true', ...Object.fromEntries(props.fields.filter((f) => f.filter).map((f) => [f.key, null])) });
 onMounted(list.load);
@@ -220,7 +222,7 @@ async function save() {
   }
 }
 
-defineExpose({ reload: list.load, add: () => edit(null) });
+defineExpose({ reload: list.load, add: () => edit(null), filters: list.filters });
 </script>
 
 <style scoped>
