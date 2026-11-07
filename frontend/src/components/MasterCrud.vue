@@ -222,7 +222,7 @@ async function save() {
   }
 }
 
-defineExpose({ reload: list.load, add: () => edit(null), filters: list.filters });
+defineExpose({ reload: list.load, add: () => edit(null), edit, filters: list.filters });
 </script>
 
 <style scoped>

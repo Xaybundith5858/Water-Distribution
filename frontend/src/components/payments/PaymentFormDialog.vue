@@ -70,7 +70,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, nowLocalInput, shortDate, req } from '@/utils/format';
+import { kip, nowLocalInput, shortDate, req, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -91,7 +91,7 @@ const billsLoading = ref(false);
 const saving = ref(false);
 const error = ref('');
 
-const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const customer = ref(null);
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
 const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));

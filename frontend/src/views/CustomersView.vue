@@ -5,6 +5,12 @@
       <v-btn v-if="auth.can('customers.manage')" variant="outlined" :prepend-icon="ICON.upload" @click="importOpen = true">{{ t('import.button') }}</v-btn>
       <ExportButton path="/master/customers" :filters="crud?.filters || {}" :name="t('nav.customers')" :columns="exportCols" />
     </PageHeader>
+    <v-alert v-if="dupes.length" type="warning" density="compact" class="mb-3" icon="mdi-account-multiple-check-outline">
+      <div class="dupe-bar">
+        <span>{{ t('dupes.found', { n: dupes.length }) }}</span>
+        <v-btn size="small" variant="outlined" color="warning" @click="dupesOpen = true">{{ t('dupes.view') }}</v-btn>
+      </div>
+    </v-alert>
     <v-card>
       <MasterCrud
         ref="crud"
@@ -17,6 +23,7 @@
         :form-extras="['province_id', 'district_id']"
         :dialog-width="760"
         header-add
+        @saved="loadDupes"
       >
         <template #field-village_id="{ form }">
           <AreaPicker v-model="form.village_id" :province-id="form.province_id" :district-id="form.district_id" />
@@ -62,7 +69,8 @@
     </v-dialog>
 
     <TankDialog :customer="tankFor" @close="tankFor = null" @changed="crud?.reload()" />
-    <ImportDialog v-model="importOpen" @done="crud?.reload()" />
+    <ImportDialog v-model="importOpen" @done="crud?.reload(); loadDupes()" />
+    <DuplicatesDialog v-model="dupesOpen" :groups="dupes" :can-edit="auth.can('customers.manage')" @edit="editDupe" />
   </div>
 </template>
 
@@ -81,6 +89,7 @@ import TankDialog from '@/components/customers/TankDialog.vue';
 import OpeningTanks from '@/components/customers/OpeningTanks.vue';
 import ImportDialog from '@/components/customers/ImportDialog.vue';
 import ExportButton from '@/components/ExportButton.vue';
+import DuplicatesDialog from '@/components/customers/DuplicatesDialog.vue';
 import { kip, shortDate, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -118,6 +127,21 @@ const fields = [
 ];
 
 const importOpen = ref(false);
+// Customers that may be one person entered twice (same phone, or same name in one village)
+const dupes = ref([]);
+const dupesOpen = ref(false);
+async function loadDupes() {
+  try {
+    dupes.value = (await api('/customers/duplicates')).data;
+  } catch {
+    dupes.value = []; // a hint only: the list page shows its own load error
+  }
+}
+loadDupes();
+async function editDupe(c) {
+  dupesOpen.value = false;
+  crud.value?.edit(await api(`/master/customers/${c.id}`));
+}
 const yesNo = (v) => (v ? '✓' : '');
 const exportCols = computed(() => [
   { title: t('master.code'), value: (c) => c.code },
@@ -198,6 +222,13 @@ async function savePrice() {
 <style scoped>
 .hint {
   font-size: var(--fs-xs);
+}
+.dupe-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
 }
 .price-form {
   display: grid;

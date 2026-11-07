@@ -110,7 +110,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
-import { addDays, kip, qty, shortDate, shortDateTime, todayISO } from '@/utils/format';
+import { addDays, kip, qty, shortDate, shortDateTime, todayISO, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -132,7 +132,7 @@ const detail = ref(null);
 const detailError = ref('');
 const voidOpen = ref(false);
 
-const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
 const exportCols = computed(() => [
   { title: t('payments.paidAt'), value: (r) => shortDateTime(r.paid_at) },

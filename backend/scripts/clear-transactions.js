@@ -30,7 +30,7 @@ const EMPTY = [
   'cash_counts', 'money_transfers', 'expenses', 'money_movements',
   'customer_prices', 'customers',
   'money_accounts', 'vehicles', 'suppliers', 'employees',
-  'document_sequences', 'audit_logs',
+  'document_sequences', 'audit_logs', 'import_batches',
 ];
 
 (async () => {

@@ -98,4 +98,4 @@ async function opening(t, c, body, ctx) {
   await setCounts(t, c, tanks, deposit, v.str(body.opening_note, 'opening_note', { optional: true }) || 'ຍອດຍົກມາ', ctx);
 }
 
-module.exports = { get, returnTanks, adjust, refundFor, opening, depositRate };
+module.exports = { get, returnTanks, adjust, refundFor, opening, depositRate, setCounts };

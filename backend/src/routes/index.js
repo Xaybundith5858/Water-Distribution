@@ -124,6 +124,10 @@ router.get('/customers/:id/prices', can('customers.view'), master.listPrices);
 router.post('/customers/:id/prices', can('customers.manage'), master.setPrice);
 // Customers from a spreadsheet: dry_run checks, then all rows or none
 router.post('/customers/import', can('customers.manage'), master.importCustomers);
+router.get('/customers/import-batches', can('customers.manage'), master.importBatches);
+router.post('/customers/import-batches/:id/undo', can('customers.manage'), master.undoImport);
+// Active customers that may be the same person (one phone, or one name in one village)
+router.get('/customers/duplicates', can('customers.view'), master.duplicates);
 // Plant tanks a customer holds, and the tank deposit
 router.get('/customers/:id/tanks', can('customers.view'), master.tanks);
 router.post('/customers/:id/tanks/return', can('customers.manage'), master.returnTanks);

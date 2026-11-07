@@ -28,7 +28,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { todayISO } from '@/utils/format';
+import { todayISO, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -38,7 +38,7 @@ const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
 const toMessage = useApiError();
 const customers = useLookup('customers');
-const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 
 const today = todayISO();
 const form = reactive({});

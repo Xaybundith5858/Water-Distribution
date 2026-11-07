@@ -59,7 +59,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useLookup } from '@/composables/useLookups';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
-import { monthISO, qty } from '@/utils/format';
+import { monthISO, qty, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import MonthField from '@/components/MonthField.vue';
@@ -119,7 +119,7 @@ async function generate() {
   }
 }
 
-const agents = computed(() => customers.items.value.filter((c) => c.category === 'AGENT').map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const agents = computed(() => customers.items.value.filter((c) => c.category === 'AGENT').map((c) => ({ ...c, label: customerLabel(c) })));
 const manualOpen = ref(false);
 const manualSaving = ref(false);
 const manualError = ref('');

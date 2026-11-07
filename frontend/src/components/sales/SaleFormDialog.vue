@@ -114,7 +114,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, qty, todayISO, nowLocalInput, req } from '@/utils/format';
+import { kip, qty, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
 import TankSwap from './TankSwap.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -135,7 +135,7 @@ const today = todayISO();
 const customerItems = computed(() =>
   [...customers.items.value]
     .sort((a, b) => (a.category === b.category ? a.code.localeCompare(b.code) : a.category === 'AGENT' ? -1 : 1))
-    .map((c) => ({ ...c, label: `${c.code} · ${c.name}` })),
+    .map((c) => ({ ...c, label: customerLabel(c) })),
 );
 const productItems = computed(() => products.items.value.filter((p) => p.is_sellable));
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));

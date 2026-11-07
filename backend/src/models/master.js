@@ -18,8 +18,21 @@ module.exports = (sequelize) => {
     deposit_required: flag(),
     deposit_balance: money(),
     note: DataTypes.STRING(255),
+    import_batch_id: DataTypes.INTEGER.UNSIGNED,
     is_active: flag(true),
   }, { tableName: 'customers' });
+
+  // One customer import from a file; undone = its customers deactivated
+  const ImportBatch = sequelize.define('ImportBatch', {
+    kind: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'CUSTOMERS' },
+    file_name: DataTypes.STRING(255),
+    row_count: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    status: { type: DataTypes.ENUM('ACTIVE', 'UNDONE'), allowNull: false, defaultValue: 'ACTIVE' },
+    undo_reason: DataTypes.STRING(255),
+    undone_at: DataTypes.DATE,
+    undone_by: DataTypes.INTEGER.UNSIGNED,
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'import_batches' });
 
   // Places in three levels: a province holds districts, a district holds villages
   const Area = sequelize.define('Area', {
@@ -94,6 +107,11 @@ module.exports = (sequelize) => {
     Customer.hasMany(m.Sale, { foreignKey: 'customer_id' });
     Customer.hasMany(m.BonusPeriod, { foreignKey: 'customer_id', as: 'bonusPeriods' });
     Customer.belongsTo(m.Area, { foreignKey: 'village_id', as: 'villageArea' });
+    Customer.belongsTo(m.ImportBatch, { foreignKey: 'import_batch_id', as: 'importBatch' });
+  };
+  ImportBatch.associate = (m) => {
+    ImportBatch.hasMany(m.Customer, { foreignKey: 'import_batch_id', as: 'customers' });
+    ImportBatch.belongsTo(m.User, { foreignKey: 'created_by', as: 'creator' });
   };
   Area.associate = (m) => {
     Area.belongsTo(m.Area, { foreignKey: 'parent_id', as: 'parent' });
@@ -108,5 +126,5 @@ module.exports = (sequelize) => {
     MoneyAccount.hasMany(m.MoneyMovement, { foreignKey: 'money_account_id', as: 'movements' });
   };
 
-  return { Customer, Area, ListItem, Product, CustomerPrice, Vehicle, Supplier, ExpenseCategory, MoneyAccount };
+  return { Customer, ImportBatch, Area, ListItem, Product, CustomerPrice, Vehicle, Supplier, ExpenseCategory, MoneyAccount };
 };

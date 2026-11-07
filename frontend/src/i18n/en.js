@@ -49,12 +49,21 @@ export default {
     yesWords: 'yes,y,x,1,true,✓', agentWords: 'agent,branch', retailWords: 'retail,customer,general',
     col: { name: 'Customer name', category: 'Type', phone: 'Phone', district: 'District', village: 'Village', address: 'Address', delivery_seq: 'Delivery order', deposit_required: 'Deposit', opening_tanks: 'Tanks held', opening_deposit: 'Deposit held', bonus: 'Bonus %', note: 'Note' },
     hint: {
-      name: 'Required; not the same as an existing customer', category: 'Agent or retail (blank = retail)', phone: 'Format the column as Text so a leading 0 is kept; no duplicates',
+      name: 'Required; a name shared with someone else is allowed (you get a warning to check)', category: 'Agent or retail (blank = retail)', phone: 'Format the column as Text so a leading 0 is kept; a phone cannot belong to two customers (it tells people apart)',
       district: 'Needed when the village name is in more than one district', village: 'Village name as in Settings → Places (add missing villages first)', address: 'Text',
       delivery_seq: 'Order on the delivery route 1, 2, 3 ...', deposit_required: 'yes = takes a tank deposit (rented rooms, apartments)', opening_tanks: 'Plant tanks the customer holds now (not for agents)',
       opening_deposit: 'Blank = tanks × deposit in Shop details; fill in when they paid an older rate', bonus: 'Agents: usually 12', note: 'Text',
     },
-    err: { INVALID: 'Wrong value: {col}', VILLAGE_NOT_FOUND: 'Village not found', VILLAGE_AMBIGUOUS: 'Village name is in several districts: fill in District', AGENT_TANKS: 'Agents use their own tanks: no tanks or deposit', NAME_EXISTS: 'This name is already in the system', NAME_TWICE: 'Same name as another row in the file', PHONE_EXISTS: 'This phone is already in the system', PHONE_TWICE: 'Same phone as another row in the file' },
+    err: { INVALID: 'Wrong value: {col}', VILLAGE_NOT_FOUND: 'Village not found', VILLAGE_AMBIGUOUS: 'Village name is in several districts: fill in District', AGENT_TANKS: 'Agents use their own tanks: no tanks or deposit', PHONE_EXISTS: 'This phone belongs to {codes}', PHONE_TWICE: 'Same phone as row {lines}' },
+    warn: { NAME_EXISTS: 'Name already used: {codes} (remove this row if it is the same person)', NAME_IN_VILLAGE: 'Same name in the same village: {codes}, check it is not the same person', NAME_TWICE: 'Same name as row {lines}' },
+    tabFile: 'Import file', tabHistory: 'Import history', warned: '{n} to check', checkWarnings: 'Some names are shared: check them; different people can be imported as they are',
+    historyHint: 'An import made by mistake (the same file twice) can be undone while its customers have no bills: they are deactivated, not deleted',
+    file: 'File', customersN: 'Customers', inUse: '{n} already have bills, cannot undo', undo: 'Undo this import', undoTitle: 'Undo import ({n} customers)', noHistory: 'No imports yet', undone: 'Import undone',
+  },
+  dupes: {
+    found: '{n} group(s) of customers may be the same person', view: 'View', title: 'Possible duplicates', none: 'No possible duplicates',
+    hint: 'Check each group: different people get a phone or note to tell them apart; the same person entered twice: deactivate the one without bills',
+    reason: { PHONE: 'Same phone', NAME_VILLAGE: 'Same name, same village' },
   },
   dlg: {
     sale: 'Price comes from the customer or product price and cannot be changed here', payment: 'Money goes into the chosen account and pays the open bills', expense: 'Money leaves the chosen account as soon as it is saved', purchase: 'Adds to stock and records the expense together', wash: 'Wash pay is counted from the tanks washed', openingDebt: 'Debt from before the system started; not counted as revenue', run: 'Pick the customers and set the queue before the truck leaves', deliver: 'Price comes from the system; no more than is left on the truck', closeRun: 'Count the full tanks that came back; stops not reached wait for the next run', payrollPay: 'Pays the net amount as an expense from the chosen account', advance: 'Taken off the pay for that month',
