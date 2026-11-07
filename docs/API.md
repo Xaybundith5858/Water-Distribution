@@ -15,6 +15,8 @@ Lists take `?page=&limit=` (max 200) and return `{ data, page, limit, total }`.
 | GET | `/customers/:id/tanks` → `{customer, deposit_rate, movements}` | customers.view |
 | POST | `/customers/:id/tanks/return` `{qty, money_account_id?, note?}` | customers.manage |
 | POST | `/customers/:id/tanks/adjust` `{tanks_held, deposit_balance?, note}` | customers.manage |
+| POST | `/master/customers` รับเพิ่ม `{opening_tanks?, opening_deposit?, opening_note?}` (RETAIL; มัดจำค่าเริ่ม = ถัง × `tank_deposit_amount` ถ้า `deposit_required`) | customers.manage |
+| POST | `/customers/import` `{rows:[{line?, name, category, phone?, district?, village?, address?, delivery_seq?, bonus_bp?, deposit_required?, opening_tanks?, opening_deposit?, note?}], dry_run?}` → `{total, valid, invalid, rows:[{line, name, errors:[{code, field?, message?}]}]}`; ไม่ใช่ dry_run บันทึกทั้งหมดหรือไม่บันทึกเลย (400 + `details.rows`) สูงสุด 2000 แถว | customers.manage |
 
 Entities: `employees` (write settings.manage; salary hidden without payroll.manage), `customers` (customers.view / customers.manage),
 `products` (products.manage), `vehicles`, `expense-categories` (settings.manage), `suppliers` (purchases.manage),
@@ -152,7 +154,7 @@ Caps are taken from CAP stock. A batch cannot be added or voided for a worker wh
 ## Dashboard and reports (read-only)
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/company` (name, phone, address, logo, receipt footer for slips) | any signed-in user |
+| GET | `/company` (name, phone, address, logo, receipt footer for slips, tank_deposit_amount for the customer form) | any signed-in user |
 | GET | `/reports/dashboard?date=` (tanks out = FILL + WATER with `water`, washed, per-agent pickups, `plant_tanks` pool; `money` only with reports.view) | dashboard.view |
 | GET | `/reports/sales-summary?date_from=&date_to=` (by day, customer, channel) | reports.view |
 | GET | `/reports/receivables` (balance and oldest unpaid bill per customer) | reports.view |

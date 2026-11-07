@@ -68,6 +68,8 @@ const ENTITIES = {
       note: v.str(b.note, 'note', { optional: true }),
       is_active: v.bool(b.is_active, 'is_active', { optional: true }),
     }),
+    // Tanks (and deposit) the customer already holds, sent with the new customer
+    afterCreate: (row, body, t, ctx) => require('./tankService').opening(t, row, body, ctx),
     async beforeUpdate(row, data, t) {
       if (data.category && data.category !== row.category) {
         const used = await m.Sale.count({ where: { customer_id: row.id }, transaction: t });
@@ -269,17 +271,22 @@ async function get(name, id, user) {
   return present(e, row, user);
 }
 
-async function create(name, body, ctx) {
+// One new row inside the caller's transaction (also used by the customer import)
+async function createIn(t, name, body, ctx) {
   const e = entity(name);
   const data = clean(e.fields(body || {}, false));
-  return sequelize.transaction(async (t) => {
-    if (e.check) await e.check(data, t, null);
-    // Codes belong to the system: always the next number, never typed (C001, C002 ... A001 ... E001)
-    if (e.codePrefix) data.code = await nextCode(e, data, t);
-    const row = await e.model.create(data, { transaction: t });
-    await audit.log(ctx, { action: 'CREATE', table: e.model.tableName, recordId: row.id, after: row }, t);
-    return row.id;
-  }).then((id) => get(name, id, ctx.user));
+  if (e.check) await e.check(data, t, null);
+  // Codes belong to the system: always the next number, never typed (C001, C002 ... A001 ... E001)
+  if (e.codePrefix) data.code = await nextCode(e, data, t);
+  const row = await e.model.create(data, { transaction: t });
+  await audit.log(ctx, { action: 'CREATE', table: e.model.tableName, recordId: row.id, after: row }, t);
+  if (e.afterCreate) await e.afterCreate(row, body || {}, t, ctx);
+  return row;
+}
+
+async function create(name, body, ctx) {
+  const row = await sequelize.transaction((t) => createIn(t, name, body, ctx));
+  return get(name, row.id, ctx.user);
 }
 
 async function update(name, id, body, ctx) {
@@ -302,4 +309,4 @@ async function update(name, id, body, ctx) {
   return get(name, id, ctx.user);
 }
 
-module.exports = { ENTITIES, entity, list, get, create, update };
+module.exports = { ENTITIES, entity, list, get, create, createIn, update };

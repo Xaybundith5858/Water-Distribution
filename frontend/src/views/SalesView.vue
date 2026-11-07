@@ -3,6 +3,7 @@
     <PageHeader :title="t('nav.sales')" :subtitle="t('sales.subtitle')">
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('sales.new') }}</v-btn>
       <v-btn v-if="auth.can('settings.manage')" variant="text" prepend-icon="mdi-book-clock-outline" @click="openingOpen = true">{{ t('opening.title') }}</v-btn>
+      <ExportButton path="/sales" :filters="list.filters" :name="t('nav.sales')" :columns="exportCols" />
     </PageHeader>
 
     <v-card>
@@ -69,6 +70,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import PageHeader from '@/components/PageHeader.vue';
+import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
@@ -94,6 +96,16 @@ onMounted(list.load);
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
 const channelItems = computed(() => ['AGENT', 'WEEKEND', 'VILLAGE'].map((v) => ({ value: v, title: t(`channel.${v}`) })));
 const payStatusItems = computed(() => ['UNPAID', 'PARTIAL', 'PAID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const exportCols = computed(() => [
+  { title: t('common.date'), value: (r) => shortDate(r.sale_date) },
+  { title: 'No.', value: (r) => r.sale_no },
+  { title: t('sales.customer'), value: (r) => r.customer?.name },
+  { title: t('master.code'), value: (r) => r.customer?.code },
+  { title: t('sales.channel'), value: (r) => (r.opening_amount ? t('opening.title') : t(`channel.${r.channel}`)) },
+  { title: t('sales.grandTotal'), value: (r) => r.grand_total },
+  { title: t('sales.balance'), value: (r) => (r.status === 'VOID' ? 0 : r.balance_due) },
+  { title: t('common.status'), value: (r) => t(`status.${r.status === 'VOID' ? 'VOID' : r.payment_status}`) },
+]);
 const headers = computed(() => [
   { title: t('common.date'), key: 'sale_date', sortable: false },
   { title: t('sales.customer'), key: 'customer', sortable: false },

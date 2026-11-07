@@ -2,6 +2,7 @@
   <div>
     <PageHeader :title="t('nav.payments')" :subtitle="t('payments.subtitle')">
       <v-btn v-if="auth.can('payments.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('payments.new') }}</v-btn>
+      <ExportButton path="/payments" :filters="list.filters" :name="t('nav.payments')" :columns="exportCols" />
     </PageHeader>
 
     <v-card>
@@ -104,6 +105,7 @@ import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
+import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
@@ -132,6 +134,16 @@ const voidOpen = ref(false);
 
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+const exportCols = computed(() => [
+  { title: t('payments.paidAt'), value: (r) => shortDateTime(r.paid_at) },
+  { title: 'No.', value: (r) => r.payment_no },
+  { title: t('sales.customer'), value: (r) => r.customer?.name },
+  { title: t('payments.account'), value: (r) => r.account?.name },
+  { title: t('payments.method'), value: (r) => t(`method.${r.method}`) },
+  { title: t('common.tanks'), value: (r) => r.tank_count || null },
+  { title: t('common.amount'), value: (r) => r.amount },
+  { title: t('common.status'), value: (r) => t(`status.${r.status}`) },
+]);
 const headers = computed(() => [
   { title: t('payments.paidAt'), key: 'paid_at', sortable: false },
   { title: t('sales.customer'), key: 'customer', sortable: false },

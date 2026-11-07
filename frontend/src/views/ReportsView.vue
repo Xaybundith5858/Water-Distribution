@@ -1,7 +1,13 @@
 <template>
   <div class="reports">
     <PageHeader :title="t('nav.reports')" :subtitle="t('reports.subtitle')">
+      <v-btn variant="outlined" :prepend-icon="ICON.excel" :loading="xlsxBusy" class="no-print" @click="exportXlsx">{{ t('common.exportExcel') }}</v-btn>
       <v-btn variant="outlined" :prepend-icon="ICON.download" class="no-print" @click="exportCsv">{{ t('common.exportCsv') }}</v-btn>
+      <v-tooltip :text="t('common.pdfHint')" location="bottom">
+        <template #activator="{ props: tip }">
+          <v-btn v-bind="tip" variant="outlined" :prepend-icon="ICON.pdf" class="no-print" @click="print">{{ t('common.exportPdf') }}</v-btn>
+        </template>
+      </v-tooltip>
       <v-btn variant="outlined" :prepend-icon="ICON.print" class="no-print" @click="print">{{ t('common.print') }}</v-btn>
     </PageHeader>
 
@@ -34,6 +40,7 @@ import AgentStatementTab from '@/components/reports/AgentStatementTab.vue';
 import ProfitTab from '@/components/reports/ProfitTab.vue';
 import TanksTab from '@/components/reports/TanksTab.vue';
 import { downloadCsv } from '@/components/reports/reportTools';
+import { downloadXlsx } from '@/utils/excel';
 import { ICON } from '@/utils/icons';
 
 const { t } = useI18n();
@@ -70,6 +77,19 @@ function exportCsv() {
   const out = current.value?.csv?.();
   csvEmpty.value = !out || out.rows.length < 2;
   if (!csvEmpty.value) downloadCsv(out.name, out.rows);
+}
+// Same rows as the CSV, as an Excel sheet named after the tab
+const xlsxBusy = ref(false);
+async function exportXlsx() {
+  const out = current.value?.csv?.();
+  csvEmpty.value = !out || out.rows.length < 2;
+  if (csvEmpty.value) return;
+  xlsxBusy.value = true;
+  try {
+    await downloadXlsx(out.name, [{ name: t(ALL.find((x) => x.key === tab.value).label), rows: out.rows }]);
+  } finally {
+    xlsxBusy.value = false;
+  }
 }
 const print = () => window.print();
 </script>
