@@ -77,7 +77,7 @@ import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
 import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
-import { addDays, kip, shortDate, todayISO } from '@/utils/format';
+import { addDays, kip, shortDate, todayISO, customerLabel } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
@@ -93,7 +93,7 @@ const today = todayISO();
 const list = useList('/sales', { date_from: addDays(today, -6), date_to: today, customer_id: null, channel: null, payment_status: null });
 onMounted(list.load);
 
-const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: `${c.code} · ${c.name}` })));
+const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const channelItems = computed(() => ['AGENT', 'WEEKEND', 'VILLAGE'].map((v) => ({ value: v, title: t(`channel.${v}`) })));
 const payStatusItems = computed(() => ['UNPAID', 'PARTIAL', 'PAID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
 const exportCols = computed(() => [

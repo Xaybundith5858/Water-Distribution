@@ -9,6 +9,10 @@ export const qty = (n) => (n === null || n === undefined ? '' : num.format(n));
 // 13400 -> "134", 14867 -> "148.67" (shares are stored x100)
 export const share = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : (x100 / 100).toFixed(2));
 
+// How a customer reads in every select: code, name, village and phone, so two people with one name
+// in one village can still be told apart (typing a phone or village finds them too)
+export const customerLabel = (c) => [`${c.code} · ${c.name}`, c.village, c.phone].filter(Boolean).join(' · ');
+
 export function todayISO(date = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(date);
 }

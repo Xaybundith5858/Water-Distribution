@@ -201,7 +201,7 @@ import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import DeliverDialog from '@/components/delivery/DeliverDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
-import { kip, qty, shortDate } from '@/utils/format';
+import { kip, qty, shortDate, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 
@@ -248,7 +248,7 @@ const addable = computed(() => {
   const onRun = new Set((run.value?.stops || []).map((x) => x.customer_id));
   return customers.items.value
     .filter((c) => c.category === 'RETAIL' && c.is_active && !onRun.has(c.id))
-    .map((c) => ({ ...c, label: [c.name, c.village].filter(Boolean).join(' · ') }));
+    .map((c) => ({ ...c, label: customerLabel(c) }));
 });
 
 // Google Maps: exact pin when the customer has coordinates, else a search by address

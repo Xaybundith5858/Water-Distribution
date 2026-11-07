@@ -2,7 +2,13 @@
   <v-dialog :model-value="modelValue" max-width="880" scrollable persistent @update:model-value="close">
     <v-card>
       <DialogHeader :title="t('import.title')" :icon="ICON.upload" :disabled="busy" @close="close" />
-      <v-card-text>
+      <v-tabs v-model="tab" density="compact" color="primary" class="px-4">
+        <v-tab value="file" :disabled="busy">{{ t('import.tabFile') }}</v-tab>
+        <v-tab value="history" :disabled="busy">{{ t('import.tabHistory') }}</v-tab>
+      </v-tabs>
+      <v-divider />
+
+      <v-card-text v-if="tab === 'file'">
         <ol class="steps">
           <li>
             <span>{{ t('import.step1') }}</span>
@@ -33,8 +39,10 @@
             <span>{{ t('import.total', { n: result.total }) }}</span>
             <v-chip size="small" color="success" variant="tonal" label>{{ t('import.valid', { n: result.valid }) }}</v-chip>
             <v-chip v-if="result.invalid" size="small" color="error" variant="tonal" label>{{ t('import.invalid', { n: result.invalid }) }}</v-chip>
+            <v-chip v-if="result.warned" size="small" color="warning" variant="tonal" label>{{ t('import.warned', { n: result.warned }) }}</v-chip>
           </div>
           <p v-if="result.invalid" class="text-error fix">{{ t('import.fixAndRetry') }}</p>
+          <p v-else-if="result.warned" class="text-warning fix">{{ t('import.checkWarnings') }}</p>
           <v-table density="compact" fixed-header height="320">
             <thead>
               <tr>
@@ -48,15 +56,50 @@
                 <td class="num text-muted">{{ r.line }}</td>
                 <td>{{ r.name }}</td>
                 <td>
-                  <span v-if="!r.errors.length" class="ok"><v-icon icon="mdi-check" size="16" /> {{ t('import.ok') }}</span>
-                  <span v-for="(e, i) in r.errors" v-else :key="i" class="err">{{ errorText(e) }}</span>
+                  <span v-for="(e, i) in r.errors" :key="`e${i}`" class="err">{{ errorText(e) }}</span>
+                  <span v-for="(w, i) in r.warnings || []" :key="`w${i}`" class="warn"><v-icon icon="mdi-alert-outline" size="14" /> {{ noticeText(w) }}</span>
+                  <span v-if="!r.errors.length && !(r.warnings || []).length" class="ok"><v-icon icon="mdi-check" size="16" /> {{ t('import.ok') }}</span>
                 </td>
               </tr>
             </tbody>
           </v-table>
         </template>
       </v-card-text>
-      <v-card-actions>
+
+      <v-card-text v-else>
+        <p class="text-muted fix">{{ t('import.historyHint') }}</p>
+        <v-alert v-if="historyError" type="error" density="compact" class="mb-3">{{ historyError }}</v-alert>
+        <v-progress-linear v-if="historyLoading" indeterminate color="primary" />
+        <v-table v-if="history.length" density="compact">
+          <thead>
+            <tr>
+              <th>{{ t('common.date') }}</th>
+              <th>{{ t('import.file') }}</th>
+              <th class="num">{{ t('import.customersN') }}</th>
+              <th>{{ t('common.status') }}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="b in history" :key="b.id">
+              <td class="nowrap">{{ shortDateTime(b.createdAt || b.created_at) }}<div class="text-muted sub">{{ b.creator?.username }}</div></td>
+              <td>{{ b.file_name || '—' }}</td>
+              <td class="num">{{ b.customers }}</td>
+              <td>
+                <StatusChip :value="b.status === 'UNDONE' ? 'VOID' : 'ACTIVE'" />
+                <div v-if="b.status === 'UNDONE'" class="text-muted sub">{{ b.undo_reason }}</div>
+                <div v-else-if="b.in_use" class="text-muted sub">{{ t('import.inUse', { n: b.in_use }) }}</div>
+              </td>
+              <td class="actions">
+                <v-btn v-if="b.can_undo" size="small" variant="text" color="error" :prepend-icon="ICON.void" @click="undoFor = b">{{ t('import.undo') }}</v-btn>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+        <p v-else-if="!historyLoading && !historyError" class="text-muted">{{ t('import.noHistory') }}</p>
+      </v-card-text>
+
+      <v-card-actions v-if="tab === 'file'">
         <v-spacer />
         <v-btn variant="text" :disabled="busy" @click="close">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :prepend-icon="ICON.upload" :loading="saving" :disabled="!result || !!result.invalid || busy" @click="save">
@@ -64,21 +107,27 @@
         </v-btn>
       </v-card-actions>
     </v-card>
+    <VoidDialog v-model="undoOpen" :title="t('import.undoTitle', { n: undoFor?.customers ?? 0 })" :action="undo" @done="undone" />
   </v-dialog>
 </template>
 
 <script setup>
 // Customers from an Excel file: download the template, fill it, choose it. Every row is checked by the
 // server first and listed with its line number; saving is allowed only when no row has an error.
-import { computed, ref } from 'vue';
+// A shared name only warns. History lists each import; one imported by mistake can be undone while its
+// customers have no documents yet (they are deactivated, not deleted).
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api, ApiError } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
 import { clearLookups } from '@/composables/useLookups';
 import { downloadXlsx, readXlsx } from '@/utils/excel';
+import { shortDateTime } from '@/utils/format';
 import { COLUMNS, FIELD_COLUMN, headerIndex, makeParser } from './importColumns';
 import DialogHeader from '@/components/DialogHeader.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
 import { ICON } from '@/utils/icons';
 
 const MAX_ROWS = 2000;
@@ -88,7 +137,9 @@ const { t } = useI18n();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 
+const tab = ref('file');
 const rows = ref([]);
+const fileName = ref(null);
 const result = ref(null);
 const error = ref('');
 const unknown = ref([]);
@@ -97,14 +148,18 @@ const saving = ref(false);
 const makingTemplate = ref(false);
 const fileKey = ref(0);
 const busy = computed(() => reading.value || saving.value);
-const ordered = computed(() => (result.value ? [...result.value.rows].sort((a, b) => (b.errors.length ? 1 : 0) - (a.errors.length ? 1 : 0) || a.line - b.line) : []));
+// errors first, then warnings, then the rest, each by line
+const rank = (r) => (r.errors.length ? 0 : (r.warnings || []).length ? 1 : 2);
+const ordered = computed(() => (result.value ? [...result.value.rows].sort((a, b) => rank(a) - rank(b) || a.line - b.line) : []));
 
 function reset() {
   rows.value = [];
+  fileName.value = null;
   result.value = null;
   error.value = '';
   unknown.value = [];
   fileKey.value += 1;
+  tab.value = 'file';
 }
 function close() {
   if (busy.value) return;
@@ -132,6 +187,7 @@ async function pick(value) {
   result.value = null;
   error.value = '';
   unknown.value = [];
+  fileName.value = file ? file.name : null;
   if (!file) return;
   reading.value = true;
   try {
@@ -157,17 +213,20 @@ async function pick(value) {
   }
 }
 
+// Errors and warnings may carry the existing customer codes or the other lines of the file
+const extra = (x) => ({ codes: (x.codes || []).join(', '), lines: (x.lines || []).join(', ') });
 function errorText(e) {
-  if (e.code !== 'INVALID') return t(`import.err.${e.code}`);
+  if (e.code !== 'INVALID') return t(`import.err.${e.code}`, extra(e));
   const col = FIELD_COLUMN[e.field] || e.field;
   return COLUMNS.some((c) => c.key === col) ? t('import.err.INVALID', { col: t(`import.col.${col}`) }) : e.message;
 }
+const noticeText = (w) => t(`import.warn.${w.code}`, extra(w));
 
 async function save() {
   saving.value = true;
   error.value = '';
   try {
-    const out = await api('/customers/import', { method: 'POST', body: { rows: rows.value } });
+    const out = await api('/customers/import', { method: 'POST', body: { rows: rows.value, file_name: fileName.value } });
     clearLookups();
     notify.success(t('import.done', { n: out.total }));
     emit('done');
@@ -179,6 +238,32 @@ async function save() {
   } finally {
     saving.value = false;
   }
+}
+
+// History and undo
+const history = ref([]);
+const historyLoading = ref(false);
+const historyError = ref('');
+const undoFor = ref(null);
+const undoOpen = computed({ get: () => !!undoFor.value, set: (v) => { if (!v) undoFor.value = null; } });
+async function loadHistory() {
+  historyLoading.value = true;
+  historyError.value = '';
+  try {
+    history.value = (await api('/customers/import-batches')).data;
+  } catch (err) {
+    historyError.value = toMessage(err);
+  } finally {
+    historyLoading.value = false;
+  }
+}
+watch(tab, (v) => { if (v === 'history') loadHistory(); });
+const undo = async (reason) => (await api(`/customers/import-batches/${undoFor.value.id}/undo`, { method: 'POST', body: { reason } })).data;
+function undone(list) {
+  history.value = list;
+  clearLookups();
+  notify.success(t('import.undone'));
+  emit('done');
 }
 </script>
 
@@ -211,5 +296,15 @@ async function save() {
 .err {
   display: block;
   color: var(--c-error);
+}
+.warn {
+  display: block;
+  color: var(--c-warning);
+}
+.sub {
+  font-size: var(--fs-xs);
+}
+.actions {
+  text-align: right;
 }
 </style>

@@ -58,4 +58,16 @@ async function importCustomers(req, res) {
   res.status(out.dry_run ? 200 : 201).json(out);
 }
 
-module.exports = { list, get, create, update, listPrices, setPrice, tanks, returnTanks, adjustTanks, importCustomers };
+async function importBatches(req, res) {
+  res.json({ data: await customerImportService.batches() });
+}
+
+async function undoImport(req, res) {
+  res.json({ data: await customerImportService.undo(req.params.id, req.body, ctxOf(req)) });
+}
+
+async function duplicates(req, res) {
+  res.json({ data: await customerImportService.duplicates() });
+}
+
+module.exports = { list, get, create, update, listPrices, setPrice, tanks, returnTanks, adjustTanks, importCustomers, importBatches, undoImport, duplicates };
