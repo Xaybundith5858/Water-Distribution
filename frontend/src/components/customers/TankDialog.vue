@@ -27,8 +27,8 @@
           <div v-if="mode === 'return'" class="panel">
             <p class="text-muted hint">{{ t('tanks.giveBackHint') }}</p>
             <div class="form-row">
-              <v-text-field v-model.number="ret.qty" type="number" min="1" :max="data.customer.tanks_held" :label="t('tanks.qtyBack')" hide-details="auto" />
-              <v-select v-if="refund > 0 && accounts.items.value.length !== 1" v-model="ret.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('tanks.refundFrom')" :no-data-text="t('payments.noAccount')" hide-details="auto" />
+              <v-text-field v-model.number="ret.qty" type="number" min="1" :max="data.customer.tanks_held" :label="`${t('tanks.qtyBack')} *`" hide-details="auto" :error-messages="retCheck.msg('qty')" />
+              <v-select v-if="refund > 0 && accounts.items.value.length !== 1" v-model="ret.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="`${t('tanks.refundFrom')} *`" :no-data-text="t('payments.noAccount')" hide-details="auto" :error-messages="retCheck.msg('account')" />
               <v-text-field v-model="ret.note" :label="t('common.note')" hide-details="auto" />
             </div>
             <v-alert v-if="refundFundsMsg" type="error" variant="tonal" density="compact" class="mt-3">{{ refundFundsMsg }}</v-alert>
@@ -37,29 +37,30 @@
               <span class="num">{{ kip(refund) }} {{ t('common.kip') }}</span>
             </div>
             <div class="panel-actions">
-              <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canReturn" @click="doReturn">{{ t('tanks.confirmBack') }}</v-btn>
+              <v-btn color="primary" variant="flat" :loading="saving" @click="retCheck.submit(doReturn)">{{ t('tanks.confirmBack') }}</v-btn>
             </div>
           </div>
 
           <div v-if="mode === 'adjust'" class="panel">
             <p class="text-muted hint">{{ t('tanks.adjustHint') }}</p>
             <div class="form-row">
-              <v-text-field v-model.number="adj.tanks_held" type="number" min="0" :label="t('tanks.held')" hide-details="auto" />
+              <v-text-field v-model.number="adj.tanks_held" type="number" min="0" :label="`${t('tanks.held')} *`" hide-details="auto" :error-messages="adjCheck.msg('tanks_held')" />
               <v-text-field
                 v-model.number="adj.deposit_balance"
                 type="number"
                 min="0"
-                :label="t('tanks.depositHeld')"
+                :label="`${t('tanks.depositHeld')} *`"
+                :error-messages="adjCheck.msg('deposit_balance')"
                 :suffix="t('common.kip')"
                 :hint="data.customer.deposit_required ? (data.deposit_rate ? t('tanks.depositAuto', { n: adjCount, rate: kip(data.deposit_rate) }) : t('tanks.depositNoRate')) : ''"
                 persistent-hint
                 hide-details="auto"
                 @update:model-value="adjTyped = true"
               />
-              <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" />
+              <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" :error-messages="adjCheck.msg('note')" />
             </div>
             <div class="panel-actions">
-              <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canAdjust" @click="doAdjust">{{ t('common.save') }}</v-btn>
+              <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="adjCheck.submit(doAdjust)">{{ t('common.save') }}</v-btn>
             </div>
           </div>
 
@@ -90,6 +91,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -146,6 +148,8 @@ function reset() {
   const c = data.value?.customer;
   Object.assign(ret, { qty: 1, money_account_id: accounts.items.value[0]?.id ?? null, note: '' });
   Object.assign(adj, { tanks_held: c?.tanks_held ?? 0, deposit_balance: c?.deposit_balance ?? 0, note: '' });
+  retCheck.reset();
+  adjCheck.reset();
   adjTyped.value = false;
 }
 
@@ -168,10 +172,19 @@ const refund = computed(() => {
 });
 const shortOf = useFunds();
 const refundFundsMsg = computed(() => (refund.value > 0 ? shortOf(accounts.items.value.find((a) => a.id === ret.money_account_id), refund.value) : ''));
-const canReturn = computed(() => !refundFundsMsg.value && Number.isInteger(ret.qty) && ret.qty >= 1 && ret.qty <= (data.value?.customer.tanks_held ?? 0)
-  && (refund.value === 0 || !!ret.money_account_id) && !saving.value);
-const canAdjust = computed(() => Number.isInteger(adj.tanks_held) && adj.tanks_held >= 0
-  && Number.isInteger(adj.deposit_balance) && adj.deposit_balance >= 0 && !!adj.note.trim() && !saving.value);
+const retCheck = useFormCheck(() => {
+  const held = data.value?.customer.tanks_held ?? 0;
+  return {
+    qty: wholeNumber(ret.qty) || (ret.qty > held && { key: 'max', params: { n: held } }),
+    account: refund.value > 0 && need(ret.money_account_id),
+    funds: refundFundsMsg.value && { text: refundFundsMsg.value },
+  };
+});
+const adjCheck = useFormCheck(() => ({
+  tanks_held: wholeNumber(adj.tanks_held, { min: 0 }),
+  deposit_balance: wholeNumber(adj.deposit_balance, { min: 0 }),
+  note: need(adj.note),
+}));
 
 async function run(path, body) {
   saving.value = true;

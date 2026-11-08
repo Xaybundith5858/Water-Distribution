@@ -23,13 +23,13 @@
           <v-btn v-if="truckLeft > 0" variant="flat" color="error" size="small" class="mt-2" @click="giveWhatLeft">{{ t('delivery.giveWhatLeft', { n: qty(truckLeft), rest: qty(water.qty - truckLeft) }) }}</v-btn>
         </v-alert>
         <div class="minor">
-          <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details class="gift" />
-          <v-text-field v-model.number="owed" type="number" min="0" inputmode="numeric" :label="t('delivery.owedField')" :suffix="t('common.tanks')" density="compact" hide-details class="owed" @update:model-value="owedTouched = true" />
+          <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details="auto" class="gift" :error-messages="check.msg('gift')" />
+          <v-text-field v-model.number="owed" type="number" min="0" inputmode="numeric" :label="t('delivery.owedField')" :suffix="t('common.tanks')" density="compact" hide-details="auto" class="owed" :error-messages="check.msg('owed')" @update:model-value="owedTouched = true" />
         </div>
 
         <div v-for="(it, i) in extras" :key="i" class="extra-row">
-          <v-select v-model="it.product_id" :items="extraProducts" item-title="name" item-value="id" :label="t('delivery.extras')" hide-details density="compact" class="extra-product" />
-          <v-text-field v-model.number="it.qty" type="number" min="1" inputmode="numeric" :label="t('sales.qty')" hide-details density="compact" class="extra-qty" />
+          <v-select v-model="it.product_id" :items="extraProducts" item-title="name" item-value="id" :label="t('delivery.extras')" hide-details="auto" density="compact" class="extra-product" :error-messages="check.msg(`ep${i}`)" />
+          <v-text-field v-model.number="it.qty" type="number" min="1" inputmode="numeric" :label="t('sales.qty')" hide-details="auto" density="compact" class="extra-qty" :error-messages="check.msg(`eq${i}`)" />
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="t('common.remove')" @click="extras.splice(i, 1)" />
         </div>
         <v-btn v-if="extraProducts.length" variant="text" size="small" prepend-icon="mdi-plus" class="mt-2" @click="extras.push({ product_id: extraProducts[0].id, qty: 1 })">{{ t('delivery.addExtra') }}</v-btn>
@@ -45,7 +45,7 @@
             </div>
             <div v-if="canDiscount" class="q-line">
               <span>{{ t('sales.discount') }}</span>
-              <v-text-field v-model.number="discount" type="number" min="0" density="compact" hide-details class="discount" />
+              <v-text-field v-model.number="discount" type="number" min="0" density="compact" hide-details="auto" class="discount" :error-messages="check.msg('discount')" />
             </div>
             <div v-if="quote.totals.deposit_amount" class="q-line">
               <span>{{ t('tanks.depositLine', { n: quote.tanks.net, rate: kip(quote.tanks.deposit_rate) }) }}</span>
@@ -68,21 +68,22 @@
             <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
           </v-btn-toggle>
           <div v-if="payMode !== 'LATER'" class="pay-grid" :class="{ single: accountItems.length === 1 }">
-            <v-select v-if="accountItems.length !== 1" v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
-            <v-text-field v-model.number="amount" type="number" min="1" inputmode="numeric" :label="t('common.amount')" :suffix="t('common.kip')" />
+            <v-select v-if="accountItems.length !== 1" v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('account')" />
+            <v-text-field v-model.number="amount" type="number" min="1" inputmode="numeric" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
           </div>
         </template>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" size="large" :loading="saving" :disabled="!canSave" prepend-icon="mdi-check" @click="save">{{ t('delivery.deliver') }}</v-btn>
+        <v-btn color="primary" variant="flat" size="large" :loading="saving" prepend-icon="mdi-check" @click="check.submit(save)">{{ t('delivery.deliver') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
@@ -90,7 +91,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, qty } from '@/utils/format';
+import { kip, qty, req } from '@/utils/format';
 import TankSwap from '@/components/sales/TankSwap.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -157,6 +158,7 @@ watch(() => props.stop, (stop) => {
   quote.value = null;
   error.value = '';
   quoteError.value = '';
+  check.reset();
   pickAccount();
 });
 watch(waterProducts, (list) => {
@@ -225,11 +227,28 @@ function giveWhatLeft() {
 const owedOk = computed(() => owed.value === '' || owed.value == null || (Number.isInteger(owed.value) && owed.value >= 0));
 
 const paying = computed(() => canPay && payMode.value !== 'LATER' && quote.value && quote.value.totals.grand_total > 0);
-const canSave = computed(() => !!quote.value && !quoting.value && !saving.value && !truckMsg.value && owedOk.value
-  && (!paying.value || (accountId.value && Number.isInteger(amount.value) && amount.value > 0 && amount.value <= quote.value.totals.grand_total)));
+const check = useFormCheck(() => {
+  const out = {
+    water: water.product_id ? wholeNumber(water.qty) && { key: 'waterQty', params: {} } : false,
+    truck: truckMsg.value && { text: truckMsg.value },
+    owed: wholeNumber(owed.value, { min: 0, required: false }),
+  };
+  if (canDiscount) out.gift = wholeNumber(water.gift_qty, { min: 0, required: false });
+  extras.value.forEach((it, i) => { out[`ep${i}`] = need(it.product_id); out[`eq${i}`] = wholeNumber(it.qty); });
+  if (quote.value) out.discount = wholeNumber(discount.value, { min: 0, required: false });
+  if (paying.value) {
+    out.account = need(accountId.value);
+    out.amount = wholeNumber(amount.value) || (amount.value > quote.value.totals.grand_total && { key: 'max', params: { n: kip(quote.value.totals.grand_total) } });
+  }
+  if (!Object.values(out).some(Boolean)) {
+    if (quoteError.value) out.quote = { text: quoteError.value };
+    else if (quoting.value || !quote.value) out.quote = { text: t('sales.quoting') };
+  }
+  return out;
+});
 
 async function save() {
-  if (!canSave.value) return;
+  if (saving.value) return;
   saving.value = true;
   error.value = '';
   const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0, tanks_returned: tanksReturned.value ?? undefined, qty_owed: owed.value > 0 ? owed.value : undefined };
@@ -322,7 +341,7 @@ function close() {
 .extra-row {
   display: flex;
   gap: var(--sp-2);
-  align-items: center;
+  align-items: flex-start;
   margin-top: var(--sp-3);
 }
 .extra-product {

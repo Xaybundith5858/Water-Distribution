@@ -5,7 +5,7 @@
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
-        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" autofocus />
+        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" autofocus :error-messages="check.msg('customer_id')" />
 
         <div v-if="customer" class="owed">
           <span class="text-muted">{{ t('payments.owed') }}</span>
@@ -21,11 +21,11 @@
         </div>
 
         <div class="form-grid">
-          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" class="has-hint" />
-          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="overOwed ? t('errors.OVERPAYMENT', { owed: kip(owed) }) : []" :class="{ 'has-hint': overOwed }" />
-          <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" />
+          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="check.msg('tank_count', overMsg)" class="has-hint" />
+          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', overMsg)" :class="{ 'has-hint': overOwed }" />
+          <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :error-messages="check.msg('paid_at')" />
           <v-select v-model="form.method" :items="methodItems" :label="req(t('payments.method'))" />
-          <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
+          <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('money_account_id')" />
           <v-text-field v-if="form.method === 'TRANSFER'" v-model="form.transfer_ref" :label="t('payments.transferRef')" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
         </div>
@@ -56,15 +56,17 @@
         </template>
       </v-card-text>
       <v-card-actions>
+        <span class="req-note">{{ t('check.requiredNote') }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -104,6 +106,7 @@ watch(() => props.modelValue, (open) => {
   mode.value = 'tanks';
   error.value = '';
   form.money_account_id = accountItems.value[0]?.id ?? null;
+  check.reset();
   loadBills();
 });
 watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = list[0]?.id ?? null; });
@@ -154,11 +157,16 @@ const tankHint = computed(() => (tankAmount.value !== null
 // Money beyond the open bills is refused by the API (no prepayment); say so while typing, not after Save
 const payingAmount = computed(() => (mode.value === 'tanks' ? tankAmount.value : form.amount));
 const overOwed = computed(() => !!customer.value && !billsLoading.value && Number.isInteger(payingAmount.value) && payingAmount.value > owed.value);
-const canSave = computed(() => form.customer_id && form.money_account_id && form.paid_at && !overOwed.value
-  && (mode.value === 'tanks' ? Number.isInteger(form.tank_count) && form.tank_count > 0 : Number.isInteger(form.amount) && form.amount > 0));
+const overMsg = computed(() => (overOwed.value ? t('errors.OVERPAYMENT', { owed: kip(owed.value) }) : ''));
+const check = useFormCheck(() => ({
+  customer_id: need(form.customer_id),
+  [mode.value === 'tanks' ? 'tank_count' : 'amount']: wholeNumber(mode.value === 'tanks' ? form.tank_count : form.amount),
+  paid_at: need(form.paid_at),
+  money_account_id: need(form.money_account_id),
+  over: overMsg.value && { text: overMsg.value },
+}));
 
 async function save() {
-  if (!canSave.value) return;
   saving.value = true;
   error.value = '';
   try {

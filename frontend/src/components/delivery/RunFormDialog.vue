@@ -7,11 +7,11 @@
         <v-alert v-if="lookupsReady && (!vehicleItems.length || !driverItems.length)" type="warning" density="compact" class="mb-4">{{ t('delivery.noVehicle') }}</v-alert>
 
         <div class="form-grid">
-          <DateField v-model="form.run_date" :label="t('common.date')" />
-          <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
-          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="t('delivery.vehicle')" />
-          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="t('delivery.driver')" />
-          <v-text-field v-model.number="form.qty_loaded" type="number" min="0" inputmode="numeric" :label="t('delivery.loaded')" :suffix="t('common.tanks')" />
+          <DateField v-model="form.run_date" :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
+          <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
+          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" />
+          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="req(t('delivery.driver'))" :error-messages="check.msg('driver_id')" />
+          <v-text-field v-model.number="form.qty_loaded" type="number" min="0" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :error-messages="check.msg('qty_loaded')" />
         </div>
 
         <!-- Stops left from earlier runs go to the front of the queue -->
@@ -76,20 +76,21 @@
         <span class="text-muted count">{{ t('delivery.selected', { n: stopCount }) }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSave" @click="save">{{ t('delivery.newRun') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="saving" @click="check.submit(save)">{{ t('delivery.newRun') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { nowLocalInput, todayISO } from '@/utils/format';
+import { nowLocalInput, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -143,6 +144,7 @@ watch(() => props.modelValue, async (open) => {
   Object.assign(form, blank());
   if (vehicleItems.value.length === 1) form.vehicle_id = vehicleItems.value[0].id;
   error.value = '';
+  check.reset();
   districtKey.value = null;
   villageKeys.value = [];
   queue.value = [];
@@ -209,11 +211,16 @@ const orderedCustomerIds = computed(() => {
   return queue.value.filter((c) => customerIds.value.includes(c.id) && !carried.has(c.id)).map((c) => c.id);
 });
 const stopCount = computed(() => carryIds.value.length + orderedCustomerIds.value.length);
-const canSave = computed(() => form.run_date && form.shift && form.vehicle_id && form.driver_id
-  && Number.isInteger(form.qty_loaded) && form.qty_loaded >= 0 && !saving.value);
+const check = useFormCheck(() => ({
+  run_date: need(form.run_date),
+  shift: need(form.shift),
+  vehicle_id: need(form.vehicle_id),
+  driver_id: need(form.driver_id),
+  qty_loaded: wholeNumber(form.qty_loaded, { min: 0 }),
+}));
 
 async function save() {
-  if (!canSave.value) return;
+  if (saving.value) return;
   saving.value = true;
   error.value = '';
   try {

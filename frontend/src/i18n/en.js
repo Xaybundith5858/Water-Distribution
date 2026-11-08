@@ -313,6 +313,7 @@ export default {
     title: 'Opening debt', asOf: 'Owed as of', amount: 'Amount owed',
     hint: 'What the customer owed before the system started. Paid like a bill, not counted as revenue.',
   },
+  check: { pickWorker: 'Pick at least one washer', notZero: 'Cannot be 0', username: 'Only a-z, 0-9, _ . - and at least 3 characters', passwordMin: 'At least 8 characters', sameProduct: 'This product is already in the list', totalZero: 'The total must be more than 0', max: 'Must be no more than {n}', waterQty: 'Water quantity must be a whole number above 0', duplicate: 'Already used by another record', percent: 'Must be between 0 and 100', required: 'Fill in this field', positive: 'Must be more than 0', integer: 'Must be a whole number', min: 'Must be at least {n}', summary: '{n} field(s) still missing · see the red fields', requiredNote: '* required' },
   errors: {
     ADVANCE_EXCEEDS: 'Advances are more the pay of this month', ADVANCE_DEDUCTED: 'Already deducted on a payslip: void the payslip first',
     TANKS_NOT_HELD: 'The customer does not hold that many tanks: check the empties returned', USE_TANK_RETURN: 'More tanks back than going out: use "Take tanks back" on the customer to refund the deposit', TANKS_ALREADY_RETURNED: 'The tanks or deposit of this bill were already returned: it cannot be voided', NETWORK: 'Cannot reach the server, please try again',
@@ -345,7 +346,7 @@ export default {
   channel: { AGENT: 'Agent pickup', WEEKEND: 'Weekend delivery', VILLAGE: 'Village sale' },
   method: { CASH: 'Cash', TRANSFER: 'Transfer / QR' },
   void: { hint: 'The document stays on record marked void. Please give a reason.', reason: 'Reason', confirm: 'Void' },
-  sales: {
+  sales: { quoting: 'Working out the price, wait a moment and save again',
     quoteHint: 'Pick a customer and a product to see prices and the total here', subtitle: 'Agent pickups, weekend delivery and village sales',
     new: 'New sale', tabList: 'Sales', tabBonus: 'Free tanks',
     customer: 'Customer', shift: 'Shift', channel: 'Channel', items: 'Items', product: 'Product',

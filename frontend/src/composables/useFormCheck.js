@@ -1,0 +1,76 @@
+import { computed, nextTick, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useNotifyStore } from '@/stores/notify';
+
+// One way for every form to say what is missing.
+// rules() returns { field: problem } where problem is falsy (fine), a key under `check.` ('required', 'positive'...),
+// a full i18n key ('sales.noItems'), { key, params } or { text } (already translated).
+// Fields stay quiet until the first Save; after that they update as the user types.
+// Save stays clickable: submit(fn) runs fn when all is well, otherwise marks the fields red,
+// scrolls to the first one, focuses it and says how many are left.
+export function useFormCheck(rules) {
+  const { t } = useI18n();
+  const notify = useNotifyStore();
+  const tried = ref(false);
+  // Field problems the server found (e.g. a duplicate code); cleared on the next Save
+  const server = ref({});
+  const problems = computed(() => Object.entries(rules()).filter(([, v]) => v));
+  const ok = computed(() => problems.value.length === 0);
+
+  const text = (v) => {
+    if (typeof v === 'string') return t(v.includes('.') ? v : `check.${v}`);
+    if (v.text) return v.text;
+    return t(v.key.includes('.') ? v.key : `check.${v.key}`, v.params || {});
+  };
+  // `always`: a message shown even before Save (e.g. not enough money in the account)
+  const msg = (field, always) => {
+    const out = [];
+    if (server.value[field]) out.push(text(server.value[field]));
+    if (tried.value) {
+      const v = problems.value.find(([k]) => k === field)?.[1];
+      if (v) out.push(text(v));
+    }
+    if (always && !out.includes(always)) out.push(always);
+    return out;
+  };
+
+  async function submit(fn) {
+    tried.value = true;
+    server.value = {};
+    if (ok.value) return fn();
+    await nextTick();
+    // The form sits in the topmost dialog that has a red field (an open dropdown menu is skipped)
+    const overlays = [...document.querySelectorAll('.v-overlay--active .v-overlay__content')].reverse();
+    const el = overlays.map((o) => o.querySelector('.v-input--error')).find(Boolean) || document.querySelector('.v-input--error');
+    if (el) {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.querySelector('input, textarea')?.focus({ preventScroll: true });
+    }
+    const n = problems.value.length;
+    notify.error(n === 1 && !el ? text(problems.value[0][1]) : t('check.summary', { n }));
+    return undefined;
+  }
+
+  // Turn an API error into red fields where it names them; returns true when it did
+  function fromServer(err) {
+    if (err?.code === 'DUPLICATE' && Array.isArray(err.details) && err.details.length) {
+      server.value = Object.fromEntries(err.details.map((f) => [f, 'duplicate']));
+      return true;
+    }
+    return false;
+  }
+
+  const reset = () => { tried.value = false; server.value = {}; };
+  return { ok, tried, msg, submit, reset, fromServer };
+}
+
+// Common checks, so every form words them the same way
+export const need = (v) => (v === null || v === undefined || String(v).trim() === '' ? 'required' : false);
+// A whole number above zero (kip, tanks); `min` 0 allows zero
+export const wholeNumber = (v, { min = 1, required = true } = {}) => {
+  if (v === null || v === undefined || String(v).trim() === '') return required ? 'required' : false;
+  const n = Number(v);
+  if (!Number.isInteger(n)) return 'integer';
+  if (n < min) return min === 1 ? 'positive' : { key: 'min', params: { n: min } };
+  return false;
+};

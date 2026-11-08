@@ -46,13 +46,13 @@
         <DialogHeader :title="`${t('common.edit')} · ${t(editing.lv.label)}`" :icon="ICON.place" :disabled="saving" @close="editOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="editError" type="error" density="compact" class="mb-3">{{ editError }}</v-alert>
-          <v-text-field v-model="editing.name" :label="t('master.name')" autofocus @keyup.enter="saveEdit" />
+          <v-text-field v-model="editing.name" :label="`${t('master.name')} *`" autofocus :error-messages="editCheck.msg('name')" @keyup.enter="editCheck.submit(saveEdit)" />
           <v-switch v-model="editing.is_active" :label="t('master.active')" color="primary" hide-details density="compact" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="editOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!editing.name.trim()" @click="saveEdit">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="editCheck.submit(saveEdit)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need } from '@/composables/useFormCheck';
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -137,8 +138,10 @@ const saving = ref(false);
 function startEdit(r, lv) {
   editing.value = { id: r.id, name: r.name, is_active: r.is_active, lv };
   editError.value = '';
+  editCheck.reset();
   editOpen.value = true;
 }
+const editCheck = useFormCheck(() => ({ name: need(editing.value?.name) }));
 async function saveEdit() {
   if (!editing.value.name.trim() || saving.value) return;
   saving.value = true;

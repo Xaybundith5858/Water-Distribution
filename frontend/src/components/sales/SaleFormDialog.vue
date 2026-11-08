@@ -16,8 +16,9 @@
             :item-props="(c) => ({ subtitle: c.category === 'AGENT' ? t('customers.agent') : t('customers.retail') })"
             autofocus
             class="span-2"
+            :error-messages="check.msg('customer_id')"
           />
-          <DateField v-model="form.sale_date" :label="req(t('common.date'))" :max="today" />
+          <DateField v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
         </div>
 
@@ -31,9 +32,9 @@
 
         <div class="section-title">{{ t('sales.items') }}</div>
         <div v-for="(it, i) in form.items" :key="i" class="item-row">
-          <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="req(t('sales.product'))" class="item-product" hide-details />
-          <v-text-field v-model.number="it.qty" type="number" min="1" :label="req(t('sales.qty'))" class="item-qty" hide-details />
-          <v-text-field v-if="canDiscount" v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details />
+          <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="req(t('sales.product'))" class="item-product" hide-details="auto" :error-messages="check.msg(`p${i}`)" />
+          <v-text-field v-model.number="it.qty" type="number" min="1" :label="req(t('sales.qty'))" class="item-qty" hide-details="auto" :error-messages="check.msg(`q${i}`)" />
+          <v-text-field v-if="canDiscount" v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details="auto" :error-messages="check.msg(`g${i}`)" />
           <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
         </div>
         <v-btn variant="text" prepend-icon="mdi-plus" size="small" class="mt-1" @click="addItem">{{ t('sales.addItem') }}</v-btn>
@@ -74,7 +75,7 @@
             <div class="totals">
               <div v-if="canDiscount" class="total-row">
                 <span>{{ t('sales.discount') }}</span>
-                <v-text-field v-model.number="form.discount" type="number" min="0" density="compact" hide-details class="discount" />
+                <v-text-field v-model.number="form.discount" type="number" min="0" density="compact" hide-details="auto" class="discount" :error-messages="check.msg('discount')" />
               </div>
               <div v-if="quote.totals.deposit_amount" class="total-row">
                 <span>{{ t('tanks.depositLine', { n: quote.tanks.net, rate: kip(quote.tanks.deposit_rate) }) }}</span>
@@ -94,20 +95,22 @@
         <v-checkbox v-model="payNow" :label="t('sales.payNow')" hide-details density="compact" :disabled="!quote || quote.totals.grand_total === 0" />
         <div v-if="payNow" class="form-grid">
           <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
-          <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="t('payments.account')" :no-data-text="t('payments.noAccount')" />
-          <v-text-field v-model.number="pay.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" />
+          <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
+          <v-text-field v-model.number="pay.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('pay_amount')" />
         </div>
       </v-card-text>
       <v-card-actions>
+        <span class="req-note">{{ t('check.requiredNote') }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -188,6 +191,7 @@ watch(() => props.modelValue, (open) => {
   quote.value = null;
   error.value = '';
   quoteError.value = '';
+  check.reset();
 });
 
 watch(payNow, (on) => {
@@ -238,11 +242,27 @@ watch(body, (b) => {
   }, 350);
 }, { deep: true });
 
-const canSave = computed(() => !!quote.value && !quoting.value && validItems.value.length === form.items.length
-  && (!payNow.value || (pay.money_account_id && Number.isInteger(pay.amount) && pay.amount > 0)));
+const check = useFormCheck(() => {
+  const out = { customer_id: need(form.customer_id), sale_date: need(form.sale_date) };
+  form.items.forEach((it, i) => {
+    out[`p${i}`] = need(it.product_id);
+    out[`q${i}`] = wholeNumber(it.qty);
+    if (canDiscount) out[`g${i}`] = wholeNumber(it.gift_qty, { min: 0, required: false });
+  });
+  if (canDiscount && quote.value) out.discount = wholeNumber(form.discount, { min: 0, required: false });
+  if (payNow.value) {
+    out.pay_account = need(pay.money_account_id);
+    out.pay_amount = wholeNumber(pay.amount);
+  }
+  // The price preview must be back (and fine) before saving; only worth saying once the fields are right
+  if (!Object.values(out).some(Boolean)) {
+    if (quoteError.value) out.quote = { text: quoteError.value };
+    else if (quoting.value || !quote.value) out.quote = { text: t('sales.quoting') };
+  }
+  return out;
+});
 
 async function save() {
-  if (!canSave.value) return;
   saving.value = true;
   error.value = '';
   try {
@@ -280,8 +300,11 @@ function close() {
 .item-row {
   display: flex;
   gap: var(--sp-2);
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: var(--sp-2);
+}
+.item-row > .v-btn {
+  margin-top: 6px;
 }
 .item-product {
   flex: 1 1 auto;

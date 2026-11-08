@@ -112,17 +112,17 @@
           </div>
           <v-alert v-if="payNet < 0" type="error" variant="tonal" density="compact" class="mb-3">{{ t('errors.ADVANCE_EXCEEDS') }}</v-alert>
           <v-alert v-else-if="payFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ payFundsMsg }}</v-alert>
-          <v-text-field v-model.number="payForm.extra_amount" type="number" min="0" :label="t('payroll.extra')" :suffix="t('common.kip')" />
+          <v-text-field v-model.number="payForm.extra_amount" type="number" min="0" :label="t('payroll.extra')" :suffix="t('common.kip')" :error-messages="payCheck.msg('extra_amount')" />
           <div class="grid-2">
-            <DateField v-model="payForm.paid_on" :label="t('payroll.paidOn')" :max="today" />
-            <v-select v-if="accounts.items.value.length > 1 && payNet > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="t('expenses.paidFrom')" />
+            <DateField v-model="payForm.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="payCheck.msg('paid_on')" />
+            <v-select v-if="accounts.items.value.length > 1 && payNet > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="payCheck.msg('money_account_id')" />
           </div>
           <v-text-field v-model="payForm.note" :label="t('common.note')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="payOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canPay" @click="pay">{{ t('payroll.payConfirm', { n: kip(payNet) }) }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="payCheck.submit(pay)">{{ t('payroll.payConfirm', { n: kip(payNet) }) }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -133,19 +133,19 @@
         <DialogHeader :title="t('payroll.newAdvance')" :subtitle="t('dlg.advance')" :icon="ICON.payroll" :disabled="saving" @close="advOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="advError" type="error" density="compact" class="mb-3">{{ advError }}</v-alert>
-          <v-select v-model="advForm.employee_id" :items="activeEmployees.items.value" :item-title="empTitle" item-value="id" :label="t('payroll.employee')" />
+          <v-select v-model="advForm.employee_id" :items="activeEmployees.items.value" :item-title="empTitle" item-value="id" :label="req(t('payroll.employee'))" :error-messages="advCheck.msg('employee_id')" />
           <div class="grid-2">
-            <DateField v-model="advForm.advanced_at" :label="t('common.date')" :max="today" />
-            <v-text-field v-model.number="advForm.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" />
+            <DateField v-model="advForm.advanced_at" :label="req(t('common.date'))" :max="today" :error-messages="advCheck.msg('advanced_at')" />
+            <v-text-field v-model.number="advForm.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="advCheck.msg('amount')" />
           </div>
-          <v-select v-if="accounts.items.value.length > 1" v-model="advForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="t('expenses.paidFrom')" />
+          <v-select v-if="accounts.items.value.length > 1" v-model="advForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="advCheck.msg('money_account_id')" />
           <v-alert v-if="advFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ advFundsMsg }}</v-alert>
           <v-text-field v-model="advForm.note" :label="t('common.note')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="advOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canAdvance" @click="saveAdvance">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="advCheck.submit(saveAdvance)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -156,6 +156,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -170,7 +171,7 @@ import KpiCard from '@/components/KpiCard.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, share, shortDate, todayISO, monthISO } from '@/utils/format';
+import { kip, share, shortDate, todayISO, monthISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -252,17 +253,27 @@ function openPay(row) {
   payRow.value = row;
   Object.assign(payForm, { extra_amount: null, paid_on: today, money_account_id: oneAccount(), note: '' });
   payError.value = '';
+  payCheck.reset();
   payOpen.value = true;
 }
-const extraOk = computed(() => payForm.extra_amount === null || payForm.extra_amount === '' || (Number.isInteger(payForm.extra_amount) && payForm.extra_amount >= 0));
 const payNet = computed(() => (payRow.value ? payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) - payRow.value.advances : 0));
 const shortOf = useFunds();
 const accountById = (id) => accounts.items.value.find((a) => a.id === id);
 const payFundsMsg = computed(() => (payNet.value > 0 ? shortOf(accountById(payForm.money_account_id), payNet.value) : ''));
 const advFundsMsg = computed(() => shortOf(accountById(advForm.money_account_id), advForm.amount));
-const canPay = computed(() => extraOk.value && payForm.paid_on && payNet.value >= 0 && !payFundsMsg.value
-  && payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) > 0
-  && (payNet.value === 0 || payForm.money_account_id));
+const payCheck = useFormCheck(() => {
+  const out = {
+    extra_amount: wholeNumber(payForm.extra_amount, { min: 0, required: false }),
+    paid_on: need(payForm.paid_on),
+    money_account_id: payNet.value > 0 && need(payForm.money_account_id),
+  };
+  if (!Object.values(out).some(Boolean) && payRow.value) {
+    if (payNet.value < 0) out.net = { text: t('errors.ADVANCE_EXCEEDS') };
+    else if (payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) <= 0) out.net = 'totalZero';
+    else if (payFundsMsg.value) out.funds = { text: payFundsMsg.value };
+  }
+  return out;
+});
 async function pay() {
   saving.value = true;
   payError.value = '';
@@ -288,8 +299,15 @@ watch(advOpen, (open) => {
   if (!open) return;
   Object.assign(advForm, { employee_id: null, advanced_at: today, amount: null, money_account_id: oneAccount(), note: '' });
   advError.value = '';
+  advCheck.reset();
 });
-const canAdvance = computed(() => advForm.employee_id && advForm.advanced_at && Number.isInteger(advForm.amount) && advForm.amount > 0 && advForm.money_account_id && !advFundsMsg.value);
+const advCheck = useFormCheck(() => ({
+  employee_id: need(advForm.employee_id),
+  advanced_at: need(advForm.advanced_at),
+  amount: wholeNumber(advForm.amount),
+  money_account_id: need(advForm.money_account_id),
+  funds: advFundsMsg.value && { text: advFundsMsg.value },
+}));
 async function saveAdvance() {
   saving.value = true;
   advError.value = '';
