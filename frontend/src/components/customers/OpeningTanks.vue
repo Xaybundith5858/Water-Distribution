@@ -8,6 +8,7 @@
       :suffix="t('tanks.qty')"
       :hint="t('tanks.openingHint')"
       persistent-hint
+      :error-messages="tanksError"
       @update:model-value="setTanks"
     />
     <v-text-field
@@ -19,6 +20,7 @@
       :suffix="t('common.kip')"
       :hint="rate ? t('tanks.depositAuto', { n: count, rate: kip(rate) }) : t('tanks.depositNoRate')"
       persistent-hint
+      :error-messages="depositError"
       @update:model-value="setDeposit"
     />
   </div>
@@ -37,6 +39,8 @@ const props = defineProps({
   depositRequired: { type: Boolean, default: false },
   tanks: { type: [Number, String], default: null },
   deposit: { type: [Number, String], default: null },
+  tanksError: { type: [String, Array], default: () => [] },
+  depositError: { type: [String, Array], default: () => [] },
 });
 const emit = defineEmits(['update:tanks', 'update:deposit']);
 const { t } = useI18n();
