@@ -28,8 +28,15 @@
         <template #field-village_id="{ form }">
           <AreaPicker v-model="form.village_id" :province-id="form.province_id" :district-id="form.district_id" />
         </template>
-        <template #field-opening_tanks="{ form }">
-          <OpeningTanks v-model:tanks="form.opening_tanks" v-model:deposit="form.opening_deposit" :category="form.category" :deposit-required="form.deposit_required" />
+        <template #field-opening_tanks="{ form, check }">
+          <OpeningTanks
+            v-model:tanks="form.opening_tanks"
+            v-model:deposit="form.opening_deposit"
+            :category="form.category"
+            :deposit-required="form.deposit_required"
+            :tanks-error="check.msg('opening_tanks')"
+            :deposit-error="check.msg('opening_deposit')"
+          />
         </template>
         <template #row-actions="{ item }">
           <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" @click="tankFor = item" />
@@ -75,7 +82,7 @@
 </template>
 
 <script setup>
-import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
+import { useFormCheck, need, wholeNumber, numberIn } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -111,18 +118,18 @@ const fields = [
   { key: 'code', label: 'master.code', column: true, readonly: true },
   { key: 'name', label: 'master.name', column: true, required: true },
   { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL' },
-  { key: 'phone', label: 'master.phone', column: true },
+  { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
   { key: 'village_id', type: 'slot', label: 'places.village' },
   { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', ') },
   { key: 'deposit_required', label: 'tanks.depositRequired', type: 'bool' },
-  { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true },
-  { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true },
+  { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true, rule: (v, c) => c.category === 'RETAIL' && wholeNumber(v, { min: 0, required: false }) },
+  { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true, rule: (v, c) => c.category === 'RETAIL' && c.deposit_required && wholeNumber(v, { min: 0, required: false }) },
   { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
   { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int' },
   { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: 0 },
   { key: 'address', label: 'customers.address', wide: true },
-  { key: 'lat', label: 'customers.lat' },
-  { key: 'lng', label: 'customers.lng' },
+  { key: 'lat', label: 'customers.lat', rule: (v) => numberIn(v, -90, 90) },
+  { key: 'lng', label: 'customers.lng', rule: (v) => numberIn(v, -180, 180) },
   { key: 'note', label: 'common.note', wide: true },
   { key: 'balance_due', label: 'customers.balanceDue', type: 'lak', column: true, display: true, blankZero: true },
 ];

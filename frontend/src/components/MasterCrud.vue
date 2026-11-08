@@ -52,7 +52,7 @@
           <div :key="formKey" class="grid-2">
             <template v-for="f in shownFields" :key="f.key">
               <div v-if="f.type === 'slot'" class="span-2">
-                <slot :name="`field-${f.key}`" :form="form" :editing="editing" />
+                <slot :name="`field-${f.key}`" :form="form" :editing="editing" :check="check" />
               </div>
               <v-text-field
                 v-else-if="f.readonly"
@@ -69,7 +69,7 @@
               <v-text-field
                 v-else
                 v-model="form[f.key]"
-                :type="['lak', 'int', 'bp'].includes(f.type) ? 'number' : 'text'"
+                :type="['lak', 'int', 'bp'].includes(f.type) ? 'number' : f.type === 'phone' ? 'tel' : 'text'"
                 :label="label(f)"
                 :suffix="f.type === 'lak' ? t('common.kip') : f.type === 'bp' ? '%' : ''"
                 :hint="f.hint ? t(f.hint) : ''"
@@ -93,7 +93,7 @@
 </template>
 
 <script setup>
-import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
+import { useFormCheck, need, wholeNumber, phoneNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -113,7 +113,9 @@ import RowAction from '@/components/RowAction.vue';
 // fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
 //           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?, hidden? (sent, not drawn),
 //           readonly? (shown in the form, never sent: system codes), format?(item, t) for the table cell,
-//           type 'slot': the form shows the parent's #field-<key> slot with { form, editing } }]
+//           type 'phone': optional phone number checked for digits,
+//           rule?(value, form) => problem for a check of the parent's own (useFormCheck problem format),
+//           type 'slot': the form shows the parent's #field-<key> slot with { form, editing, check } }]
 const props = defineProps({
   entity: { type: String, required: true },
   title: { type: String, required: true },
@@ -175,9 +177,11 @@ const formError = ref('');
 
 // Required fields, and numbers that must be whole and not negative
 const check = useFormCheck(() => Object.fromEntries(formFields.value
-  .filter((f) => !f.readonly && !['slot', 'bool'].includes(f.type) && !(f.createOnly && editing.value))
+  .filter((f) => !f.readonly && (f.rule || !['slot', 'bool'].includes(f.type)) && !(f.createOnly && editing.value))
   .map((f) => {
     const v = form.value[f.key];
+    if (f.rule) return [f.key, (f.required && need(v)) || f.rule(v, form.value)];
+    if (f.type === 'phone') return [f.key, (f.required && need(v)) || phoneNumber(v)];
     if (['lak', 'int'].includes(f.type)) return [f.key, wholeNumber(v, { min: 0, required: !!f.required })];
     if (f.type === 'bp') {
       if (v === null || v === undefined || String(v).trim() === '') return [f.key, f.required && 'required'];

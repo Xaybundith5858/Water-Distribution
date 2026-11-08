@@ -54,7 +54,7 @@ const ALL = [
       { key: 'code', label: 'master.code', column: true, readonly: true },
       { key: 'nickname', label: 'settings.nickname', column: true, required: true },
       { key: 'full_name', label: 'settings.fullName', column: true },
-      { key: 'phone', label: 'master.phone', column: true },
+      { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
       { key: 'position_id', label: 'settings.position', options: () => positions.items.value.map((p) => ({ value: p.id, title: p.name })) },
       { key: 'position_name', label: 'settings.position', column: true, display: true },
       ...(auth.can('payroll.manage') ? [{ key: 'monthly_salary', label: 'settings.salary', type: 'lak', column: true, blankZero: true }] : []),
@@ -112,7 +112,7 @@ const ALL = [
     entity: 'suppliers', title: 'settings.suppliers', icon: 'mdi-store-outline', write: 'purchases.manage',
     fields: [
       { key: 'name', label: 'master.name', column: true, required: true },
-      { key: 'phone', label: 'master.phone', column: true },
+      { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
       { key: 'address', label: 'customers.address', column: true, wide: true },
       { key: 'note', label: 'common.note', wide: true },
     ],

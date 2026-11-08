@@ -74,3 +74,17 @@ export const wholeNumber = (v, { min = 1, required = true } = {}) => {
   if (n < min) return min === 1 ? 'positive' : { key: 'min', params: { n: min } };
   return false;
 };
+// Optional phone: blank is fine; otherwise digits with spaces + - ( ) . and 6-15 digits
+export const phoneNumber = (v) => {
+  if (v === null || v === undefined || String(v).trim() === '') return false;
+  const s = String(v);
+  const digits = s.replace(/\D/g, '').length;
+  return /[^\d\s+\-().]/.test(s) || digits < 6 || digits > 15 ? 'phone' : false;
+};
+// Optional number inside a range (map coordinates); blank is fine
+export const numberIn = (v, a, b) => {
+  if (v === null || v === undefined || String(v).trim() === '') return false;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 'number';
+  return n < a || n > b ? { key: 'range', params: { a, b } } : false;
+};
