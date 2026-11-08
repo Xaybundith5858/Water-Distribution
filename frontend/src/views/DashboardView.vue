@@ -68,7 +68,7 @@
             </div>
             <div>
               <span class="tot-lbl"><span class="sw pro" />{{ t('dashboard.profit') }}</span>
-              <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0 }">{{ kip(profit?.profit ?? 0) }}</span>
+              <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0, pos: (profit?.profit ?? 0) > 0 }">{{ kip(profit?.profit ?? 0) }}</span>
             </div>
           </div>
           <div class="chart-box">
@@ -534,6 +534,7 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 .up { color: var(--c-success); }
 .down { color: var(--c-error); }
 .neg { color: var(--c-error); }
+.pos { color: var(--c-success); }
 .warn { color: var(--c-warning); }
 
 /* tanks */
@@ -547,7 +548,7 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 }
 .stack .plant, .dot.plant { background: var(--c-chart-cash); }
 .stack .cust, .dot.cust { background: #8fb8e6; }
-.stack .truck, .dot.truck { background: var(--c-chart-expense); }
+.stack .truck, .dot.truck { background: var(--c-chart-truck); }
 .dot {
   display: inline-block;
   width: 8px;

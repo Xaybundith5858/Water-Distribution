@@ -48,12 +48,13 @@
   --c-error-soft: #fbeceb;
   --c-info: #1d4f91;
   --c-info-soft: #eaf1fb;
-  /* charts: income, expense, profit line; cash and transfer */
-  --c-chart-income: #0b6e85;
-  --c-chart-expense: #e3a857;
-  --c-chart-profit: #0f1b2d;
+  /* charts: income blue, expense red, profit green (owner's reading: red = money out, not a loss); cash and transfer */
+  --c-chart-income: #3478c6;
+  --c-chart-expense: #e05d4f;
+  --c-chart-profit: #16a34a;
   --c-chart-cash: #2f9e6e;
   --c-chart-transfer: #3b74c4;
+  --c-chart-truck: #e3a857;
 
   /* type: 5 sizes */
   --fs-xs: 12px;
