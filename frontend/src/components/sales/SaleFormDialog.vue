@@ -200,6 +200,11 @@ watch(payNow, (on) => {
     if (!pay.money_account_id) pay.money_account_id = accountItems.value[0]?.id ?? null;
   }
 });
+// The bill changed (quantity, discount, tanks) while pay-now is ticked: the amount follows the new total,
+// so an old total is never saved by mistake as a part payment
+watch(() => quote.value?.totals.grand_total, (total) => {
+  if (payNow.value && total != null) pay.amount = total;
+});
 
 function addItem() {
   form.items.push({ product_id: null, qty: null, gift_qty: 0 });
