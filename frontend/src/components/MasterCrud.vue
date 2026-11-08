@@ -70,6 +70,8 @@
                 v-else
                 v-model="form[f.key]"
                 :type="['lak', 'int', 'bp'].includes(f.type) ? 'number' : f.type === 'phone' ? 'tel' : 'text'"
+                :min="['lak', 'int', 'bp'].includes(f.type) ? 0 : undefined"
+                :step="f.type === 'bp' ? 'any' : undefined"
                 :label="label(f)"
                 :suffix="f.type === 'lak' ? t('common.kip') : f.type === 'bp' ? '%' : ''"
                 :hint="f.hint ? t(f.hint) : ''"

@@ -6,6 +6,7 @@ import vuetify from './plugins/vuetify';
 import { i18n } from './i18n';
 import { setUnauthorizedHandler } from './api/http';
 import { useAuthStore } from './stores/auth';
+import { installWholeInput } from './utils/wholeInput';
 import './styles/tokens.css';
 import './styles/app.css';
 
@@ -19,6 +20,8 @@ setUnauthorizedHandler(() => {
   const current = router.currentRoute.value;
   if (current.name !== 'login') router.push({ name: 'login', query: { redirect: current.fullPath } });
 });
+
+installWholeInput();
 
 document.documentElement.lang = i18n.global.locale.value;
 app.mount('#app');
