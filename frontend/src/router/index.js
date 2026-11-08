@@ -44,6 +44,16 @@ const routes = [
 
 const router = createRouter({ history: createWebHistory(), routes });
 
+// After the first page shows, fetch the other menu pages' code in the background, so the first click on
+// a menu does not wait for its file (that wait looked like the screen blinking)
+let prefetched = false;
+router.afterEach((to) => {
+  if (prefetched || to.meta.public) return;
+  prefetched = true;
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+  idle(() => Object.values(VIEWS).forEach((load) => load().catch(() => {})));
+});
+
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   await auth.restore();

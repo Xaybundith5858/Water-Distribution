@@ -218,6 +218,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { api } from '@/api/http';
+import { pageMemory } from '@/composables/useList';
 import { useAuthStore } from '@/stores/auth';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
@@ -352,9 +353,17 @@ const todo = computed(() => {
 });
 const todoShown = computed(() => (todoAll.value ? todo.value : todo.value.slice(0, TODO_MAX)));
 
+// Coming back to the dashboard shows the last figures at once, then replaces them with fresh ones
+const shown = { data, prev, receivables, stock, runs, staleRuns, holders };
+const rangeShown = { profit, prevProfit, received };
+const restore = (refs, saved) => { for (const k of Object.keys(refs)) refs[k].value = saved[k]; };
+const snapshot = (refs) => Object.fromEntries(Object.keys(refs).map((k) => [k, refs[k].value]));
+
 async function load(d) {
   error.value = '';
-  data.value = null;
+  const saved = pageMemory.get(`dashboard|${d}`);
+  if (saved) restore(shown, saved);
+  else data.value = null;
   const can = (p) => auth.can(p);
   const calls = [
     api(`/reports/dashboard?date=${d}`),
@@ -378,6 +387,7 @@ async function load(d) {
   staleRuns.value = value(stale)?.data ?? [];
   holders.value = value(mon);
   data.value = value(main);
+  if (!failed) pageMemory.set(`dashboard|${d}`, snapshot(shown));
 }
 
 // The range charts load on their own, so switching 7 / 30 / month does not reload the page
@@ -385,6 +395,8 @@ async function loadRange() {
   if (!canProfit.value && !canReports.value) return;
   const r = dates.value;
   const key = `${day.value}|${range.value}`;
+  const saved = pageMemory.get(`dashboard-range|${key}`);
+  if (saved) restore(rangeShown, saved);
   rangeLoading.value = true;
   try {
     const [cur, before, sum] = await Promise.all([
@@ -396,6 +408,7 @@ async function loadRange() {
     profit.value = cur;
     prevProfit.value = before;
     received.value = sum?.received ?? null;
+    pageMemory.set(`dashboard-range|${key}`, snapshot(rangeShown));
   } catch (err) {
     error.value = toMessage(err);
   } finally {
