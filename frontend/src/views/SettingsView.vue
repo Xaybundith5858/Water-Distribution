@@ -59,6 +59,7 @@ const ALL = [
       { key: 'position_name', label: 'settings.position', column: true, display: true },
       ...(auth.can('payroll.manage') ? [{ key: 'monthly_salary', label: 'settings.salary', type: 'lak', column: true, blankZero: true }] : []),
       { key: 'is_washer', label: 'settings.isWasher', type: 'bool', column: true },
+      { key: 'is_driver', label: 'settings.isDriver', type: 'bool', column: true },
       { key: 'note', label: 'common.note', wide: true },
     ],
   },

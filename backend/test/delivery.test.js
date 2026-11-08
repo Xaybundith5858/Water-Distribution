@@ -18,6 +18,9 @@ describe('delivery queue', () => {
   let cash;
   let vehicle;
   let driver;
+  // A second truck and driver for runs that are out at the same time
+  let truck2;
+  let driver2;
   const c = {};
   const places = {};
   let run;
@@ -55,7 +58,7 @@ describe('delivery queue', () => {
     c.agent = (await admin.post('/master/customers', { name: 'ຕົວແທນ (dlv)', category: 'AGENT' })).body;
     cash = (await admin.post('/master/money-accounts', { name: 'ເງິນສົດ ຄົນຂັບ (dlv)', type: 'CASH' })).body;
     vehicle = (await admin.post('/master/vehicles', { plate_no: 'ກຂ 1234 (dlv)' })).body;
-    driver = (await admin.post('/master/employees', { nickname: 'ຄົນຂັບ (dlv)' })).body;
+    driver = (await admin.post('/master/employees', { nickname: 'ຄົນຂັບ (dlv)', is_driver: true })).body;
   });
 
   test('route options group villages under districts with customer counts', async () => {
@@ -199,6 +202,8 @@ describe('delivery queue', () => {
     const after = (await admin.get(`/delivery/runs/${res.body.id}`)).body;
     assert.deepEqual([after.stops[0].status, after.stops[0].sale_id], ['PENDING', null]);
     assert.equal((await reload(models.Customer, c.third.id)).balance_due, 0);
+    // With its bill voided the run can be voided, which frees the truck for the next tests
+    assert.equal((await admin.post(`/delivery/runs/${res.body.id}/void`, { reason: 'ທົດສອບ' })).status, 200);
   });
 
   test('list runs with stop counts; roles without delivery rights are refused', async () => {
@@ -259,6 +264,46 @@ describe('delivery queue', () => {
     assert.equal((await admin.post(`/sales/${sale}/void`, { reason: 'ທົດສອບລົດ' })).status, 200);
     const back = (await admin.get(`/delivery/runs/${run.id}`)).body.summary;
     assert.equal(back.tanks_left, 4);
+    assert.equal((await admin.post(`/delivery/runs/${run.id}/void`, { reason: 'ທົດສອບລົດ' })).status, 200);
+  });
+
+  test('one open run per truck and per driver, only staff ticked as drivers, a waiting customer is not queued twice', async () => {
+    truck2 = (await admin.post('/master/vehicles', { plate_no: 'ກຂ 5678 (dlv)' })).body;
+    driver2 = (await admin.post('/master/employees', { nickname: 'ຄົນຂັບ 2 (dlv)', is_driver: true })).body;
+    const washer = (await admin.post('/master/employees', { nickname: 'ຄົນລ້າງ (dlv)', is_washer: true })).body;
+    const base = { run_date: '2026-12-02', shift: 'MORNING', qty_loaded: 5 };
+
+    const notDriver = await admin.post('/delivery/runs', { ...base, vehicle_id: truck2.id, driver_id: washer.id });
+    assert.deepEqual([notDriver.status, notDriver.body.error.code], [400, 'NOT_DRIVER']);
+
+    const a = await admin.post('/delivery/runs', { ...base, vehicle_id: vehicle.id, driver_id: driver.id, customer_ids: [c.second.id] });
+    assert.equal(a.status, 201, JSON.stringify(a.body));
+    const runs = await models.DeliveryRun.count();
+    const sameTruck = await admin.post('/delivery/runs', { ...base, vehicle_id: vehicle.id, driver_id: driver2.id });
+    assert.deepEqual([sameTruck.status, sameTruck.body.error.code, sameTruck.body.error.details.run_no], [409, 'VEHICLE_BUSY', a.body.run_no]);
+    const sameDriver = await admin.post('/delivery/runs', { ...base, vehicle_id: truck2.id, driver_id: driver.id });
+    assert.deepEqual([sameDriver.status, sameDriver.body.error.code], [409, 'DRIVER_BUSY']);
+    const twice = await admin.post('/delivery/runs', { ...base, vehicle_id: truck2.id, driver_id: driver2.id, customer_ids: [c.second.id] });
+    assert.deepEqual([twice.status, twice.body.error.code, twice.body.error.details.run_no], [409, 'CUSTOMER_ON_RUN', a.body.run_no]);
+    assert.equal(await models.DeliveryRun.count(), runs, 'a refused run leaves nothing behind');
+
+    // The run form is told who is busy and which customers are already waiting
+    const opts = (await admin.get('/delivery/route-options')).body;
+    assert.ok(opts.busy.some((x) => x.run_no === a.body.run_no && x.vehicle_id === vehicle.id && x.driver_id === driver.id));
+    assert.ok('tank_pool' in opts);
+    const route = (await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}`)).body.data;
+    assert.equal(route.find((x) => x.id === c.second.id).on_run, a.body.run_no);
+    assert.equal(route.find((x) => x.id === c.first.id).on_run, null);
+
+    // Another truck may go out at the same time, but cannot pick up the waiting customer on the way
+    const b2 = await admin.post('/delivery/runs', { ...base, vehicle_id: truck2.id, driver_id: driver2.id });
+    assert.equal(b2.status, 201, JSON.stringify(b2.body));
+    const add = await admin.post(`/delivery/runs/${b2.body.id}/stops`, { customer_id: c.second.id });
+    assert.deepEqual([add.status, add.body.error.code], [409, 'CUSTOMER_ON_RUN']);
+
+    for (const id of [a.body.id, b2.body.id]) assert.equal((await admin.post(`/delivery/runs/${id}/void`, { reason: 'ທົດສອບລົດຊ້ອນ' })).status, 200);
+    // Once that run is gone the customer can be queued again
+    assert.equal((await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}`)).body.data.find((x) => x.id === c.second.id).on_run, null);
   });
 
   test('tanks a short stop still owes wait in the carry-over list and go on the next run', async () => {
@@ -271,7 +316,8 @@ describe('delivery queue', () => {
     // Waiting while run A is still out, planned for just the 6 still owed
     let wait = (await admin.get('/delivery/carryover')).body.data.find((x) => x.id === stop.id);
     assert.deepEqual([wait.status, wait.qty_planned], ['DELIVERED', 6]);
-    const runB = (await admin.post('/delivery/runs', { run_date: '2026-12-01', shift: 'EVENING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 20, carry_ids: [stop.id] })).body;
+    // Run A is still out, so run B goes on the second truck
+    const runB = (await admin.post('/delivery/runs', { run_date: '2026-12-01', shift: 'EVENING', vehicle_id: truck2.id, driver_id: driver2.id, qty_loaded: 20, carry_ids: [stop.id] })).body;
     assert.deepEqual([runB.stops[0].customer_id, runB.stops[0].qty_planned, runB.stops[0].carried_from_id], [c.first.id, 6, stop.id]);
     wait = (await admin.get('/delivery/carryover')).body.data.find((x) => x.id === stop.id);
     assert.equal(wait, undefined);

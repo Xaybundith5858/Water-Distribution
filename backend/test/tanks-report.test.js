@@ -30,7 +30,7 @@ describe('tank tracking', () => {
     const adj = await admin.post(`/customers/${c.a.id}/tanks/adjust`, { tanks_held: 10, note: 'ຍອດຍົກມາ (tr)' });
     assert.equal(adj.status, 200, JSON.stringify(adj.body));
     const vehicle = (await admin.post('/master/vehicles', { plate_no: 'ກທ 9999 (tr)' })).body;
-    const driver = (await admin.post('/master/employees', { nickname: 'ຄົນຂັບ (tr)' })).body;
+    const driver = (await admin.post('/master/employees', { nickname: 'ຄົນຂັບ (tr)', is_driver: true })).body;
     const res = await admin.post('/delivery/runs', { run_date: DAY, shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 100, carry_ids: [], customer_ids: [c.a.id, c.b.id] });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     run = res.body;

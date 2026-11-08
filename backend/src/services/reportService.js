@@ -366,4 +366,4 @@ async function tanks(query) {
   };
 }
 
-module.exports = { dashboard, salesSummary, receivables, agentStatement, profit, company, tanks };
+module.exports = { dashboard, salesSummary, receivables, agentStatement, profit, company, tanks, tankPool };

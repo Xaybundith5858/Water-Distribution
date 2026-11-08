@@ -4,14 +4,15 @@
       <DialogHeader :title="t('delivery.newRun')" :subtitle="t('dlg.run')" :icon="ICON.delivery" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
-        <v-alert v-if="lookupsReady && (!vehicleItems.length || !driverItems.length)" type="warning" density="compact" class="mb-4">{{ t('delivery.noVehicle') }}</v-alert>
+        <v-alert v-if="lookupsReady && !vehicleItems.length" type="warning" density="compact" class="mb-4">{{ t('delivery.noVehicle') }}</v-alert>
+        <v-alert v-else-if="lookupsReady && !driverItems.length" type="warning" density="compact" class="mb-4">{{ t('delivery.noDriver') }}</v-alert>
 
         <div class="form-grid">
           <DateField v-model="form.run_date" :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
-          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" />
-          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="req(t('delivery.driver'))" :error-messages="check.msg('driver_id')" />
-          <v-text-field v-model.number="form.qty_loaded" type="number" min="0" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :error-messages="check.msg('qty_loaded')" />
+          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :item-props="busyProps('vehicle_id')" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" />
+          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" />
+          <v-text-field v-model.number="form.qty_loaded" type="number" min="0" max="100000" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :hint="poolHint" persistent-hint :error-messages="check.msg('qty_loaded', overPlant)" />
         </div>
 
         <!-- Stops left from earlier runs go to the front of the queue -->
@@ -57,11 +58,11 @@
             <div v-else-if="!queue.length" class="text-muted pa-2">{{ t('delivery.noCustomers') }}</div>
             <div v-else class="pick-list">
               <label v-for="(c, i) in queue" :key="c.id" class="pick">
-                <input v-model="customerIds" type="checkbox" :value="c.id" />
+                <input v-model="customerIds" type="checkbox" :value="c.id" :disabled="!!c.on_run" />
                 <span class="pick-seq">{{ i + 1 }}</span>
                 <span class="pick-main">
                   <span class="pick-name">{{ c.name }}</span>
-                  <span class="cell-sub">{{ [c.village, c.address].filter(Boolean).join(' · ') || '—' }}</span>
+                  <span class="cell-sub">{{ [c.village, c.address].filter(Boolean).join(' · ') || '—' }}<template v-if="c.on_run"> · <span class="text-warning">{{ t('delivery.onRun', { no: c.on_run }) }}</span></template></span>
                 </span>
                 <span class="pick-move">
                   <v-btn icon="mdi-chevron-up" size="small" variant="text" density="comfortable" :disabled="i === 0" :aria-label="t('delivery.moveUp')" @click.prevent="move(i, -1)" />
@@ -105,7 +106,19 @@ const vehicles = useLookup('vehicles', '&active=true');
 const employees = useLookup('employees', '&active=true');
 const lookupsReady = computed(() => !vehicles.loading.value && !employees.loading.value);
 const vehicleItems = computed(() => vehicles.items.value.map((v) => ({ ...v, label: [v.plate_no, v.name].filter(Boolean).join(' · ') })));
-const driverItems = computed(() => employees.items.value);
+// Only staff ticked "can drive" on the employee form
+const driverItems = computed(() => employees.items.value.filter((e) => e.is_driver));
+// A truck or driver still on an open run cannot start another (the API refuses too)
+const busy = ref([]);
+const busyProps = (key) => (item) => {
+  const run = busy.value.find((b) => b[key] === item.id);
+  return run ? { disabled: true, subtitle: t('delivery.onRun', { no: run.run_no }) } : {};
+};
+// The plant's own tanks left at the plant (null when the tanks are not counted on the stock page)
+const pool = ref(null);
+const poolHint = computed(() => (pool.value?.owned ? t('delivery.atPlant', { n: Math.max(0, pool.value.at_plant).toLocaleString('en-US') }) : t('delivery.poolNotCounted')));
+const overPlant = computed(() => (pool.value?.owned && Number.isInteger(form.qty_loaded) && form.qty_loaded > pool.value.at_plant
+  ? t('delivery.overPlant', { n: Math.max(0, pool.value.at_plant).toLocaleString('en-US') }) : ''));
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
 
 const blank = () => ({
@@ -143,6 +156,7 @@ watch(() => props.modelValue, async (open) => {
   if (!open) return;
   Object.assign(form, blank());
   if (vehicleItems.value.length === 1) form.vehicle_id = vehicleItems.value[0].id;
+  if (driverItems.value.length === 1) form.driver_id = driverItems.value[0].id;
   error.value = '';
   check.reset();
   districtKey.value = null;
@@ -154,6 +168,9 @@ watch(() => props.modelValue, async (open) => {
   try {
     const [r, c] = await Promise.all([api('/delivery/route-options'), api('/delivery/carryover')]);
     routes.value = r.data;
+    busy.value = r.busy || [];
+    pool.value = r.tank_pool;
+    for (const key of ['vehicle_id', 'driver_id']) if (busy.value.some((b) => b[key] === form[key])) form[key] = null;
     carry.value = c.data;
     carryIds.value = c.data.map((s) => s.id);
   } catch (err) {
@@ -186,7 +203,7 @@ watch(villageKeys, async (keys) => {
     const res = await api(`/delivery/route-customers?${params}`);
     if (mine !== seq) return;
     queue.value = res.data;
-    customerIds.value = res.data.map((c) => c.id);
+    customerIds.value = res.data.filter((c) => !c.on_run).map((c) => c.id);
     moved.value = false;
   } catch (err) {
     if (mine === seq) error.value = toMessage(err);
@@ -216,7 +233,7 @@ const check = useFormCheck(() => ({
   shift: need(form.shift),
   vehicle_id: need(form.vehicle_id),
   driver_id: need(form.driver_id),
-  qty_loaded: wholeNumber(form.qty_loaded, { min: 0 }),
+  qty_loaded: wholeNumber(form.qty_loaded, { min: 0, max: 100000 }),
 }));
 
 async function save() {

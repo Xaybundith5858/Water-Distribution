@@ -33,6 +33,7 @@ const ENTITIES = {
       position_id: v.id(b.position_id, 'position_id', { optional: true }),
       monthly_salary: v.lak(b.monthly_salary, 'monthly_salary', { optional: true }),
       is_washer: v.bool(b.is_washer, 'is_washer', { optional: true }),
+      is_driver: v.bool(b.is_driver, 'is_driver', { optional: true }),
       is_active: v.bool(b.is_active, 'is_active', { optional: true }),
       note: v.str(b.note, 'note', { optional: true }),
     }),

@@ -33,6 +33,7 @@ module.exports = (sequelize) => {
     position_id: DataTypes.INTEGER.UNSIGNED,
     monthly_salary: money(),
     is_washer: flag(),
+    is_driver: flag(),
     is_active: flag(true),
     note: DataTypes.STRING(255),
   }, { tableName: 'employees' });

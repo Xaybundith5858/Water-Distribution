@@ -37,7 +37,10 @@ async function routeOptions() {
     d.customers += Number(r.customers);
     d.villages.push({ village_id: r.village_id, village: r.village, customers: Number(r.customers) });
   }
-  return { data: [...districts.values()] };
+  // For the run form: trucks and drivers still on an open run, and the plant's tanks (null when not counted)
+  const busy = await DeliveryRun.findAll({ where: { status: 'OPEN' }, attributes: ['run_no', 'vehicle_id', 'driver_id'], raw: true });
+  const { tankPool } = require('./reportService');
+  return { data: [...districts.values()], busy, tank_pool: await tankPool() };
 }
 
 // Customers of the chosen villages in queue order: village name, delivery_seq (unset last), name.
@@ -58,7 +61,8 @@ async function routeCustomers(query) {
       [sequelize.literal('`Customer`.`delivery_seq` IS NULL'), 'ASC'], ['delivery_seq', 'ASC'], ['name', 'ASC'],
     ],
   });
-  return { data: rows.map((r) => flattenPlace(r.get({ plain: true }))) };
+  const waiting = await waitingRuns(rows.map((r) => r.id));
+  return { data: rows.map((r) => ({ ...flattenPlace(r.get({ plain: true })), on_run: waiting.get(r.id)?.run_no ?? null })) };
 }
 
 // Stops waiting for a later run that none has picked up yet: CARRIED (not reached) and DELIVERED short
@@ -100,6 +104,24 @@ async function retailCustomer(id, t) {
   return c;
 }
 
+// A customer still waiting on another open run must not be queued twice (two trucks, one order)
+async function waitingRuns(customerIds, t) {
+  if (!customerIds.length) return new Map();
+  const rows = await DeliveryStop.findAll({
+    where: { customer_id: { [Op.in]: customerIds }, status: 'PENDING' },
+    include: [{ model: DeliveryRun, as: 'run', where: { status: 'OPEN' }, attributes: ['id', 'run_no'] }],
+    attributes: ['customer_id'], transaction: t,
+  });
+  return new Map(rows.map((r) => [r.customer_id, r.run]));
+}
+async function notOnOtherRun(t, customerId, runId) {
+  const run = (await waitingRuns([customerId], t)).get(customerId);
+  if (run && run.id !== runId) {
+    const c = await Customer.findByPk(customerId, { attributes: ['name'], transaction: t });
+    throw AppError.conflict(`${c.name} is still waiting on run ${run.run_no}`, { code: 'CUSTOMER_ON_RUN', name: c.name, run_no: run.run_no });
+  }
+}
+
 async function nextSeq(t, runId) {
   const max = await DeliveryStop.max('seq', { where: { run_id: runId }, transaction: t });
   return (max || 0) + 1;
@@ -127,6 +149,16 @@ async function createRun(body, ctx) {
     if (!vehicle || !vehicle.is_active) throw AppError.badRequest('vehicle_id: not found or inactive');
     const driver = await m.Employee.findByPk(input.driver_id, { transaction: t });
     if (!driver || !driver.is_active) throw AppError.badRequest('driver_id: not found or inactive');
+    if (!driver.is_driver) throw new AppError(400, 'NOT_DRIVER', 'driver_id: this employee is not ticked as a driver', { field: 'driver_id' });
+    // One open trip per truck and per driver: the tanks on the truck are counted per run
+    const busy = await DeliveryRun.findOne({
+      where: { status: 'OPEN', [Op.or]: [{ vehicle_id: input.vehicle_id }, { driver_id: input.driver_id }] },
+      attributes: ['run_no', 'vehicle_id'], transaction: t, lock: t.LOCK.UPDATE,
+    });
+    if (busy) {
+      const code = busy.vehicle_id === input.vehicle_id ? 'VEHICLE_BUSY' : 'DRIVER_BUSY';
+      throw AppError.conflict(`${code === 'VEHICLE_BUSY' ? 'This truck' : 'This driver'} is still on run ${busy.run_no}; close it first`, { code, run_no: busy.run_no });
+    }
 
     const runNo = await docNo.next('DR', t, new Date(`${input.run_date}T12:00:00+07:00`));
     const run = await DeliveryRun.create({ ...input, run_no: runNo, status: 'OPEN', created_by: ctx.user.id }, { transaction: t });
@@ -141,6 +173,7 @@ async function createRun(body, ctx) {
       if (taken) throw AppError.conflict(`carry_ids: stop ${carryId} is already on another run`);
       if (seen.has(from.customer_id)) throw AppError.badRequest(`carry_ids: customer ${from.customer_id} appears twice`);
       await retailCustomer(from.customer_id, t);
+      await notOnOtherRun(t, from.customer_id, run.id);
       seen.add(from.customer_id);
       seq += 1;
       await DeliveryStop.create({ run_id: run.id, customer_id: from.customer_id, seq, qty_planned: owed ? from.qty_owed : from.qty_planned, carried_from_id: from.id, note: from.note, created_by: ctx.user.id }, { transaction: t });
@@ -148,6 +181,7 @@ async function createRun(body, ctx) {
     for (const customerId of customerIds) {
       if (seen.has(customerId)) continue; // already on the run as a carried stop
       await retailCustomer(customerId, t);
+      await notOnOtherRun(t, customerId, run.id);
       seen.add(customerId);
       seq += 1;
       await DeliveryStop.create({ run_id: run.id, customer_id: customerId, seq, created_by: ctx.user.id }, { transaction: t });
@@ -190,6 +224,7 @@ async function addStop(runId, body, ctx) {
     await retailCustomer(customerId, t);
     const dup = await DeliveryStop.count({ where: { run_id: run.id, customer_id: customerId }, transaction: t });
     if (dup) throw AppError.conflict('This customer is already on the run', { code: 'STOP_EXISTS' });
+    await notOnOtherRun(t, customerId, run.id);
     const stop = await DeliveryStop.create({ run_id: run.id, customer_id: customerId, seq: await nextSeq(t, run.id), qty_planned: qtyPlanned, note, created_by: ctx.user.id }, { transaction: t });
     await audit.log(ctx, { action: 'CREATE', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
   });

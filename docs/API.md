@@ -72,8 +72,8 @@ the stop then waits in `/delivery/carryover` (status DELIVERED, `qty_planned` = 
 Voiding that bill clears `qty_owed`.
 | Method | Path | Permission |
 |---|---|---|
-| GET | `/delivery/route-options` (districts → villages, customer counts) | delivery.view |
-| GET | `/delivery/route-customers?district=&villages=` (queue order) | delivery.view |
+| GET | `/delivery/route-options` (districts → villages, customer counts; `busy` = open runs' run_no/vehicle_id/driver_id; `tank_pool` = plant tanks or null) | delivery.view |
+| GET | `/delivery/route-customers?district=&villages=` (queue order; `on_run` = run_no when still waiting on an open run) | delivery.view |
 | GET | `/delivery/carryover` | delivery.view |
 | GET/POST | `/delivery/runs` (POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[], optional queue_order[] = whole route list in the new order, saved as delivery_seq 1..n per village in the same transaction) | view / manage |
 | GET | `/delivery/runs/:id` (stops with `tanks`, `empties`; summary incl. `tanks_left`, `empties_returned`) | delivery.view |
