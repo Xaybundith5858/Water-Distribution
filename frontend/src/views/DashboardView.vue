@@ -111,17 +111,16 @@
             <RangeToggle v-if="!canProfit" v-model="range" />
             <span v-else class="text-muted head-note">{{ rangeLabel }}</span>
           </div>
-          <div class="pad">
+          <div v-if="received?.total" class="pad">
             <DonutChart
-              v-if="received?.total"
               :items="[
                 { key: 'cash', name: t('dashboard.cash'), value: received.cash, color: 'var(--c-chart-cash)' },
                 { key: 'transfer', name: t('dashboard.transfer'), value: received.transfer, color: 'var(--c-chart-transfer)' },
               ]"
               :center-label="t('dashboard.total')" :center-value="compact(received.total)" :label="t('dashboard.methodTitle')"
             />
-            <EmptyState v-else-if="received" compact icon="mdi-cash-remove" :title="t('dashboard.noReceivedRange')" />
           </div>
+          <EmptyState v-else-if="received" compact icon="mdi-cash-remove" :title="t('dashboard.noReceivedRange')" />
         </v-card>
 
         <v-card>
@@ -431,7 +430,7 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   gap: var(--sp-4);
   margin-bottom: var(--sp-4);
-  align-items: start;
+  align-items: stretch;
 }
 .grid.even {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -444,7 +443,18 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--sp-4);
   margin-bottom: var(--sp-4);
-  align-items: start;
+  align-items: stretch;
+}
+/* Cards in one row share a height; an empty card centres its message in the space */
+.grid > .v-card,
+.trio > .v-card {
+  display: flex;
+  flex-direction: column;
+}
+.grid > .v-card > .empty,
+.trio > .v-card > .empty {
+  flex: 1;
+  justify-content: center;
 }
 .card-head.wrap {
   flex-wrap: wrap;
