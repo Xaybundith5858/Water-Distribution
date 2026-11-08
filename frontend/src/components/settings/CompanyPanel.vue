@@ -6,7 +6,7 @@
       <section>
         <h3 class="section-title">{{ t('company.shop') }}</h3>
         <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
-        <v-text-field v-model="form.name" :label="`${t('company.name')} *`" class="mb-2" />
+        <v-text-field v-model="form.name" :label="`${t('company.name')} *`" class="mb-2" :error-messages="check.msg('name')" />
         <div class="grid-2">
           <v-text-field v-model="form.phone" :label="t('master.phone')" />
           <v-text-field v-model="form.address" :label="t('customers.address')" />
@@ -15,9 +15,9 @@
 
         <h3 class="section-title">{{ t('company.rules') }}</h3>
         <div class="grid-2">
-          <v-text-field v-model="form.wash_rate" type="number" min="0" :label="`${t('company.washRate')} *`" :suffix="t('common.kip')" :hint="t('company.washRateHint')" persistent-hint />
-          <v-text-field v-model="form.debt_alert_days" type="number" min="1" :label="`${t('company.alertDays')} *`" :suffix="t('company.days')" :hint="t('company.alertDaysHint')" persistent-hint />
-          <v-text-field v-model="form.tank_deposit_amount" type="number" min="0" :label="`${t('company.tankDeposit')} *`" :suffix="t('common.kip')" :hint="t('company.tankDepositHint')" persistent-hint class="mt-4" />
+          <v-text-field v-model="form.wash_rate" type="number" min="0" :label="`${t('company.washRate')} *`" :suffix="t('common.kip')" :hint="t('company.washRateHint')" persistent-hint :error-messages="check.msg('wash_rate')" />
+          <v-text-field v-model="form.debt_alert_days" type="number" min="1" :label="`${t('company.alertDays')} *`" :suffix="t('company.days')" :hint="t('company.alertDaysHint')" persistent-hint :error-messages="check.msg('debt_alert_days')" />
+          <v-text-field v-model="form.tank_deposit_amount" type="number" min="0" :label="`${t('company.tankDeposit')} *`" :suffix="t('common.kip')" :hint="t('company.tankDepositHint')" persistent-hint class="mt-4" :error-messages="check.msg('tank_deposit_amount')" />
         </div>
         <v-alert v-if="rateChanged" type="info" variant="tonal" density="compact" class="mt-4">
           {{ t('company.rateChange', { from: kip(saved.wash_rate), to: kip(Number(form.wash_rate) || 0) }) }}
@@ -25,7 +25,7 @@
 
         <div class="actions">
           <v-btn variant="text" :disabled="!dirty || saving" @click="reset">{{ t('roles.undo') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!dirty || !valid" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!dirty" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </div>
       </section>
 
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -77,11 +78,17 @@ onMounted(async () => {
 
 function reset() {
   formError.value = '';
+  check.reset();
   form.value = Object.fromEntries(Object.entries(saved.value).map(([k, v]) => [k, v ?? '']));
 }
 
-const isWhole = (v, min) => /^\d+$/.test(String(v).trim()) && Number(v) >= min;
-const valid = computed(() => !!form.value?.name?.trim() && isWhole(form.value.wash_rate, 0) && isWhole(form.value.debt_alert_days, 1) && isWhole(form.value.tank_deposit_amount, 0));
+const check = useFormCheck(() => ({
+  name: need(form.value?.name),
+  wash_rate: wholeNumber(form.value?.wash_rate, { min: 0 }),
+  debt_alert_days: wholeNumber(form.value?.debt_alert_days),
+  tank_deposit_amount: wholeNumber(form.value?.tank_deposit_amount, { min: 0 }),
+}));
+const valid = computed(() => check.ok.value);
 const payload = computed(() => ({
   name: form.value.name.trim(),
   phone: form.value.phone?.trim() || null,

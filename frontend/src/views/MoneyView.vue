@@ -112,28 +112,28 @@
           <p class="text-muted mb-4 hint">{{ t(`money.${action.kind}Hint`) }}</p>
           <v-alert v-if="action.error" type="error" density="compact" class="mb-3">{{ action.error }}</v-alert>
           <template v-if="action.kind === 'transfer'">
-            <v-select v-model="action.from" :items="accountItems" item-title="label" item-value="id" :label="t('money.from')" />
-            <v-select v-model="action.to" :items="accountItems.filter((a) => a.id !== action.from)" item-title="label" item-value="id" :label="t('money.to')" />
-            <v-text-field v-model.number="action.amount" type="number" min="1" :label="t('common.amount')" :suffix="t('common.kip')" :error-messages="fundsMsg" />
+            <v-select v-model="action.from" :items="accountItems" item-title="label" item-value="id" :label="req(t('money.from'))" :error-messages="check.msg('from')" />
+            <v-select v-model="action.to" :items="accountItems.filter((a) => a.id !== action.from)" item-title="label" item-value="id" :label="req(t('money.to'))" :error-messages="check.msg('to')" />
+            <v-text-field v-model.number="action.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
           </template>
           <template v-else-if="action.kind === 'adjust'">
-            <v-select v-model="action.account" :items="accountItems" item-title="label" item-value="id" :label="t('money.account')" />
+            <v-select v-model="action.account" :items="accountItems" item-title="label" item-value="id" :label="req(t('money.account'))" :error-messages="check.msg('account')" />
             <v-btn-toggle v-model="action.source" mandatory density="comfortable" variant="outlined" divided color="primary" class="mb-4">
               <v-btn value="OPENING">{{ t('money.source.OPENING') }}</v-btn>
               <v-btn value="ADJUST">{{ t('money.source.ADJUST') }}</v-btn>
             </v-btn-toggle>
-            <v-text-field v-model.number="action.amount" type="number" :label="t('common.amount')" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint :error-messages="fundsMsg" />
+            <v-text-field v-model.number="action.amount" type="number" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint :error-messages="check.msg('amount', fundsMsg)" />
           </template>
           <template v-else>
-            <v-select v-model="action.account" :items="accountItems.filter((a) => a.type === 'CASH')" item-title="label" item-value="id" :label="t('money.account')" />
-            <v-text-field v-model.number="action.amount" type="number" min="0" :label="t('money.counted')" :suffix="t('common.kip')" />
+            <v-select v-model="action.account" :items="accountItems.filter((a) => a.type === 'CASH')" item-title="label" item-value="id" :label="req(t('money.account'))" :error-messages="check.msg('account')" />
+            <v-text-field v-model.number="action.amount" type="number" min="0" :label="req(t('money.counted'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
           </template>
-          <v-text-field v-model="action.note" :label="t('common.note')" class="mt-2" />
+          <v-text-field v-model="action.note" :label="action.kind === 'adjust' ? req(t('common.note')) : t('common.note')" class="mt-2" :error-messages="check.msg('note')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="action.saving" @click="action.open = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="action.saving" :disabled="!actionValid" @click="submitAction">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="action.saving" @click="check.submit(submitAction)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -157,7 +158,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, shortDateTime } from '@/utils/format';
+import { kip, shortDateTime, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
@@ -237,6 +238,7 @@ function openAction(kind) {
     open: true, kind, from: selectedId.value, to: null, account: kind === 'count' && selected.value?.type !== 'CASH' ? null : selectedId.value,
     source: 'OPENING', amount: null, note: '', saving: false, error: '',
   });
+  check.reset();
 }
 // Money out (a transfer, or a negative adjustment) cannot be more than the account holds
 const shortOf = useFunds();
@@ -246,12 +248,15 @@ const fundsMsg = computed(() => {
   if (action.kind === 'adjust' && action.source === 'ADJUST' && action.amount < 0) return shortOf(accountOf(action.account), -action.amount);
   return '';
 });
-const actionValid = computed(() => {
+const check = useFormCheck(() => {
   const n = action.amount;
-  if (fundsMsg.value) return false;
-  if (action.kind === 'transfer') return action.from && action.to && Number.isInteger(n) && n > 0;
-  if (action.kind === 'adjust') return action.account && Number.isInteger(n) && n !== 0 && action.note.trim();
-  return action.account && Number.isInteger(n) && n >= 0;
+  const funds = fundsMsg.value && { text: fundsMsg.value };
+  if (action.kind === 'transfer') return { from: need(action.from), to: need(action.to), amount: wholeNumber(n), funds };
+  if (action.kind === 'adjust') {
+    const amount = need(n) || (!Number.isInteger(n) && 'integer') || (n === 0 && 'notZero');
+    return { account: need(action.account), amount, note: need(action.note), funds };
+  }
+  return { account: need(action.account), amount: wholeNumber(n, { min: 0 }) };
 });
 
 async function submitAction() {

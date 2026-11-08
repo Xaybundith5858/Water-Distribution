@@ -32,12 +32,12 @@
         <v-card-text class="pt-4">
           <p v-if="addParentName" class="text-muted mb-3">{{ t('places.inside', { name: addParentName }) }}</p>
           <v-alert v-if="addError" type="error" density="compact" class="mb-3">{{ addError }}</v-alert>
-          <v-text-field v-model="addName" :label="t('master.name')" autofocus @keyup.enter="saveAdd" />
+          <v-text-field v-model="addName" :label="`${t('master.name')} *`" autofocus :error-messages="addCheck.msg('name')" @keyup.enter="addCheck.submit(saveAdd)" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="addSaving" @click="adding = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="addSaving" :disabled="!addName.trim()" @click="saveAdd">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="addSaving" @click="addCheck.submit(saveAdd)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -45,6 +45,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -124,8 +125,11 @@ function startAdd(lv) {
   addLevel.value = lv;
   addName.value = '';
   addError.value = '';
+  addCheck.reset();
   adding.value = true;
 }
+
+const addCheck = useFormCheck(() => ({ name: need(addName.value) }));
 
 async function saveAdd() {
   if (!addName.value.trim() || addSaving.value) return;

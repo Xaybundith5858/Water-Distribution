@@ -100,7 +100,7 @@
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-2">
-            <DateField v-model="form.batch_date" :label="t('common.date')" :max="today" />
+            <DateField v-model="form.batch_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('batch_date')" />
             <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" clearable />
           </div>
           <span class="field-label">{{ t('production.howCounted') }}</span>
@@ -114,7 +114,8 @@
             :items="washers"
             item-title="nickname"
             item-value="id"
-            :label="t('production.workers')"
+            :label="req(t('production.workers'))"
+            :error-messages="check.msg('worker_ids')"
             multiple
             chips
             closable-chips
@@ -124,7 +125,7 @@
           <div v-if="countMode === 'each' && form.worker_ids.length" class="counts">
             <div v-for="id in form.worker_ids" :key="id" class="count-row">
               <span class="count-name">{{ washers.find((w) => w.id === id)?.nickname }}</span>
-              <v-text-field v-model.number="counts[id]" type="number" min="1" inputmode="numeric" :label="t('production.tanksDone')" density="compact" hide-details class="count-qty" />
+              <v-text-field v-model.number="counts[id]" type="number" min="1" inputmode="numeric" :label="t('production.tanksDone')" density="compact" hide-details="auto" class="count-qty" :error-messages="check.msg(`c${id}`)" />
             </div>
             <div class="count-row total">
               <span>{{ t('production.qtyWashed') }}</span>
@@ -132,15 +133,16 @@
             </div>
           </div>
           <div class="grid-2 mt-3">
-            <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="t('production.qtyWashed')" :hint="splitHint" persistent-hint />
-            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="capsMsg" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
+            <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="req(t('production.qtyWashed'))" :hint="splitHint" persistent-hint :error-messages="check.msg('qty_washed')" />
+            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
           </div>
           <v-text-field v-model="form.note" :label="t('common.note')" class="mt-3" />
         </v-card-text>
         <v-card-actions>
+          <span class="req-note">{{ t('check.requiredNote') }}</span>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -178,6 +180,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -192,7 +195,7 @@ import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { addDays, kip, monthISO, qty, share, shortDate, todayISO } from '@/utils/format';
+import { addDays, kip, monthISO, qty, share, shortDate, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -298,6 +301,7 @@ watch(formOpen, (open) => {
   for (const k of Object.keys(counts)) delete counts[k];
   countMode.value = 'each';
   formError.value = '';
+  check.reset();
 });
 const okQty = (n) => Number.isInteger(n) && n > 0;
 const eachTotal = computed(() => form.worker_ids.reduce((s, id) => s + (okQty(counts[id]) ? counts[id] : 0), 0));
@@ -319,8 +323,17 @@ async function loadCaps() {
 watch(formOpen, (open) => { if (open) loadCaps(); });
 const capsMsg = computed(() => (capStock.value && Number.isInteger(form.caps_used) && form.caps_used > capStock.value.stock_qty
   ? t('errors.INSUFFICIENT_STOCK', { stock: `${qty(capStock.value.stock_qty)} ${capStock.value.unit}` }) : ''));
-const canSave = computed(() => !capsMsg.value && form.batch_date && form.worker_ids.length > 0
-  && (countMode.value === 'each' ? form.worker_ids.every((id) => okQty(counts[id])) : okQty(form.qty_washed)));
+const check = useFormCheck(() => {
+  const out = {
+    batch_date: need(form.batch_date),
+    worker_ids: !form.worker_ids.length && 'pickWorker',
+    caps_used: wholeNumber(form.caps_used, { min: 0, required: false }),
+    caps: capsMsg.value && { text: capsMsg.value },
+  };
+  if (countMode.value === 'each') form.worker_ids.forEach((id) => { out[`c${id}`] = wholeNumber(counts[id]); });
+  else out.qty_washed = wholeNumber(form.qty_washed);
+  return out;
+});
 
 async function save() {
   saving.value = true;

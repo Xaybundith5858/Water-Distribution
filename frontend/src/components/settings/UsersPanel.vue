@@ -44,9 +44,9 @@
         <DialogHeader :title="editing ? `${t('common.edit')} · ${editing.username}` : t('users.add')" :icon="ICON.user" :disabled="saving" @close="dialog = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
-          <v-text-field v-if="!editing" v-model="form.username" :label="`${t('users.username')} *`" :hint="t('users.usernameHint')" persistent-hint autocomplete="off" class="mb-4" />
-          <PasswordField v-if="!editing" v-model="form.password" :label="`${t('users.password')} *`" class="mb-4" />
-          <v-select v-model="form.role_id" :items="roleItems" :label="`${t('users.role')} *`" :disabled="isSelf" :hint="roleHint" persistent-hint class="mb-4" />
+          <v-text-field v-if="!editing" v-model="form.username" :label="`${t('users.username')} *`" :hint="t('users.usernameHint')" :error-messages="check.msg('username')" persistent-hint autocomplete="off" class="mb-4" />
+          <PasswordField v-if="!editing" v-model="form.password" :label="`${t('users.password')} *`" class="mb-4" :error-messages="check.msg('password')" />
+          <v-select v-model="form.role_id" :items="roleItems" :label="`${t('users.role')} *`" :error-messages="check.msg('role_id')" :disabled="isSelf" :hint="roleHint" persistent-hint class="mb-4" />
           <v-select v-model="form.employee_id" :items="employeeItems" :label="t('users.employee')" :hint="t('users.employeeHint')" persistent-hint clearable />
           <v-switch v-if="editing" v-model="form.is_active" :label="t('master.active')" :disabled="isSelf" color="primary" hide-details density="compact" class="mt-2" />
           <p v-if="isSelf" class="text-muted sub mt-1">{{ t('users.selfHint') }}</p>
@@ -54,7 +54,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="dialog = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -65,12 +65,12 @@
         <DialogHeader :title="`${t('users.resetPassword')} · ${pwUser?.username || ''}`" :icon="ICON.password" :disabled="saving" @close="pwDialog = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="pwError" type="error" density="compact" class="mb-3">{{ pwError }}</v-alert>
-          <PasswordField v-model="newPassword" :label="`${t('users.newPassword')} *`" />
+          <PasswordField v-model="newPassword" :label="`${t('users.newPassword')} *`" :error-messages="pwCheck.msg('password')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="pwDialog = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="newPassword.length < 8" @click="savePassword">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="pwCheck.submit(savePassword)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need } from '@/composables/useFormCheck';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -146,13 +147,20 @@ const form = ref({});
 const saving = ref(false);
 const formError = ref('');
 const isSelf = computed(() => !!editing.value && editing.value.id === auth.user?.id);
-const canSave = computed(() => (editing.value
-  ? !!form.value.role_id
-  : /^[A-Za-z0-9_.-]{3,60}$/.test(form.value.username || '') && (form.value.password || '').length >= 8 && !!form.value.role_id));
+const pwRule = (v) => need(v) || ((v || '').length < 8 && 'passwordMin');
+const check = useFormCheck(() => (editing.value
+  ? { role_id: need(form.value.role_id) }
+  : {
+    username: need(form.value.username) || (!/^[A-Za-z0-9_.-]{3,60}$/.test(form.value.username) && 'username'),
+    password: pwRule(form.value.password),
+    role_id: need(form.value.role_id),
+  }));
+const pwCheck = useFormCheck(() => ({ password: pwRule(newPassword.value) }));
 
 function openCreate() {
   editing.value = null;
   formError.value = '';
+  check.reset();
   form.value = { username: '', password: '', role_id: roles.value.find((r) => r.code === 'STAFF')?.id ?? null, employee_id: null };
   dialog.value = true;
 }
@@ -160,6 +168,7 @@ function openCreate() {
 function openEdit(row) {
   editing.value = row;
   formError.value = '';
+  check.reset();
   form.value = { role_id: row.role_id, employee_id: row.employee_id, is_active: row.is_active };
   dialog.value = true;
 }
@@ -195,6 +204,7 @@ function openPassword(row) {
   pwUser.value = row;
   newPassword.value = '';
   pwError.value = '';
+  pwCheck.reset();
   pwDialog.value = true;
 }
 

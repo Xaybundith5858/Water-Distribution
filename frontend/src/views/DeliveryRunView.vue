@@ -130,12 +130,12 @@
           <div class="reasons">
             <v-chip v-for="r in reasons" :key="r" :variant="skipReason === r ? 'flat' : 'outlined'" :color="skipReason === r ? 'primary' : undefined" @click="skipReason = r">{{ r }}</v-chip>
           </div>
-          <v-text-field v-model="skipReason" :label="t('void.reason')" class="mt-3" hide-details @keyup.enter="skip" />
+          <v-text-field v-model="skipReason" :label="`${t('void.reason')} *`" class="mt-3" hide-details="auto" :error-messages="skipCheck.msg('reason')" @keyup.enter="skipCheck.submit(skip)" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="skipping = null">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!skipReason.trim()" @click="skip">{{ t('delivery.skip') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="skipCheck.submit(skip)">{{ t('delivery.skip') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -147,14 +147,14 @@
         <v-card-text>
           <p class="text-muted hint">{{ t('delivery.addStopHint') }}</p>
           <v-alert v-if="dlgError" type="error" density="compact" class="mb-3">{{ dlgError }}</v-alert>
-          <v-autocomplete v-model="add.customer_id" :items="addable" item-title="label" item-value="id" :label="t('sales.customer')" :loading="customers.loading.value" autofocus />
-          <v-text-field v-model.number="add.qty_planned" type="number" min="1" inputmode="numeric" :label="t('delivery.qtyPlanned')" />
+          <v-autocomplete v-model="add.customer_id" :items="addable" item-title="label" item-value="id" :label="`${t('sales.customer')} *`" :loading="customers.loading.value" autofocus :error-messages="addCheck.msg('customer_id')" />
+          <v-text-field v-model.number="add.qty_planned" type="number" min="1" inputmode="numeric" :label="t('delivery.qtyPlanned')" :error-messages="addCheck.msg('qty_planned')" />
           <v-text-field v-model="add.note" :label="t('common.note')" hide-details />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="addOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!add.customer_id" @click="addStop">{{ t('common.add') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="addCheck.submit(addStop)">{{ t('common.add') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -166,7 +166,7 @@
         <v-card-text>
           <p class="text-muted hint">{{ t('delivery.closeHint') }}</p>
           <v-alert v-if="dlgError" type="error" density="compact" class="mb-3">{{ dlgError }}</v-alert>
-          <v-text-field v-model.number="returned" type="number" min="0" :max="run.qty_loaded" inputmode="numeric" :label="t('delivery.returned')" :suffix="t('common.tanks')" :hint="t('delivery.expectedLeft', { n: Math.max(0, s.tanks_left) })" persistent-hint autofocus />
+          <v-text-field v-model.number="returned" type="number" min="0" :max="run.qty_loaded" inputmode="numeric" :label="`${t('delivery.returned')} *`" :error-messages="closeCheck.msg('returned')" :suffix="t('common.tanks')" :hint="t('delivery.expectedLeft', { n: Math.max(0, s.tanks_left) })" persistent-hint autofocus />
           <v-alert v-if="Number.isInteger(returned) && returned !== Math.max(0, s.tanks_left)" type="warning" variant="tonal" density="compact" class="mt-3">
             {{ t('delivery.returnGap', { n: Math.abs(returned - Math.max(0, s.tanks_left)) }) }}
           </v-alert>
@@ -176,7 +176,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="closeOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!Number.isInteger(returned) || returned < 0 || returned > run.qty_loaded" @click="closeRun">{{ t('delivery.closeRun') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="closeCheck.submit(closeRun)">{{ t('delivery.closeRun') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -186,6 +186,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -298,8 +299,15 @@ function onDelivered(next) {
 function openSkip(st) {
   dlgError.value = '';
   skipReason.value = '';
+  skipCheck.reset();
   skipping.value = st;
 }
+const skipCheck = useFormCheck(() => ({ reason: need(skipReason.value) }));
+const addCheck = useFormCheck(() => ({ customer_id: need(add.customer_id), qty_planned: wholeNumber(add.qty_planned, { required: false }) }));
+const closeCheck = useFormCheck(() => ({
+  returned: wholeNumber(returned.value, { min: 0 }) || (run.value && returned.value > run.value.qty_loaded && { key: 'max', params: { n: run.value.qty_loaded } }),
+}));
+
 async function skip() {
   if (!skipReason.value.trim()) return;
   if (await act(`/stops/${skipping.value.id}/skip`, { reason: skipReason.value.trim() }, t('delivery.skipped'))) skipping.value = null;
@@ -319,6 +327,7 @@ async function move(st, direction) {
 function openAdd() {
   dlgError.value = '';
   Object.assign(add, { customer_id: null, qty_planned: null, note: '' });
+  addCheck.reset();
   customers.refresh();
   addOpen.value = true;
 }
@@ -334,6 +343,7 @@ async function addStop() {
 function openClose() {
   dlgError.value = '';
   returned.value = Math.max(0, s.value.tanks_left);
+  closeCheck.reset();
   closeOpen.value = true;
 }
 async function closeRun() {

@@ -5,18 +5,19 @@
       <v-card-text>
         <p class="text-muted mb-4">{{ t('void.hint') }}</p>
         <v-alert v-if="error" type="error" density="compact" class="mb-3">{{ error }}</v-alert>
-        <v-text-field v-model="reason" :label="t('void.reason')" autofocus :disabled="saving" @keyup.enter="confirm" />
+        <v-text-field v-model="reason" :label="`${t('void.reason')} *`" autofocus :disabled="saving" :error-messages="check.msg('reason')" @keyup.enter="check.submit(confirm)" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="$emit('update:modelValue', false)">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="error" variant="flat" :loading="saving" :disabled="!reason.trim()" @click="confirm">{{ t('void.confirm') }}</v-btn>
+        <v-btn color="error" variant="flat" :loading="saving" @click="check.submit(confirm)">{{ t('void.confirm') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
+import { useFormCheck, need } from '@/composables/useFormCheck';
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useApiError } from '@/composables/useApiError';
@@ -35,11 +36,13 @@ const toMessage = useApiError();
 const reason = ref('');
 const saving = ref(false);
 const error = ref('');
+const check = useFormCheck(() => ({ reason: need(reason.value) }));
 
 watch(() => props.modelValue, (open) => {
   if (open) {
     reason.value = '';
     error.value = '';
+    check.reset();
   }
 });
 

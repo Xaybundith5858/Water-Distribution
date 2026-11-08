@@ -54,22 +54,23 @@
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-2">
-            <DateField v-model="form.expense_date" :label="req(t('common.date'))" :max="today" />
-            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="req(t('expenses.category'))" />
+            <DateField v-model="form.expense_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('expense_date')" />
+            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="req(t('expenses.category'))" :error-messages="check.msg('category_id')" />
           </div>
-          <v-text-field v-model="form.description" :label="req(t('expenses.description'))" autofocus />
+          <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" autofocus />
           <div class="grid-2">
-            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="fundsMsg" />
-            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" />
+            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
-            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="t('expenses.foreignAmount')" :suffix="form.currency" />
+            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
           </div>
           <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable />
         </v-card-text>
         <v-card-actions>
+          <span class="req-note">{{ t('check.requiredNote') }}</span>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -79,6 +80,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -139,11 +141,19 @@ watch(formOpen, (open) => {
   if (!open) return;
   Object.assign(form, { expense_date: today, category_id: null, description: '', amount: null, money_account_id: null, currency: 'LAK', foreign_amount: '', vehicle_id: null });
   formError.value = '';
+  check.reset();
 });
 const shortOf = useFunds();
 const fundsMsg = computed(() => shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), form.amount));
-const canSave = computed(() => form.expense_date && form.category_id && form.description?.trim() && Number.isInteger(form.amount) && form.amount > 0 && !fundsMsg.value
-  && form.money_account_id && (form.currency === 'LAK' || String(form.foreign_amount || '').trim()));
+const check = useFormCheck(() => ({
+  expense_date: need(form.expense_date),
+  category_id: need(form.category_id),
+  description: need(form.description),
+  amount: wholeNumber(form.amount),
+  money_account_id: need(form.money_account_id),
+  foreign_amount: form.currency !== 'LAK' && need(form.foreign_amount),
+  funds: fundsMsg.value && { text: fundsMsg.value },
+}));
 
 async function save() {
   saving.value = true;

@@ -548,3 +548,10 @@ tr:hover .row-act.v-btn,
 .error-state ~ .v-table {
   display: none;
 }
+
+/* "* required" note at the left of a form's buttons */
+.req-note {
+  padding-left: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}

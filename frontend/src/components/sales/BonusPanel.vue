@@ -33,15 +33,15 @@
         <v-card-text class="pt-4">
           <p class="text-muted mb-4">{{ t('bonus.manualHint') }}</p>
           <v-alert v-if="manualError" type="error" density="compact" class="mb-3">{{ manualError }}</v-alert>
-          <v-select v-model="manual.customer_id" :items="agents" item-title="label" item-value="id" :label="t('sales.customer')" />
-          <MonthField v-model="manual.period" :label="t('bonus.period')" />
-          <v-text-field v-model.number="manual.entitled_qty" type="number" min="0" :label="t('bonus.entitled')" />
-          <v-text-field v-model="manual.note" :label="t('common.note')" />
+          <v-select v-model="manual.customer_id" :items="agents" item-title="label" item-value="id" :label="`${t('sales.customer')} *`" :error-messages="manualCheck.msg('customer_id')" />
+          <MonthField v-model="manual.period" :label="`${t('bonus.period')} *`" :error-messages="manualCheck.msg('period')" />
+          <v-text-field v-model.number="manual.entitled_qty" type="number" min="0" :label="`${t('bonus.entitled')} *`" :error-messages="manualCheck.msg('entitled_qty')" />
+          <v-text-field v-model="manual.note" :label="`${t('common.note')} *`" :error-messages="manualCheck.msg('note')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="manualOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="manualSaving" :disabled="!manual.customer_id || !Number.isInteger(manual.entitled_qty) || !manual.note" @click="saveManual">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="manualSaving" @click="manualCheck.submit(saveManual)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -124,8 +125,17 @@ const manualOpen = ref(false);
 const manualSaving = ref(false);
 const manualError = ref('');
 const manual = reactive({ customer_id: null, period: thisMonth, entitled_qty: null, note: '' });
+const manualCheck = useFormCheck(() => ({
+  customer_id: need(manual.customer_id),
+  period: need(manual.period),
+  entitled_qty: wholeNumber(manual.entitled_qty, { min: 0 }),
+  note: need(manual.note),
+}));
 watch(manualOpen, (open) => {
-  if (open) Object.assign(manual, { customer_id: null, period: period.value, entitled_qty: null, note: '' });
+  if (open) {
+    Object.assign(manual, { customer_id: null, period: period.value, entitled_qty: null, note: '' });
+    manualCheck.reset();
+  }
   manualError.value = '';
 });
 

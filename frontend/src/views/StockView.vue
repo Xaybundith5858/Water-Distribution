@@ -94,16 +94,16 @@
           </v-btn-toggle>
           <p class="text-muted hint">{{ t(`stock.modeHint.${adj.mode}`) }}</p>
           <div class="grid-2">
-            <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" :error-messages="stockMsg" autofocus />
-            <DateField v-model="adj.date" :label="t('common.date')" :max="today" />
+            <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" :error-messages="check.msg('qty', stockMsg)" autofocus />
+            <DateField v-model="adj.date" :label="`${t('common.date')} *`" :max="today" :error-messages="check.msg('date')" />
           </div>
-          <v-text-field v-model="adj.note" :label="adj.mode === 'DAMAGE' ? `${t('stock.reason')} *` : t('common.note')" />
+          <v-text-field v-model="adj.note" :label="adj.mode === 'DAMAGE' ? `${t('stock.reason')} *` : t('common.note')" :error-messages="check.msg('note')" />
           <p v-if="preview" class="preview">{{ preview }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="adjusting" @click="adjustOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="adjusting" :disabled="!canAdjustSave" @click="saveAdjust">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="adjusting" @click="check.submit(saveAdjust)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -111,6 +111,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -192,6 +193,7 @@ function openAdjust(item) {
   adjustItem.value = item;
   adjustError.value = '';
   Object.assign(adj, { mode: 'COUNT', qty: '', date: today, note: '' });
+  check.reset();
   adjustOpen.value = true;
 }
 
@@ -205,7 +207,12 @@ const preview = computed(() => {
 // Damage takes stock out: no more than is on hand
 const stockMsg = computed(() => (adj.mode === 'DAMAGE' && adjustItem.value && qtyNum.value > adjustItem.value.stock_qty
   ? t('errors.INSUFFICIENT_STOCK', { stock: `${qty(adjustItem.value.stock_qty)} ${adjustItem.value.unit}` }) : ''));
-const canAdjustSave = computed(() => !stockMsg.value && qtyNum.value !== null && (adj.mode === 'COUNT' || qtyNum.value > 0) && (adj.mode !== 'DAMAGE' || adj.note.trim()) && adj.date);
+const check = useFormCheck(() => ({
+  qty: wholeNumber(adj.qty, { min: adj.mode === 'COUNT' ? 0 : 1 }),
+  date: need(adj.date),
+  note: adj.mode === 'DAMAGE' && need(adj.note),
+  stock: stockMsg.value && { text: stockMsg.value },
+}));
 
 async function saveAdjust() {
   adjusting.value = true;

@@ -65,7 +65,7 @@
                 :class="['readonly-field', { 'span-2': f.wide }]"
               />
               <v-switch v-else-if="f.type === 'bool'" v-model="form[f.key]" :label="t(f.label)" :hint="f.hint ? t(f.hint) : ''" :persistent-hint="!!f.hint" :hide-details="!f.hint" color="primary" density="compact" class="span-2 mb-2" />
-              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :class="{ 'span-2': f.wide }" />
+              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :class="{ 'span-2': f.wide }" :error-messages="check.msg(f.key)" />
               <v-text-field
                 v-else
                 v-model="form[f.key]"
@@ -75,15 +75,17 @@
                 :hint="f.hint ? t(f.hint) : ''"
                 :persistent-hint="!!f.hint"
                 :class="{ 'span-2': f.wide, 'has-hint': f.hint }"
+                :error-messages="check.msg(f.key)"
               />
             </template>
           </div>
           <v-switch v-if="editing" v-model="form.is_active" :label="t('master.active')" color="primary" hide-details density="compact" />
         </v-card-text>
         <v-card-actions>
+          <span v-if="formFields.some((f) => f.required)" class="req-note">{{ t('check.requiredNote') }}</span>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="dialog = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -91,6 +93,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -170,9 +173,24 @@ const form = ref({});
 const saving = ref(false);
 const formError = ref('');
 
+// Required fields, and numbers that must be whole and not negative
+const check = useFormCheck(() => Object.fromEntries(formFields.value
+  .filter((f) => !f.readonly && !['slot', 'bool'].includes(f.type) && !(f.createOnly && editing.value))
+  .map((f) => {
+    const v = form.value[f.key];
+    if (['lak', 'int'].includes(f.type)) return [f.key, wholeNumber(v, { min: 0, required: !!f.required })];
+    if (f.type === 'bp') {
+      if (v === null || v === undefined || String(v).trim() === '') return [f.key, f.required && 'required'];
+      const n = Number(v);
+      return [f.key, !Number.isFinite(n) || n < 0 || n > 100 ? 'percent' : false];
+    }
+    return [f.key, f.required && need(v)];
+  })));
+
 function edit(row) {
   editing.value = row;
   formError.value = '';
+  check.reset();
   const next = {};
   for (const f of formFields.value) {
     const v = row ? row[f.key] : f.default;
@@ -216,6 +234,7 @@ async function save() {
     emit('saved', row);
     list.load();
   } catch (err) {
+    check.fromServer(err);
     formError.value = toMessage(err);
   } finally {
     saving.value = false;

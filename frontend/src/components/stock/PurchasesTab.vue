@@ -42,25 +42,25 @@
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-3">
-            <DateField v-model="form.purchased_at" :label="`${t('common.date')} *`" :max="today" />
+            <DateField v-model="form.purchased_at" :label="`${t('common.date')} *`" :max="today" :error-messages="check.msg('purchased_at')" />
             <v-select v-model="form.supplier_id" :items="suppliers.items.value" item-title="name" item-value="id" :label="t('purchases.supplier')" clearable />
-            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="`${t('purchases.category')} *`" />
+            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="`${t('purchases.category')} *`" :error-messages="check.msg('category_id')" />
           </div>
 
           <div class="items-head text-muted">{{ t('sales.items') }}</div>
           <div v-for="(it, i) in form.items" :key="it.key" class="item-row">
-            <v-select v-model="it.product_id" :items="productItems" item-title="title" item-value="value" :label="req(t('sales.product'))" density="compact" hide-details class="prod" />
-            <v-text-field v-model="it.qty" type="number" min="1" :label="req(t('sales.qty'))" density="compact" hide-details class="small" />
-            <v-text-field v-model="it.unit_cost" type="number" min="0" :label="req(t('purchases.unitCost'))" :suffix="t('common.kip')" density="compact" hide-details class="small" />
+            <v-select v-model="it.product_id" :items="productItems" item-title="title" item-value="value" :label="req(t('sales.product'))" density="compact" hide-details="auto" class="prod" :error-messages="check.msg(`p${i}`)" />
+            <v-text-field v-model="it.qty" type="number" min="1" :label="req(t('sales.qty'))" density="compact" hide-details="auto" class="small" :error-messages="check.msg(`q${i}`)" />
+            <v-text-field v-model="it.unit_cost" type="number" min="0" :label="req(t('purchases.unitCost'))" :suffix="t('common.kip')" density="compact" hide-details="auto" class="small" :error-messages="check.msg(`c${i}`)" />
             <span class="num line">{{ lineTotal(it) === null ? '' : kip(lineTotal(it)) }}</span>
             <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
           </div>
           <v-btn variant="text" size="small" prepend-icon="mdi-plus" class="mb-3" @click="addItem">{{ t('sales.addItem') }}</v-btn>
 
           <div class="grid-3">
-            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="`${t('expenses.paidFrom')} *`" :error-messages="fundsMsg" />
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="`${t('expenses.paidFrom')} *`" :error-messages="check.msg('money_account_id', fundsMsg)" />
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
-            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="`${t('expenses.foreignAmount')} *`" :suffix="form.currency" />
+            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="`${t('expenses.foreignAmount')} *`" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
           </div>
           <v-text-field v-model="form.note" :label="t('common.note')" />
           <div class="total-row">
@@ -70,9 +70,10 @@
           <p class="text-muted hint">{{ t('purchases.hint') }}</p>
         </v-card-text>
         <v-card-actions>
+          <span class="req-note">{{ t('check.requiredNote') }}</span>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!canSave" @click="save">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -124,6 +125,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -175,6 +177,7 @@ function openForm() {
   const material = categories.items.value.find((c) => c.code === 'MATERIAL');
   Object.assign(form, { purchased_at: today, supplier_id: null, category_id: material?.id ?? null, money_account_id: null, currency: 'LAK', foreign_amount: '', note: '', items: [newItem()] });
   formError.value = '';
+  check.reset();
   formOpen.value = true;
 }
 
@@ -183,10 +186,26 @@ const lineTotal = (it) => (whole(it.qty) !== null && whole(it.unit_cost) !== nul
 const total = computed(() => (form.items.every((it) => lineTotal(it) !== null) ? form.items.reduce((s, it) => s + lineTotal(it), 0) : null));
 const shortOf = useFunds();
 const fundsMsg = computed(() => shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), total.value));
-const canSave = computed(() => form.purchased_at && form.category_id && form.money_account_id && !fundsMsg.value
-  && form.items.every((it) => it.product_id && whole(it.qty) > 0 && whole(it.unit_cost) !== null)
-  && new Set(form.items.map((it) => it.product_id)).size === form.items.length
-  && total.value > 0 && (form.currency === 'LAK' || String(form.foreign_amount || '').trim()));
+const check = useFormCheck(() => {
+  const out = {
+    purchased_at: need(form.purchased_at),
+    category_id: need(form.category_id),
+    money_account_id: need(form.money_account_id),
+    foreign_amount: form.currency !== 'LAK' && need(form.foreign_amount),
+  };
+  const seen = new Set();
+  form.items.forEach((it, i) => {
+    out[`p${i}`] = need(it.product_id) || (seen.has(it.product_id) && 'sameProduct');
+    seen.add(it.product_id);
+    out[`q${i}`] = wholeNumber(it.qty);
+    out[`c${i}`] = wholeNumber(it.unit_cost, { min: 0 });
+  });
+  if (!Object.values(out).some(Boolean)) {
+    if (!(total.value > 0)) out.total = 'totalZero';
+    else if (fundsMsg.value) out.funds = { text: fundsMsg.value };
+  }
+  return out;
+});
 
 async function save() {
   saving.value = true;
@@ -259,11 +278,12 @@ defineExpose({ openForm });
   display: grid;
   grid-template-columns: minmax(0, 1fr) 90px 140px 100px 36px;
   gap: var(--sp-2);
-  align-items: center;
+  align-items: start;
   margin-bottom: var(--sp-2);
 }
 .item-row .line {
   text-align: right;
+  line-height: 40px;
 }
 .total-row {
   display: flex;

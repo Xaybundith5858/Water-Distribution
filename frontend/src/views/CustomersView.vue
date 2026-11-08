@@ -46,10 +46,10 @@
           <p class="text-muted hint">{{ t('customers.priceHint') }}</p>
           <v-alert v-if="priceError" type="error" density="compact" class="mb-3">{{ priceError }}</v-alert>
           <div v-if="auth.can('customers.manage')" class="price-form">
-            <v-select v-model="newPrice.product_id" :items="sellable" item-title="name" item-value="id" :label="t('sales.product')" density="compact" hide-details />
-            <v-text-field v-model.number="newPrice.price" type="number" min="0" :label="t('sales.unitPrice')" :suffix="t('common.kip')" density="compact" hide-details />
-            <DateField v-model="newPrice.effective_from" :label="t('customers.effectiveFrom')" density="compact" hide-details />
-            <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="priceSaving" :disabled="!newPrice.product_id || !Number.isInteger(newPrice.price) || !newPrice.effective_from" @click="savePrice">{{ t('common.save') }}</v-btn>
+            <v-select v-model="newPrice.product_id" :items="sellable" item-title="name" item-value="id" :label="req(t('sales.product'))" density="compact" hide-details="auto" :error-messages="priceCheck.msg('product_id')" />
+            <v-text-field v-model.number="newPrice.price" type="number" min="0" :label="req(t('sales.unitPrice'))" :suffix="t('common.kip')" density="compact" hide-details="auto" :error-messages="priceCheck.msg('price')" />
+            <DateField v-model="newPrice.effective_from" :label="req(t('customers.effectiveFrom'))" density="compact" hide-details="auto" :error-messages="priceCheck.msg('effective_from')" />
+            <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="priceSaving" @click="priceCheck.submit(savePrice)">{{ t('common.save') }}</v-btn>
           </div>
           <v-table density="compact">
             <thead>
@@ -75,6 +75,7 @@
 </template>
 
 <script setup>
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -90,7 +91,7 @@ import OpeningTanks from '@/components/customers/OpeningTanks.vue';
 import ImportDialog from '@/components/customers/ImportDialog.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import DuplicatesDialog from '@/components/customers/DuplicatesDialog.vue';
-import { kip, shortDate, todayISO } from '@/utils/format';
+import { kip, shortDate, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -167,6 +168,11 @@ const pricesLoading = ref(false);
 const priceError = ref('');
 const priceSaving = ref(false);
 const newPrice = reactive({ product_id: null, price: null, effective_from: todayISO() });
+const priceCheck = useFormCheck(() => ({
+  product_id: need(newPrice.product_id),
+  price: wholeNumber(newPrice.price, { min: 0 }),
+  effective_from: need(newPrice.effective_from),
+}));
 const sellable = computed(() => products.items.value.filter((p) => p.is_sellable));
 const today = todayISO();
 
@@ -200,6 +206,7 @@ watch(priceFor, (c) => {
   if (!c) return;
   const kind = c.category === 'AGENT' ? 'FILL' : 'WATER';
   Object.assign(newPrice, { product_id: sellable.value.find((p) => p.kind === kind)?.id ?? null, price: null, effective_from: today });
+  priceCheck.reset();
   loadPrices();
 });
 
@@ -210,6 +217,7 @@ async function savePrice() {
     await api(`/customers/${priceFor.value.id}/prices`, { method: 'POST', body: { ...newPrice } });
     notify.success(t('common.saved'));
     newPrice.price = null;
+    priceCheck.reset();
     await loadPrices();
   } catch (err) {
     priceError.value = toMessage(err);
