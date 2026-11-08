@@ -22,14 +22,13 @@ export function useFormCheck(rules) {
     if (v.text) return v.text;
     return t(v.key.includes('.') ? v.key : `check.${v.key}`, v.params || {});
   };
-  // `always`: a message shown even before Save (e.g. not enough money in the account)
+  // `always`: a message shown even before Save (e.g. not enough money in the account).
+  // A wrongly typed value (-3, 2.5, letters in a phone) shows at once; a missing one waits for Save.
   const msg = (field, always) => {
     const out = [];
     if (server.value[field]) out.push(text(server.value[field]));
-    if (tried.value) {
-      const v = problems.value.find(([k]) => k === field)?.[1];
-      if (v) out.push(text(v));
-    }
+    const v = problems.value.find(([k]) => k === field)?.[1];
+    if (v && (tried.value || INSTANT.has(typeof v === 'string' ? v : v.key))) out.push(text(v));
     if (always && !out.includes(always)) out.push(always);
     return out;
   };
@@ -64,14 +63,18 @@ export function useFormCheck(rules) {
   return { ok, tried, msg, submit, reset, fromServer };
 }
 
+// Problems about what was typed, not what is missing: shown while typing
+const INSTANT = new Set(['integer', 'positive', 'min', 'max', 'phone', 'number', 'range', 'percent', 'notZero']);
+
 // Common checks, so every form words them the same way
 export const need = (v) => (v === null || v === undefined || String(v).trim() === '' ? 'required' : false);
-// A whole number above zero (kip, tanks); `min` 0 allows zero
-export const wholeNumber = (v, { min = 1, required = true } = {}) => {
+// A whole number above zero (kip, tanks); `min` 0 allows zero; `max` caps it (default: safe for the database)
+export const wholeNumber = (v, { min = 1, max = Number.MAX_SAFE_INTEGER, required = true } = {}) => {
   if (v === null || v === undefined || String(v).trim() === '') return required ? 'required' : false;
   const n = Number(v);
   if (!Number.isInteger(n)) return 'integer';
   if (n < min) return min === 1 ? 'positive' : { key: 'min', params: { n: min } };
+  if (n > max) return { key: 'max', params: { n: max.toLocaleString('en-US') } };
   return false;
 };
 // Optional phone: blank is fine; otherwise digits with spaces + - ( ) . and 6-15 digits

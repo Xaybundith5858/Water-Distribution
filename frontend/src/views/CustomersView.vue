@@ -122,7 +122,7 @@ const fields = [
   { key: 'village_id', type: 'slot', label: 'places.village' },
   { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', ') },
   { key: 'deposit_required', label: 'tanks.depositRequired', type: 'bool' },
-  { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true, rule: (v, c) => c.category === 'RETAIL' && wholeNumber(v, { min: 0, required: false }) },
+  { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true, rule: (v, c) => c.category === 'RETAIL' && wholeNumber(v, { min: 0, max: 100000, required: false }) },
   { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true, rule: (v, c) => c.category === 'RETAIL' && c.deposit_required && wholeNumber(v, { min: 0, required: false }) },
   { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
   { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int' },
