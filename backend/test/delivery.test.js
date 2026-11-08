@@ -306,6 +306,31 @@ describe('delivery queue', () => {
     assert.equal((await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}`)).body.data.find((x) => x.id === c.second.id).on_run, null);
   });
 
+  test('a customer left over twice shows once in the carry-over list, as the latest stop', async () => {
+    const base = { run_date: '2026-12-03', qty_loaded: 5, vehicle_id: vehicle.id, driver_id: driver.id };
+    const waitingFor = async (id) => (await admin.get('/delivery/carryover')).body.data.filter((s) => s.customer_id === id);
+    // Run X closes without reaching ທ້າວ ສີ: he waits once
+    const x = (await admin.post('/delivery/runs', { ...base, shift: 'MORNING', customer_ids: [c.other.id] })).body;
+    assert.equal((await admin.post(`/delivery/runs/${x.id}/close`, { qty_returned_full: 5 })).status, 200);
+    const oldStop = (await waitingFor(c.other.id))[0];
+    assert.equal(oldStop.run.run_no, x.run_no);
+    // Run Y picks him from the village list instead of the leftover: while Y is out he is not waiting
+    const y = (await admin.post('/delivery/runs', { ...base, shift: 'EVENING', customer_ids: [c.other.id] })).body;
+    assert.deepEqual(await waitingFor(c.other.id), []);
+    // Y closes without reaching him again: one row, from Y, not two
+    assert.equal((await admin.post(`/delivery/runs/${y.id}/close`, { qty_returned_full: 5 })).status, 200);
+    const rows = await waitingFor(c.other.id);
+    assert.deepEqual(rows.map((s) => s.run.run_no), [y.run_no]);
+    // The settled leftover from X cannot be carried any more; the latest one can
+    const z = { ...base, run_date: '2026-12-04', shift: 'MORNING' };
+    const stale = await admin.post('/delivery/runs', { ...z, carry_ids: [oldStop.id] });
+    assert.equal(stale.status, 400, JSON.stringify(stale.body));
+    const ok = await admin.post('/delivery/runs', { ...z, carry_ids: [rows[0].id] });
+    assert.equal(ok.status, 201, JSON.stringify(ok.body));
+    assert.equal(ok.body.stops[0].carried_from_id, rows[0].id);
+    assert.equal((await admin.post(`/delivery/runs/${ok.body.id}/void`, { reason: 'ທົດສອບຄ້າງຊ້ຳ' })).status, 200);
+  });
+
   test('tanks a short stop still owes wait in the carry-over list and go on the next run', async () => {
     const runA = (await admin.post('/delivery/runs', { run_date: '2026-12-01', shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 4, customer_ids: [c.first.id] })).body;
     const stop = runA.stops[0];

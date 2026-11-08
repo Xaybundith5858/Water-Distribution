@@ -66,10 +66,19 @@ async function routeCustomers(query) {
 }
 
 // Stops waiting for a later run that none has picked up yet: CARRIED (not reached) and DELIVERED short
-// (qty_owed tanks still to bring; the new stop plans just those)
+// (qty_owed tanks still to bring; the new stop plans just those).
+// Only a customer's latest stop can wait: once the customer is on a later run (picked from the village
+// list, delivered, skipped or still pending) the older leftover is settled, so each customer shows once.
+const WAITING = () => ({
+  [Op.or]: [{ status: 'CARRIED' }, { status: 'DELIVERED', qty_owed: { [Op.gt]: 0 } }],
+  id: {
+    [Op.notIn]: sequelize.literal('(SELECT carried_from_id FROM delivery_stops WHERE carried_from_id IS NOT NULL)'),
+    [Op.in]: sequelize.literal('(SELECT MAX(id) FROM delivery_stops GROUP BY customer_id)'),
+  },
+});
 async function carryover() {
   const stops = await DeliveryStop.findAll({
-    where: { [Op.or]: [{ status: 'CARRIED' }, { status: 'DELIVERED', qty_owed: { [Op.gt]: 0 } }], id: { [Op.notIn]: sequelize.literal('(SELECT carried_from_id FROM delivery_stops WHERE carried_from_id IS NOT NULL)') } },
+    where: WAITING(),
     include: [
       customerInclude(),
       { model: DeliveryRun, as: 'run', attributes: ['id', 'run_no', 'run_date', 'shift'] },
@@ -167,10 +176,13 @@ async function createRun(body, ctx) {
     let seq = 0;
     for (const carryId of carryIds) {
       const from = await DeliveryStop.findByPk(carryId, { transaction: t, lock: t.LOCK.UPDATE });
-      const owed = from && from.status === 'DELIVERED' && from.qty_owed > 0;
-      if (!from || (from.status !== 'CARRIED' && !owed)) throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
+      if (!from) throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
+      const owed = from.status === 'DELIVERED' && from.qty_owed > 0;
       const taken = await DeliveryStop.count({ where: { carried_from_id: from.id }, transaction: t });
       if (taken) throw AppError.conflict(`carry_ids: stop ${carryId} is already on another run`);
+      // Same rule as the carry-over list: still waiting and the customer's latest stop
+      const waiting = await DeliveryStop.count({ where: { ...WAITING(), id: { ...WAITING().id, [Op.eq]: from.id } }, transaction: t });
+      if (!waiting) throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
       if (seen.has(from.customer_id)) throw AppError.badRequest(`carry_ids: customer ${from.customer_id} appears twice`);
       await retailCustomer(from.customer_id, t);
       await notOnOtherRun(t, from.customer_id, run.id);
