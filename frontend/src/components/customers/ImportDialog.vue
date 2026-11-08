@@ -121,7 +121,6 @@ import { useI18n } from 'vue-i18n';
 import { api, ApiError } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
-import { clearLookups } from '@/composables/useLookups';
 import { downloadXlsx, readXlsx } from '@/utils/excel';
 import { shortDateTime } from '@/utils/format';
 import { COLUMNS, FIELD_COLUMN, headerIndex, makeParser } from './importColumns';
@@ -227,7 +226,6 @@ async function save() {
   error.value = '';
   try {
     const out = await api('/customers/import', { method: 'POST', body: { rows: rows.value, file_name: fileName.value } });
-    clearLookups();
     notify.success(t('import.done', { n: out.total }));
     emit('done');
     saving.value = false;
@@ -261,7 +259,6 @@ watch(tab, (v) => { if (v === 'history') loadHistory(); });
 const undo = async (reason) => (await api(`/customers/import-batches/${undoFor.value.id}/undo`, { method: 'POST', body: { reason } })).data;
 function undone(list) {
   history.value = list;
-  clearLookups();
   notify.success(t('import.undone'));
   emit('done');
 }

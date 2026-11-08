@@ -104,7 +104,6 @@ import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useApiError } from '@/composables/useApiError';
-import { clearLookups } from '@/composables/useLookups';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import { kip } from '@/utils/format';
@@ -235,7 +234,6 @@ async function save() {
       ? await api(`/master/${props.entity}/${editing.value.id}`, { method: 'PATCH', body })
       : await api(`/master/${props.entity}`, { method: 'POST', body });
     dialog.value = false;
-    clearLookups();
     notify.success(t('common.saved'));
     emit('saved', row);
     list.load();

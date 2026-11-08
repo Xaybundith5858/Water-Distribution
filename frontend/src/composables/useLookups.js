@@ -1,8 +1,9 @@
-import { ref } from 'vue';
-import { api } from '@/api/http';
+import { getCurrentScope, onScopeDispose, ref } from 'vue';
+import { api, setWriteHandler } from '@/api/http';
 
-// Active reference lists for selects. Cached per session; call refresh() after editing master data.
-const cache = {};
+// Active reference lists for selects (staff, accounts, customers...). One shared list per entity:
+// every select that uses it sees the same rows, so a change saved anywhere shows everywhere at once.
+const entries = {};
 
 // Every page: the API gives at most 200 rows a call, and a select must offer all of them
 // (a 201st customer must still be selectable at a sale)
@@ -15,28 +16,71 @@ async function fetchAll(entity, extra = '') {
   }
 }
 
-export function useLookup(entity, extra = '') {
+function entry(entity, extra) {
   const key = `${entity}${extra}`;
-  const items = ref(cache[key] || []);
-  const loading = ref(false);
-  const error = ref(null);
+  if (!entries[key]) entries[key] = { entity, extra, items: ref([]), loading: ref(false), error: ref(null), users: 0, stale: true, seq: 0 };
+  return entries[key];
+}
 
-  async function refresh() {
-    loading.value = true;
-    error.value = null;
-    try {
-      cache[key] = await fetchAll(entity, extra);
-      items.value = cache[key];
-    } catch (err) {
-      error.value = err;
-    } finally {
-      loading.value = false;
+async function load(e) {
+  const mine = ++e.seq;
+  e.stale = false;
+  e.loading.value = true;
+  e.error.value = null;
+  try {
+    const rows = await fetchAll(e.entity, e.extra);
+    if (mine === e.seq) e.items.value = rows;
+  } catch (err) {
+    if (mine === e.seq) {
+      e.error.value = err;
+      e.stale = true;
     }
+  } finally {
+    if (mine === e.seq) e.loading.value = false;
   }
-  if (!cache[key]) refresh();
-  return { items, loading, error, refresh };
 }
 
-export function clearLookups() {
-  for (const k of Object.keys(cache)) delete cache[k];
+export function useLookup(entity, extra = '') {
+  const e = entry(entity, extra);
+  e.users += 1;
+  if (getCurrentScope()) onScopeDispose(() => { e.users -= 1; });
+  if (e.stale) load(e);
+  return { items: e.items, loading: e.loading, error: e.error, refresh: () => load(e) };
 }
+
+// These lists changed: the ones on screen reload now, the others on their next use.
+// No argument = all of them.
+export function refreshLookups(entities) {
+  for (const e of Object.values(entries)) {
+    if (entities && !entities.includes(e.entity)) continue;
+    e.stale = true;
+    if (e.users > 0) load(e);
+  }
+}
+
+// Logout: forget every row (the next user may see less)
+export function clearLookups() {
+  for (const e of Object.values(entries)) {
+    e.seq += 1;
+    e.items.value = [];
+    e.loading.value = false;
+    e.stale = true;
+    if (e.users > 0) load(e);
+  }
+}
+
+// Which lists a successful save may have changed. Account balances move with almost every document
+// (they drive the "not enough money" warnings), so any save refreshes them; the list is short.
+function changedBy(path) {
+  if (path.startsWith('/auth') || path.startsWith('/sales/quote')) return [];
+  const out = ['money-accounts'];
+  const master = path.match(/^\/master\/([a-z-]+)/);
+  if (master) out.push(master[1]);
+  if (path.startsWith('/customers')) out.push('customers');
+  if (/^\/(stock|purchases|production)\b/.test(path)) out.push('products');
+  return out;
+}
+setWriteHandler((path) => {
+  const list = changedBy(path);
+  if (list.length) refreshLookups(list);
+});

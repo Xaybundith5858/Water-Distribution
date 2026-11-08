@@ -28,6 +28,11 @@ export function setToken(token) {
 }
 
 let onUnauthorized = () => {};
+// Told about every successful save (not GET), so cached select lists can reload
+let onWrite = () => {};
+export function setWriteHandler(fn) {
+  onWrite = fn;
+}
 export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
@@ -51,5 +56,6 @@ export async function api(path, { method = 'GET', body } = {}) {
     const err = data?.error || {};
     throw new ApiError(res.status, err.code || 'HTTP_ERROR', err.message || res.statusText, err.details);
   }
+  if (method !== 'GET') onWrite(path);
   return data;
 }
