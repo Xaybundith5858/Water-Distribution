@@ -93,24 +93,27 @@
         <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" />
 
         <v-checkbox v-model="payNow" :label="t('sales.payNow')" hide-details density="compact" :disabled="!quote || quote.totals.grand_total === 0" />
-        <div v-if="payNow" class="form-grid">
-          <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
-          <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
-          <v-text-field v-model.number="pay.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('pay_amount')" />
-        </div>
+        <template v-if="payNow">
+          <div class="form-grid">
+            <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
+            <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
+          </div>
+          <PayAmount v-model="pay.amount" v-model:part="pay.part" :total="quote?.totals.grand_total ?? null" :label="req(t('common.amount'))" :error-messages="check.msg('pay_amount')" class="pay-box" />
+        </template>
       </v-card-text>
       <v-card-actions>
         <span class="req-note">{{ t('check.requiredNote') }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
+      <ConfirmMoney v-model="confirming" :title="t('pay.confirmTitle')" :rows="confirmRows" @confirm="save" />
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
-import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
+import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -122,6 +125,8 @@ import TankSwap from './TankSwap.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
+import PayAmount from '@/components/PayAmount.vue';
+import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -155,7 +160,8 @@ const blank = () => ({
 });
 const form = reactive(blank());
 const payNow = ref(false);
-const pay = reactive({ method: 'CASH', money_account_id: null, amount: null });
+const pay = reactive({ method: 'CASH', money_account_id: null, amount: null, part: false });
+const confirming = ref(false);
 const quote = ref(null);
 const quoteError = ref('');
 const quoting = ref(false);
@@ -187,23 +193,21 @@ watch(() => props.modelValue, (open) => {
   if (!open) return;
   Object.assign(form, blank());
   payNow.value = false;
-  Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null });
+  Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
+  confirming.value = false;
   quote.value = null;
   error.value = '';
   quoteError.value = '';
   check.reset();
 });
 
+// Paying in full is the default each time; PayAmount keeps the amount equal to the bill total
+// (quantity, discount, tanks) so an old total is never saved by mistake as a part payment
 watch(payNow, (on) => {
   if (on) {
-    pay.amount = quote.value?.totals.grand_total ?? null;
+    pay.part = false;
     if (!pay.money_account_id) pay.money_account_id = accountItems.value[0]?.id ?? null;
   }
-});
-// The bill changed (quantity, discount, tanks) while pay-now is ticked: the amount follows the new total,
-// so an old total is never saved by mistake as a part payment
-watch(() => quote.value?.totals.grand_total, (total) => {
-  if (payNow.value && total != null) pay.amount = total;
 });
 
 function addItem() {
@@ -257,7 +261,7 @@ const check = useFormCheck(() => {
   if (canDiscount && quote.value) out.discount = wholeNumber(form.discount, { min: 0, required: false });
   if (payNow.value) {
     out.pay_account = need(pay.money_account_id);
-    out.pay_amount = wholeNumber(pay.amount);
+    out.pay_amount = pay.part ? partPay(pay.amount, quote.value?.totals.grand_total ?? 0) : !!quote.value && quote.value.totals.grand_total <= 0 && 'check.totalZero';
   }
   // The price preview must be back (and fine) before saving; only worth saying once the fields are right
   if (!Object.values(out).some(Boolean)) {
@@ -266,6 +270,20 @@ const check = useFormCheck(() => {
   }
   return out;
 });
+
+// A part payment leaves a debt: show taken / total / still owed once more before saving
+const confirmRows = computed(() => {
+  const total = quote.value?.totals.grand_total ?? 0;
+  return [
+    { label: t('sales.grandTotal'), amount: total },
+    { label: t('pay.taken'), amount: pay.amount || 0 },
+    { label: t('pay.stillOwed'), amount: total - (pay.amount || 0), strong: true },
+  ];
+});
+function trySave() {
+  if (payNow.value && pay.part) confirming.value = true;
+  else save();
+}
 
 async function save() {
   saving.value = true;
@@ -372,6 +390,9 @@ function close() {
 }
 .discount {
   width: 140px;
+}
+.pay-box {
+  margin-top: var(--sp-2);
 }
 .grand {
   font-size: var(--fs-lg);

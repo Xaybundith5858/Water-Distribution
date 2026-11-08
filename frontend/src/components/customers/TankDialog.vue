@@ -52,11 +52,18 @@
                 :label="`${t('tanks.depositHeld')} *`"
                 :error-messages="adjCheck.msg('deposit_balance')"
                 :suffix="t('common.kip')"
-                :hint="data.customer.deposit_required ? (data.deposit_rate ? t('tanks.depositAuto', { n: adjCount, rate: kip(data.deposit_rate) }) : t('tanks.depositNoRate')) : ''"
+                :readonly="adjLocked"
+                :class="{ locked: adjLocked }"
+                :prepend-inner-icon="adjLocked ? 'mdi-lock-outline' : undefined"
+                :hint="!data.customer.deposit_required ? '' : !data.deposit_rate ? t('tanks.depositNoRate') : adjLocked ? t('tanks.depositLocked', { n: adjCount, rate: kip(data.deposit_rate) }) : t('tanks.depositManual', { rate: kip(data.deposit_rate) })"
                 persistent-hint
                 hide-details="auto"
-                @update:model-value="adjTyped = true"
-              />
+              >
+                <template v-if="adjFollows" #append-inner>
+                  <v-btn v-if="adjLocked" icon="mdi-pencil-outline" size="small" density="comfortable" variant="tonal" color="primary" :aria-label="t('tanks.editDeposit')" :title="t('tanks.editDeposit')" @click="adjTyped = true" />
+                  <v-btn v-else icon="mdi-restore" size="small" density="comfortable" variant="text" :aria-label="t('tanks.autoDeposit')" :title="t('tanks.autoDeposit')" @click="adjUseRate" />
+                </template>
+              </v-text-field>
               <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" :error-messages="adjCheck.msg('note')" />
             </div>
             <div class="panel-actions">
@@ -122,14 +129,19 @@ const error = ref('');
 const mode = ref(null);
 const ret = reactive({ qty: 1, money_account_id: null, note: '' });
 const adj = reactive({ tanks_held: 0, deposit_balance: 0, note: '' });
-// For deposit customers the deposit follows tanks x rate until it is typed (an older rate)
+// For deposit customers the deposit is locked to tanks x rate; "edit" unlocks it for an older rate
 const adjTyped = ref(false);
 const adjCount = computed(() => (Number.isInteger(adj.tanks_held) && adj.tanks_held > 0 ? adj.tanks_held : 0));
-watch(() => adj.tanks_held, () => {
-  const c = data.value?.customer;
-  if (adjTyped.value || !c?.deposit_required) return;
-  adj.deposit_balance = adjCount.value * data.value.deposit_rate;
-});
+const adjFollows = computed(() => !!data.value?.customer?.deposit_required && !!data.value?.deposit_rate);
+const adjLocked = computed(() => adjFollows.value && !adjTyped.value);
+function adjFollow() {
+  if (adjLocked.value) adj.deposit_balance = adjCount.value * data.value.deposit_rate;
+}
+function adjUseRate() {
+  adjTyped.value = false;
+  adjFollow();
+}
+watch(() => adj.tanks_held, adjFollow);
 
 async function load() {
   loading.value = true;
@@ -150,7 +162,8 @@ function reset() {
   Object.assign(adj, { tanks_held: c?.tanks_held ?? 0, deposit_balance: c?.deposit_balance ?? 0, note: '' });
   retCheck.reset();
   adjCheck.reset();
-  adjTyped.value = false;
+  // A deposit already held at an older rate opens unlocked, so it is not silently recomputed
+  adjTyped.value = !!c && adjFollows.value && c.deposit_balance !== (c.tanks_held || 0) * data.value.deposit_rate;
 }
 
 watch(() => props.customer, async (c) => {
@@ -241,6 +254,9 @@ const signed = (n, money = false) => `${n > 0 ? '+' : ''}${money ? kip(n) : n}`;
 .hint {
   font-size: var(--fs-xs);
   margin-bottom: var(--sp-3);
+}
+.locked :deep(.v-field) {
+  background: var(--c-bg);
 }
 .form-row {
   display: grid;

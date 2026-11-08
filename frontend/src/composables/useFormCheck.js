@@ -64,7 +64,7 @@ export function useFormCheck(rules) {
 }
 
 // Problems about what was typed, not what is missing: shown while typing
-const INSTANT = new Set(['integer', 'positive', 'min', 'max', 'phone', 'number', 'range', 'percent', 'notZero']);
+const INSTANT = new Set(['integer', 'positive', 'min', 'max', 'phone', 'number', 'range', 'percent', 'notZero', 'partLess']);
 
 // Common checks, so every form words them the same way
 export const need = (v) => (v === null || v === undefined || String(v).trim() === '' ? 'required' : false);
@@ -77,6 +77,8 @@ export const wholeNumber = (v, { min = 1, max = Number.MAX_SAFE_INTEGER, require
   if (n > max) return { key: 'max', params: { n: max.toLocaleString('en-US') } };
   return false;
 };
+// Part of a bill: a whole number above zero and below the total (all of it is "pay in full")
+export const partPay = (v, total) => wholeNumber(v) || (Number(v) >= total && { key: 'partLess', params: { n: Number(total).toLocaleString('en-US') } });
 // Optional phone: blank is fine; otherwise digits with spaces + - ( ) . and 6-15 digits
 export const phoneNumber = (v) => {
   if (v === null || v === undefined || String(v).trim() === '') return false;

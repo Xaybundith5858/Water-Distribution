@@ -67,23 +67,24 @@
             <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
             <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
           </v-btn-toggle>
-          <div v-if="payMode !== 'LATER'" class="pay-grid" :class="{ single: accountItems.length === 1 }">
+          <template v-if="payMode !== 'LATER'">
             <v-select v-if="accountItems.length !== 1" v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('account')" />
-            <v-text-field v-model.number="amount" type="number" min="1" inputmode="numeric" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
-          </div>
+            <PayAmount v-model="amount" v-model:part="part" :total="quote.totals.grand_total" :label="req(t('common.amount'))" :error-messages="check.msg('amount')" />
+          </template>
         </template>
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" size="large" :loading="saving" prepend-icon="mdi-check" @click="check.submit(save)">{{ t('delivery.deliver') }}</v-btn>
+        <v-btn color="primary" variant="flat" size="large" :loading="saving" prepend-icon="mdi-check" @click="check.submit(trySave)">{{ t('delivery.deliver') }}</v-btn>
       </v-card-actions>
+      <ConfirmMoney v-model="confirming" :title="t('pay.confirmTitle')" :rows="confirmRows" @confirm="save" />
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
-import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
+import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
@@ -95,6 +96,8 @@ import { kip, qty, req } from '@/utils/format';
 import TankSwap from '@/components/sales/TankSwap.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
+import PayAmount from '@/components/PayAmount.vue';
+import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
 // stop: the stop being delivered (null = closed); run: its run, for date and shift
 const props = defineProps({ run: { type: Object, default: null }, stop: { type: Object, default: null } });
@@ -121,6 +124,9 @@ const owedTouched = ref(false);
 const payMode = ref('CASH');
 const accountId = ref(null);
 const amount = ref(null);
+// Pay in full (amount locked to the bill) unless "pay part" is picked
+const part = ref(false);
+const confirming = ref(false);
 const quote = ref(null);
 const quoting = ref(false);
 const quoteError = ref('');
@@ -155,6 +161,8 @@ watch(() => props.stop, (stop) => {
   owedTouched.value = false;
   accountId.value = null;
   payMode.value = canPay ? 'CASH' : 'LATER';
+  part.value = false;
+  confirming.value = false;
   quote.value = null;
   error.value = '';
   quoteError.value = '';
@@ -200,7 +208,6 @@ watch([items, discount, tanksReturned, () => props.stop], () => {
       });
       if (mine !== seq) return;
       quote.value = q;
-      amount.value = q.totals.grand_total;
     } catch (err) {
       if (mine === seq) {
         quote.value = null;
@@ -238,7 +245,7 @@ const check = useFormCheck(() => {
   if (quote.value) out.discount = wholeNumber(discount.value, { min: 0, required: false });
   if (paying.value) {
     out.account = need(accountId.value);
-    out.amount = wholeNumber(amount.value) || (amount.value > quote.value.totals.grand_total && { key: 'max', params: { n: kip(quote.value.totals.grand_total) } });
+    out.amount = part.value ? partPay(amount.value, quote.value.totals.grand_total) : false;
   }
   if (!Object.values(out).some(Boolean)) {
     if (quoteError.value) out.quote = { text: quoteError.value };
@@ -246,6 +253,20 @@ const check = useFormCheck(() => {
   }
   return out;
 });
+
+// A part payment leaves a debt: show total / taken / still owed once more before saving
+const confirmRows = computed(() => {
+  const total = quote.value?.totals.grand_total ?? 0;
+  return [
+    { label: t('sales.grandTotal'), amount: total },
+    { label: t('pay.taken'), amount: amount.value || 0 },
+    { label: t('pay.stillOwed'), amount: total - (amount.value || 0), strong: true },
+  ];
+});
+function trySave() {
+  if (paying.value && part.value) confirming.value = true;
+  else save();
+}
 
 async function save() {
   if (saving.value) return;
@@ -383,18 +404,5 @@ function close() {
 }
 .pay-toggle .v-btn {
   flex: 1 1 0;
-}
-.pay-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 var(--sp-3);
-}
-.pay-grid.single {
-  grid-template-columns: 1fr;
-}
-@media (max-width: 600px) {
-  .pay-grid {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

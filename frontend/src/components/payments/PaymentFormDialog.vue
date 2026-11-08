@@ -22,7 +22,10 @@
 
         <div class="form-grid">
           <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="check.msg('tank_count', overMsg)" class="has-hint" />
-          <v-text-field v-else v-model.number="form.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', overMsg)" :class="{ 'has-hint': overOwed }" />
+          <div v-else>
+            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="debtAfterText" persistent-hint :error-messages="check.msg('amount', overMsg)" class="has-hint" />
+            <v-btn v-if="customer && owed > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.amount = owed">{{ t('pay.payAll', { amount: kip(owed) }) }}</v-btn>
+          </div>
           <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :error-messages="check.msg('paid_at')" />
           <v-select v-model="form.method" :items="methodItems" :label="req(t('payments.method'))" />
           <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('money_account_id')" />
@@ -59,8 +62,9 @@
         <span class="req-note">{{ t('check.requiredNote') }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
+      <ConfirmMoney v-model="confirming" :title="t('pay.confirmDebtTitle')" :rows="confirmRows" @confirm="save" />
     </v-card>
   </v-dialog>
 </template>
@@ -76,6 +80,7 @@ import { kip, nowLocalInput, shortDate, req, customerLabel } from '@/utils/forma
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
+import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -92,6 +97,7 @@ const bills = ref([]);
 const billsLoading = ref(false);
 const saving = ref(false);
 const error = ref('');
+const confirming = ref(false);
 
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const customer = ref(null);
@@ -105,6 +111,7 @@ watch(() => props.modelValue, (open) => {
   Object.assign(form, blank());
   mode.value = 'tanks';
   error.value = '';
+  confirming.value = false;
   form.money_account_id = accountItems.value[0]?.id ?? null;
   check.reset();
   loadBills();
@@ -158,6 +165,22 @@ const tankHint = computed(() => (tankAmount.value !== null
 const payingAmount = computed(() => (mode.value === 'tanks' ? tankAmount.value : form.amount));
 const overOwed = computed(() => !!customer.value && !billsLoading.value && Number.isInteger(payingAmount.value) && payingAmount.value > owed.value);
 const overMsg = computed(() => (overOwed.value ? t('errors.OVERPAYMENT', { owed: kip(owed.value) }) : ''));
+// What the customer still owes after this payment, shown while typing and checked once more before Save
+const debtAfter = computed(() => (customer.value && !billsLoading.value && Number.isInteger(payingAmount.value) && payingAmount.value > 0 && payingAmount.value <= owed.value
+  ? owed.value - payingAmount.value : null));
+const debtAfterText = computed(() => {
+  if (debtAfter.value === null) return '';
+  return debtAfter.value === 0 ? t('pay.debtCleared') : t('pay.debtAfter', { amount: kip(debtAfter.value) });
+});
+const confirmRows = computed(() => [
+  { label: t('payments.owed'), amount: owed.value },
+  { label: t('pay.taken'), amount: payingAmount.value || 0 },
+  { label: t('pay.stillOwed'), amount: debtAfter.value ?? 0, strong: true },
+]);
+function trySave() {
+  if (debtAfter.value > 0) confirming.value = true;
+  else save();
+}
 const check = useFormCheck(() => ({
   customer_id: need(form.customer_id),
   [mode.value === 'tanks' ? 'tank_count' : 'amount']: wholeNumber(mode.value === 'tanks' ? form.tank_count : form.amount),
@@ -222,6 +245,9 @@ function close() {
 }
 .has-hint {
   margin-bottom: var(--sp-3);
+}
+.pay-all {
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
 }
 .hint {
   font-size: var(--fs-xs);
