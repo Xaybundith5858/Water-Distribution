@@ -4,9 +4,11 @@
 // Emptied: sales, payments, delivery, production, stock and tank movements, money, payroll, bonus,
 //          purchases, debts, audit log, document numbers, customers (+ prices), employees,
 //          money accounts, vehicles, suppliers.
+// --keep-setup also keeps employees, money accounts (balance back to 0), vehicles and suppliers,
+// for starting a trial again without typing the staff and accounts in twice.
 // Usage (back up first: npm run db:backup):
 //   node scripts/clear-transactions.js --db water_plant_test --yes
-//   node scripts/clear-transactions.js --db water_plant --yes
+//   node scripts/clear-transactions.js --db water_plant --yes [--keep-setup]
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env'), quiet: true });
 const mysql = require('mysql2/promise');
 
@@ -32,6 +34,9 @@ const EMPTY = [
   'money_accounts', 'vehicles', 'suppliers', 'employees',
   'document_sequences', 'audit_logs', 'import_batches',
 ];
+const SETUP = ['money_accounts', 'vehicles', 'suppliers', 'employees'];
+const keepSetup = args.includes('--keep-setup');
+if (keepSetup) for (const t of SETUP) EMPTY.splice(EMPTY.indexOf(t), 1);
 
 (async () => {
   const c = await mysql.createConnection({
@@ -86,6 +91,11 @@ const EMPTY = [
     }
     const [p] = await c.query('UPDATE products SET stock_qty = 0');
     console.log(`products stock_qty -> 0: ${p.affectedRows}`);
+    if (keepSetup) {
+      // The balance is a cache of money movements, which are gone
+      const [a] = await c.query('UPDATE money_accounts SET balance = 0');
+      console.log(`money_accounts kept, balance -> 0: ${a.affectedRows}`);
+    }
     await c.commit();
   } catch (err) {
     await c.rollback();
