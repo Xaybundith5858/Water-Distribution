@@ -9,22 +9,22 @@
       <g v-for="(d, i) in days" :key="d.date">
         <rect :x="barX(i, 0)" :y="y(d.revenue)" :width="bw" :height="Math.max(y(0) - y(d.revenue), 0)" rx="2" class="inc" />
         <rect :x="barX(i, 1)" :y="y(d.expenses)" :width="bw" :height="Math.max(y(0) - y(d.expenses), 0)" rx="2" class="exp" />
+        <!-- Profit is a bar too: up from 0 when money was made, down below 0 (red) when expenses were bigger -->
+        <rect :x="barX(i, 2)" :y="y(Math.max(d.profit, 0))" :width="bw" :height="Math.abs(y(0) - y(d.profit))" rx="2" :class="d.profit < 0 ? 'loss' : 'pro'" />
         <text v-if="i % labelStep === 0" :x="PL + i * step + step / 2" :y="H - 8" class="tick" text-anchor="middle">{{ d.date.slice(8, 10) }}/{{ d.date.slice(5, 7) }}</text>
       </g>
-      <polyline :points="line" class="pro" />
-      <circle v-for="(d, i) in dots" :key="`p${i}`" :cx="d.x" :cy="d.y" :r="active === i ? 4 : 2.5" class="pro-dot" :class="{ neg: d.v < 0 }" />
     </svg>
     <div v-if="active !== null" class="tip" :style="tipStyle">
       <div class="tip-date">{{ shortDate(days[active].date) }}</div>
       <div><span class="sw inc" />{{ labels.income }} <b class="num">{{ kip(days[active].revenue) }}</b></div>
       <div><span class="sw exp" />{{ labels.expense }} <b class="num">{{ kip(days[active].expenses) }}</b></div>
-      <div><span class="sw pro" />{{ labels.profit }} <b class="num" :class="{ neg: days[active].profit < 0 }">{{ kip(days[active].profit) }}</b></div>
+      <div><span class="sw" :class="days[active].profit < 0 ? 'loss' : 'pro'" />{{ labels.profit }} <b class="num" :class="{ neg: days[active].profit < 0 }">{{ kip(days[active].profit) }}</b></div>
     </div>
   </div>
 </template>
 
 <script setup>
-// Income and expense bars per day with the profit line on top; plain SVG, no chart library.
+// Income, expense and profit bars per day (profit below 0 for a loss); plain SVG, no chart library.
 // Width follows the card, so text keeps its size on every screen.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { kip, shortDate } from '@/utils/format';
@@ -50,8 +50,8 @@ onMounted(() => {
 onBeforeUnmount(() => ro?.disconnect());
 
 const step = computed(() => (width.value - PL - PR) / Math.max(props.days.length, 1));
-const bw = computed(() => Math.max(2, Math.min(14, step.value * 0.34)));
-const barX = (i, k) => PL + i * step.value + step.value / 2 - bw.value + k * bw.value;
+const bw = computed(() => Math.max(2, Math.min(12, step.value * 0.26)));
+const barX = (i, k) => PL + i * step.value + step.value / 2 - 1.5 * bw.value + k * bw.value;
 const labelStep = computed(() => Math.max(1, Math.ceil(props.days.length / Math.max(3, Math.floor((width.value - PL) / 56)))));
 
 // A round top and bottom so the grid reads in plain numbers; the bottom goes below 0 only for a loss
@@ -73,8 +73,6 @@ const y = (v) => {
   const { top, bottom } = scale.value;
   return 8 + ((top - v) / (top - bottom || 1)) * (H - PB - 8);
 };
-const dots = computed(() => props.days.map((d, i) => ({ x: PL + i * step.value + step.value / 2, y: y(d.profit), v: d.profit })));
-const line = computed(() => dots.value.map((d) => `${d.x},${d.y}`).join(' '));
 
 const compact = (v) => {
   const a = Math.abs(v);
@@ -124,18 +122,10 @@ svg {
   fill: var(--c-chart-expense);
 }
 .pro {
-  fill: none;
-  stroke: var(--c-chart-profit);
-  stroke-width: 2;
-  stroke-linejoin: round;
+  fill: var(--c-chart-profit);
 }
-.pro-dot {
-  fill: var(--c-surface);
-  stroke: var(--c-chart-profit);
-  stroke-width: 2;
-}
-.pro-dot.neg {
-  stroke: var(--c-error);
+.loss {
+  fill: var(--c-error);
 }
 .tip {
   position: absolute;
@@ -177,7 +167,9 @@ svg {
 }
 .sw.pro {
   background: var(--c-chart-profit);
-  height: 2px;
+}
+.sw.loss {
+  background: var(--c-error);
 }
 .neg {
   color: var(--c-error);

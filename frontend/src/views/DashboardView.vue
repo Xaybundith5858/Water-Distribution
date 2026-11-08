@@ -505,7 +505,7 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 }
 .sw.inc { background: var(--c-chart-income); }
 .sw.exp { background: var(--c-chart-expense); }
-.sw.pro { background: var(--c-chart-profit); height: 3px; }
+.sw.pro { background: var(--c-chart-profit); }
 .chart-box {
   position: relative;
   padding: var(--sp-3) var(--sp-4) 0;
