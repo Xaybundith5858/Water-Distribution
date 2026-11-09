@@ -48,7 +48,7 @@ id filters `?village_id=` (customers), `?parent_id=` (areas), `none` = empty.
 | POST | `/sales/:id/void` `{reason}` | sales.void |
 | POST | `/sales/opening` `{customer_id, sale_date, amount, note?}` opening debt (ໜີ້ຍົກມາ), number `OB-` | settings.manage |
 | GET | `/bonus-periods?period&customer_id` | sales.view |
-| POST | `/bonus-periods/generate` `{period}` | customers.manage |
+| POST | `/bonus-periods/generate` `{period}` (คำนวณใหม่; ปกติบิลแรกของเดือนของสาขาสร้างให้เอง) | customers.manage |
 | POST | `/bonus-periods/manual` `{customer_id, period, entitled_qty, base_qty?, note}` | settings.manage |
 
 - The price comes from the customer's price on the sale date, otherwise the product price. The client never sends prices.

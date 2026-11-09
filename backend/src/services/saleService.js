@@ -40,14 +40,15 @@ function parseInput(body) {
 }
 
 // Works out lines and totals. With lock=true it locks the bonus period row for the caller's transaction.
-async function buildLines(input, t, { lock }) {
+async function buildLines(input, t, { lock, ctx }) {
   const customer = await Customer.findByPk(input.customer_id, { transaction: t, ...(lock && t && { lock: t.LOCK.UPDATE }) });
   if (!customer || !customer.is_active) throw AppError.badRequest('customer_id: not found or inactive');
   if ((input.channel === 'AGENT') !== (customer.category === 'AGENT')) {
     throw AppError.badRequest('channel: AGENT sales are for agents only, and agents buy through the AGENT channel');
   }
 
-  const period = customer.category === 'AGENT' ? await bonus.openPeriodFor(customer.id, input.sale_date, t, lock) : null;
+  // Agents: the month's free tanks are worked out on their first bill of the month (saved only when the bill is)
+  const period = customer.category === 'AGENT' ? await bonus.periodForSale(customer, input.sale_date, t, { create: lock, ctx }) : null;
   let bonusLeft = period ? period.entitled_qty - period.used_qty : 0;
   let bonusUsed = 0;
   const lines = [];
@@ -107,7 +108,6 @@ async function tankSwap(customer, lines, returnedInput, t) {
 const view = (built) => ({
   bonus: built.bonus,
   tanks: built.tanks,
-  bonus_missing: built.customer.category === 'AGENT' && !built.period,
   totals: built.totals,
   lines: built.lines.map(({ product, ...l }) => ({ ...l, product_code: product.code, product_name: product.name })),
 });
@@ -141,7 +141,7 @@ async function create(body, ctx) {
 async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId = null } = {}) {
   // Required lazily to avoid a require cycle (paymentService allocates against sales)
   const paymentService = require('./paymentService');
-  const built = await buildLines(input, t, { lock: true });
+  const built = await buildLines(input, t, { lock: true, ctx });
   const saleNo = await docNo.next('SL', t, new Date(`${input.sale_date}T12:00:00+07:00`));
   const sale = await Sale.create({
     sale_no: saleNo, sale_date: input.sale_date, shift: input.shift, channel: input.channel,

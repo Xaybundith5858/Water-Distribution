@@ -60,13 +60,13 @@ describe('sales, bonus and payments', () => {
     assert.equal(badDate.status, 400);
   });
 
-  test('generate this month: 250 tanks x 12% = 30 free', async () => {
-    const res = await admin.post('/bonus-periods/generate', { period: THIS_MONTH });
-    assert.equal(res.status, 200, JSON.stringify(res.body));
-    const mine = res.body.results.find((r) => r.customer_id === agent.id);
-    assert.deepEqual([mine.base_qty, mine.entitled_qty], [250, 30]);
-    assert.equal((await admin.post('/bonus-periods/generate', { period: '2999-01' })).status, 400);
-    assert.equal((await staff.post('/bonus-periods/generate', { period: THIS_MONTH })).status, 403);
+  test('no button needed: the first bill of the month works out 250 tanks x 12% = 30 free', async () => {
+    const thisMonth = { customer_id: agent.id, period: THIS_MONTH };
+    assert.equal(await models.BonusPeriod.count({ where: thisMonth }), 0);
+    const q = await admin.post('/sales/quote', { shift: 'MORNING', channel: 'AGENT', customer_id: agent.id, sale_date: day(THIS_MONTH, 2), items: [{ product_id: fill.id, qty: 1 }] });
+    assert.equal(q.status, 200, JSON.stringify(q.body));
+    assert.deepEqual([q.body.bonus.entitled_qty, q.body.bonus.used_before, q.body.bonus.used_now], [30, 0, 1]);
+    assert.equal(await models.BonusPeriod.count({ where: thisMonth }), 0, 'a quote only previews the month, it saves nothing');
   });
 
   let freeSale;
@@ -76,7 +76,6 @@ describe('sales, bonus and payments', () => {
     assert.equal(q.status, 200);
     assert.equal(q.body.totals.grand_total, 315000);
     assert.equal(q.body.bonus.left_after, 0);
-    assert.equal((await reload(models.BonusPeriod, (await models.BonusPeriod.findOne({ where: { customer_id: agent.id, period: THIS_MONTH } })).id)).used_qty, 0, 'quote must not use bonus');
 
     const res = await sale(body);
     assert.equal(res.status, 201);
@@ -84,10 +83,24 @@ describe('sales, bonus and payments', () => {
     const lines = res.body.items.map((i) => [i.free_reason, i.qty_total, i.qty_free, i.qty_charged, i.line_total]);
     assert.deepEqual(lines, [['BONUS', 30, 30, 0, 0], [null, 90, 0, 90, 315000]]);
     assert.equal(res.body.grand_total, 315000);
+    // The bill saved the month (base 250, 30 free, all used) and closed last month: free tanks do not carry over
+    const period = await models.BonusPeriod.findOne({ where: { customer_id: agent.id, period: THIS_MONTH } });
+    assert.deepEqual([period.base_qty, period.entitled_qty, period.used_qty, period.status], [250, 30, 30, 'OPEN']);
+    assert.equal((await models.BonusPeriod.findOne({ where: { customer_id: agent.id, period: LAST_MONTH } })).status, 'CLOSED');
+    assert.ok(await models.AuditLog.findOne({ where: { table_name: 'bonus_periods', record_id: period.id, action: 'CREATE' } }));
 
     const next = await sale({ sale_date: day(THIS_MONTH, 3), items: [{ product_id: fill.id, qty: 10, gift_qty: 2 }] });
     assert.deepEqual(next.body.items.map((i) => [i.free_reason, i.qty_free, i.qty_charged]), [['GIFT', 2, 8]]);
     assert.equal(next.body.grand_total, 28000);
+  });
+
+  test('the button works the month out again (after late bills) and keeps what was used', async () => {
+    const res = await admin.post('/bonus-periods/generate', { period: THIS_MONTH });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    const mine = res.body.results.find((r) => r.customer_id === agent.id);
+    assert.deepEqual([mine.base_qty, mine.entitled_qty, mine.used_qty], [250, 30, 30]);
+    assert.equal((await admin.post('/bonus-periods/generate', { period: '2999-01' })).status, 400);
+    assert.equal((await staff.post('/bonus-periods/generate', { period: THIS_MONTH })).status, 403);
   });
 
   test('payment by tank count goes to the oldest bill first', async () => {

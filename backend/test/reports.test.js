@@ -22,7 +22,8 @@ describe('reports', () => {
     admin = api(await loginAs());
     staff = api(await userWithRole('r_staff', 'STAFF'));
     office = api(await userWithRole('r_office', 'OFFICE'));
-    agent = (await admin.post('/master/customers', { name: 'ອ້າຍລັດ (reports)', category: 'AGENT', bonus_bp: 1200 })).body;
+    // No free tanks here: January would otherwise get 12% of December's tanks on its own (tested in sales.test.js)
+    agent = (await admin.post('/master/customers', { name: 'ອ້າຍລັດ (reports)', category: 'AGENT', bonus_bp: 0 })).body;
     retail = (await admin.post('/master/customers', { name: 'ບ້ານທົ່ງ (reports)', category: 'RETAIL' })).body;
     fill = await models.Product.findOne({ where: { code: 'FILL20' } });
     const w20 = await models.Product.findOne({ where: { code: 'W20' } });

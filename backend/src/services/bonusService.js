@@ -29,13 +29,28 @@ async function chargedFillTanks(customerId, period, transaction) {
   return Number(row.qty);
 }
 
-// The open period a sale on this date may draw free tanks from (locked for the caller's transaction)
-async function openPeriodFor(customerId, saleDate, transaction, lock = true) {
-  return BonusPeriod.findOne({
-    where: { customer_id: customerId, period: saleDate.slice(0, 7), status: 'OPEN' },
+// The period an agent's bill on this date draws free tanks from. The month is worked out on the agent's
+// first bill of that month, from last month's charged tanks, so nobody has to press a button first.
+// The button (generate) is still there to work a month out again after late bills for the base month.
+// create=false (the sale form preview) returns an unsaved row; null when the month was closed or has no bonus.
+async function periodForSale(customer, saleDate, transaction, { create, ctx }) {
+  const period = saleDate.slice(0, 7);
+  const row = await BonusPeriod.findOne({
+    where: { customer_id: customer.id, period },
     transaction,
-    lock: lock && transaction ? transaction.LOCK.UPDATE : undefined,
+    lock: create && transaction ? transaction.LOCK.UPDATE : undefined,
   });
+  if (row) return row.status === 'OPEN' ? row : null;
+  if (customer.bonus_bp <= 0 || period > currentPeriod()) return null;
+  const base = previousPeriod(period);
+  const baseQty = await chargedFillTanks(customer.id, base, transaction);
+  const data = { customer_id: customer.id, period, base_qty: baseQty, bonus_bp: customer.bonus_bp, entitled_qty: bonusEntitlement(baseQty, customer.bonus_bp), used_qty: 0, status: 'OPEN' };
+  if (!create) return BonusPeriod.build(data);
+  const created = await BonusPeriod.create(data, { transaction });
+  await audit.log(ctx, { action: 'CREATE', table: 'bonus_periods', recordId: created.id, after: { ...created.get({ plain: true }), auto: true } }, transaction);
+  // Free tanks do not carry over (B1): the agent's previous month closes, as the button does for everyone
+  await BonusPeriod.update({ status: 'CLOSED' }, { where: { customer_id: customer.id, period: base, status: 'OPEN' }, transaction });
+  return created;
 }
 
 async function generate(body, ctx) {
@@ -103,4 +118,4 @@ async function list(query) {
   });
 }
 
-module.exports = { generate, setManual, list, openPeriodFor, chargedFillTanks, previousPeriod, currentPeriod };
+module.exports = { generate, setManual, list, periodForSale, chargedFillTanks, previousPeriod, currentPeriod };

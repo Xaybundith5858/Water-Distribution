@@ -44,7 +44,6 @@
           <div v-if="quoting" class="text-muted">{{ t('common.loading') }}</div>
           <v-alert v-else-if="quoteError" type="warning" density="compact">{{ quoteError }}</v-alert>
           <template v-else-if="quote">
-            <v-alert v-if="quote.bonus_missing" type="warning" density="compact" class="mb-3">{{ t('sales.bonusMissing') }}</v-alert>
             <div v-if="quote.bonus" class="bonus-line">
               <v-icon icon="mdi-gift-outline" size="18" />
               {{ t('sales.bonusInfo', { entitled: quote.bonus.entitled_qty, used: quote.bonus.used_before, now: quote.bonus.used_now, left: quote.bonus.left_after }) }}
