@@ -7,18 +7,28 @@
         <div class="text-muted held">{{ t('tanks.heldLine', { before: tanks.held_before, after: tanks.held_after }) }}</div>
       </div>
       <v-text-field
-        :model-value="typed ?? modelValue ?? tanks.returned"
+        :model-value="editing ? (typed ?? modelValue ?? tanks.returned) : tanks.returned"
         type="number"
         min="0"
         :max="tanks.held_before"
         inputmode="numeric"
         :label="t('tanks.returned')"
         density="compact"
+        :readonly="!editing"
+        :class="{ locked: !editing }"
+        :prepend-inner-icon="editing ? undefined : 'mdi-lock-outline'"
+        :hint="editing ? '' : t('tanks.returnedLocked')"
+        :persistent-hint="!editing"
         hide-details="auto"
         :error-messages="over ? t('tanks.overHeldShort', { n: tanks.held_before }) : ''"
         class="back-input"
         @update:model-value="set"
-      />
+      >
+        <template #append-inner>
+          <v-btn v-if="!editing" icon="mdi-pencil-outline" size="small" density="comfortable" variant="tonal" color="primary" :aria-label="t('tanks.editReturned')" :title="t('tanks.editReturned')" @click="startEdit" />
+          <v-btn v-else icon="mdi-restore" size="small" density="comfortable" variant="text" :aria-label="t('tanks.autoReturned')" :title="t('tanks.autoReturned')" @click="useDefault" />
+        </template>
+      </v-text-field>
     </div>
   </div>
 </template>
@@ -35,6 +45,8 @@ import { useI18n } from 'vue-i18n';
 const props = defineProps({ modelValue: { type: Number, default: null }, tanks: { type: Object, default: null } });
 const emit = defineEmits(['update:modelValue', 'update:invalid']);
 const { t } = useI18n();
+// Locked on the system's swap (as many back as go out, up to what they hold) until ✎ is pressed
+const editing = ref(props.modelValue !== null);
 const typed = ref(null);
 const over = computed(() => Number.isInteger(typed.value) && !!props.tanks && typed.value > props.tanks.held_before);
 
@@ -45,8 +57,25 @@ function set(v) {
   if (!over.value) emit('update:modelValue', value);
   emit('update:invalid', over.value);
 }
-// The form was reset (or another customer picked): forget what was typed
-watch(() => props.modelValue, (v) => { if (v === null && !over.value) typed.value = null; });
+function startEdit() {
+  typed.value = props.tanks.returned;
+  editing.value = true;
+}
+// Back to the system's swap: nothing is sent, the server works it out again
+function useDefault() {
+  typed.value = null;
+  editing.value = false;
+  emit('update:modelValue', null);
+  emit('update:invalid', false);
+}
+// The form was reset (or another customer picked): forget what was typed and lock again
+// (clearing the box while editing does the same: back to the swap)
+watch(() => props.modelValue, (v) => {
+  if (v === null && !over.value) {
+    typed.value = null;
+    editing.value = false;
+  }
+});
 watch(over, (v) => emit('update:invalid', v));
 onBeforeUnmount(() => emit('update:invalid', false));
 </script>
@@ -76,6 +105,9 @@ onBeforeUnmount(() => emit('update:invalid', false));
   font-size: var(--fs-xs);
 }
 .back-input {
-  flex: 0 0 150px;
+  flex: 0 0 190px;
+}
+.locked :deep(.v-field) {
+  background: var(--c-bg);
 }
 </style>

@@ -477,7 +477,7 @@ export default {
     type: { OUT: 'Out', RETURN: 'Back', DAMAGED: 'Damaged', LOST: 'Lost', ADJUST: 'Adjusted' },
     depositRequired: 'Take a tank deposit', depositRequiredHint: 'For rented rooms and apartments: each extra tank kept adds the deposit to the bill',
     openingTanks: 'Tanks already held', openingHint: 'Plant tanks the customer holds before being added (opening balance)', depositNoRate: 'No deposit per tank set yet in Settings → Shop details',
-    returned: 'Empties back', swapLine: '{out} tanks out · {back} empties back', heldLine: 'Tanks with customer {before} → {after}', overHeldShort: 'Holds {n} · at most {n} back', overHeld: 'The customer holds {n} tanks: no more empties than that can come back (the full tanks just handed over are not empties)',
+    returned: 'Empties back', swapLine: '{out} tanks out · {back} empties back', heldLine: 'Tanks with customer {before} → {after}', overHeldShort: 'Holds {n} · at most {n} back', returnedLocked: 'Straight swap · press ✎ if a different number comes back', editReturned: 'Edit empties back', autoReturned: 'Back to a straight swap', overHeld: 'The customer holds {n} tanks: no more empties than that can come back (the full tanks just handed over are not empties)',
     depositLine: 'Tank deposit {n} × {rate}',
   },
   master: {
