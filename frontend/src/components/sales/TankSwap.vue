@@ -7,13 +7,15 @@
         <div class="text-muted held">{{ t('tanks.heldLine', { before: tanks.held_before, after: tanks.held_after }) }}</div>
       </div>
       <v-text-field
-        :model-value="modelValue ?? tanks.returned"
+        :model-value="typed ?? modelValue ?? tanks.returned"
         type="number"
         min="0"
+        :max="tanks.held_before"
         inputmode="numeric"
         :label="t('tanks.returned')"
         density="compact"
-        hide-details
+        hide-details="auto"
+        :error-messages="over ? t('tanks.overHeldShort', { n: tanks.held_before }) : ''"
         class="back-input"
         @update:model-value="set"
       />
@@ -22,19 +24,31 @@
 </template>
 
 <script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 // Plant tanks on a bill: how many go out, empties back and what the customer then holds (the deposit is a
 // line in the bill totals).
 // v-model is tanks_returned: null means the default (swap up to what they hold), worked out by the server.
-defineProps({ modelValue: { type: Number, default: null }, tanks: { type: Object, default: null } });
-const emit = defineEmits(['update:modelValue']);
+// Empties back cannot be more than the customer held before this bill: such a number stays in the box in red,
+// is not sent (the bill would be refused), and `invalid` tells the form to hold the save.
+const props = defineProps({ modelValue: { type: Number, default: null }, tanks: { type: Object, default: null } });
+const emit = defineEmits(['update:modelValue', 'update:invalid']);
 const { t } = useI18n();
+const typed = ref(null);
+const over = computed(() => Number.isInteger(typed.value) && !!props.tanks && typed.value > props.tanks.held_before);
 
 function set(v) {
   const n = Number(v);
-  emit('update:modelValue', v === '' || v === null || !Number.isInteger(n) || n < 0 ? null : n);
+  const value = v === '' || v === null || !Number.isInteger(n) || n < 0 ? null : n;
+  typed.value = value;
+  if (!over.value) emit('update:modelValue', value);
+  emit('update:invalid', over.value);
 }
+// The form was reset (or another customer picked): forget what was typed
+watch(() => props.modelValue, (v) => { if (v === null && !over.value) typed.value = null; });
+watch(over, (v) => emit('update:invalid', v));
+onBeforeUnmount(() => emit('update:invalid', false));
 </script>
 
 <style scoped>

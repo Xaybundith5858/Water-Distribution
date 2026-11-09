@@ -142,6 +142,10 @@ describe('plant tanks and deposit', () => {
     assert.deepEqual([q.body.tanks.returned, q.body.tanks.held_after, q.body.tanks.deposit], [2, 3, 0]);
     // More empties back than they hold is refused
     assert.equal((await bill(c, 1, { tanks_returned: 5 })).body.error.code, 'TANKS_NOT_HELD');
+    // Holds 2, takes 2 and hands back 4: the 2 full tanks just given are not empties, so it is refused too
+    const six = await bill(c, 2, { tanks_returned: 4 });
+    assert.deepEqual([six.status, six.body.error.code], [409, 'TANKS_NOT_HELD']);
+    assert.equal((await tanksOf(c)).customer.tanks_held, 2);
   });
 
   test('rented room: each extra tank kept pays the deposit on the bill; void undoes it', async () => {

@@ -89,7 +89,7 @@
           <div v-else class="quote-hint"><v-icon icon="mdi-information-outline" size="18" />{{ t('sales.quoteHint') }}</div>
         </div>
 
-        <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" />
+        <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
 
         <v-checkbox v-model="payNow" :label="t('sales.payNow')" hide-details density="compact" :disabled="!quote || quote.totals.grand_total === 0" />
         <template v-if="payNow">
@@ -163,6 +163,7 @@ const pay = reactive({ method: 'CASH', money_account_id: null, amount: null, par
 const confirming = ref(false);
 const quote = ref(null);
 const quoteError = ref('');
+const tanksBad = ref(false); // more empties typed than the customer holds
 const quoting = ref(false);
 const saving = ref(false);
 const error = ref('');
@@ -251,7 +252,11 @@ watch(body, (b) => {
 }, { deep: true });
 
 const check = useFormCheck(() => {
-  const out = { customer_id: need(form.customer_id), sale_date: need(form.sale_date) };
+  const out = {
+    customer_id: need(form.customer_id),
+    sale_date: need(form.sale_date),
+    tanks_returned: tanksBad.value && { text: t('tanks.overHeld', { n: quote.value?.tanks?.held_before ?? 0 }) },
+  };
   form.items.forEach((it, i) => {
     out[`p${i}`] = need(it.product_id);
     out[`q${i}`] = wholeNumber(it.qty);

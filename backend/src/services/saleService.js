@@ -90,6 +90,8 @@ async function tankSwap(customer, lines, returnedInput, t) {
   if (customer.category === 'AGENT') throw AppError.badRequest('tanks_returned: agents use their own tanks');
   // Default: swap as many empties as the customer holds; tanks beyond that are new tanks left with them
   const returned = returnedInput ?? Math.min(out, customer.tanks_held);
+  // Empties back come from what the customer held before this bill: the full tanks just handed over are not empties
+  if (returned > customer.tanks_held) throw AppError.conflict(`The customer holds only ${customer.tanks_held} of our tanks`, { code: 'TANKS_NOT_HELD', held: customer.tanks_held });
   const net = out - returned;
   const heldAfter = customer.tanks_held + net;
   if (heldAfter < 0) throw AppError.conflict(`The customer holds only ${customer.tanks_held} of our tanks`, { code: 'TANKS_NOT_HELD', held: customer.tanks_held });

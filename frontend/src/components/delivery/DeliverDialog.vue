@@ -58,7 +58,7 @@
           </template>
         </div>
 
-        <TankSwap v-if="quote" v-model="tanksReturned" :tanks="quote.tanks" />
+        <TankSwap v-if="quote" v-model="tanksReturned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
 
         <template v-if="canPay && quote && quote.totals.grand_total > 0">
           <span class="field-label">{{ t('payments.method') }}</span>
@@ -118,6 +118,7 @@ const water = reactive({ product_id: null, qty: 1, gift_qty: 0 });
 const extras = ref([]);
 const discount = ref(0);
 const tanksReturned = ref(null);
+const tanksBad = ref(false); // more empties typed than the customer holds
 // Tanks still owed after this stop; they wait for the next run. Follows the order until typed over.
 const owed = ref(0);
 const owedTouched = ref(false);
@@ -238,6 +239,7 @@ const check = useFormCheck(() => {
   const out = {
     water: water.product_id ? wholeNumber(water.qty) && { key: 'waterQty', params: {} } : false,
     truck: truckMsg.value && { text: truckMsg.value },
+    tanks_returned: tanksBad.value && { text: t('tanks.overHeld', { n: quote.value?.tanks?.held_before ?? 0 }) },
     owed: wholeNumber(owed.value, { min: 0, required: false }),
   };
   if (canDiscount) out.gift = wholeNumber(water.gift_qty, { min: 0, required: false });
