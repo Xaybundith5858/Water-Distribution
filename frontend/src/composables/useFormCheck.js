@@ -64,7 +64,7 @@ export function useFormCheck(rules) {
 }
 
 // Problems about what was typed, not what is missing: shown while typing
-const INSTANT = new Set(['integer', 'positive', 'min', 'max', 'phone', 'number', 'range', 'percent', 'notZero', 'partLess']);
+const INSTANT = new Set(['integer', 'positive', 'min', 'max', 'phone', 'number', 'range', 'percent', 'notZero', 'partLess', 'totalMax']);
 
 // Common checks, so every form words them the same way
 export const need = (v) => (v === null || v === undefined || String(v).trim() === '' ? 'required' : false);

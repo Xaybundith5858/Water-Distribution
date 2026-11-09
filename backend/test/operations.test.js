@@ -50,6 +50,12 @@ describe('production and money', () => {
     // A person without a count, or listed twice, is refused
     assert.equal((await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id }] })).status, 400);
     assert.equal((await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id, qty: 1 }, { employee_id: workers[0].id, qty: 2 }] })).status, 400);
+    // One person over 100,000, or a per-person total over 100,000, is refused like a typing slip
+    const before = await models.ProductionBatch.count();
+    assert.equal((await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id, qty: 300000000 }] })).status, 400);
+    const sum = await admin.post('/production/batches', { batch_date: '2026-07-20', workers: [{ employee_id: workers[0].id, qty: 60000 }, { employee_id: workers[1].id, qty: 60000 }] });
+    assert.deepEqual([sum.status, sum.body.error.details.field], [400, 'workers']);
+    assert.equal(await models.ProductionBatch.count(), before);
   });
 
   test('caps beyond stock roll back the whole batch', async () => {

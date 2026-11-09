@@ -131,6 +131,7 @@
               <span>{{ t('production.qtyWashed') }}</span>
               <span class="num">{{ qty(eachTotal) }}</span>
             </div>
+            <div v-for="m in check.msg('each_total')" :key="m" class="text-error text-caption">{{ m }}</div>
           </div>
           <div class="grid-2 mt-3">
             <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="req(t('production.qtyWashed'))" :hint="splitHint" persistent-hint :error-messages="check.msg('qty_washed')" />
@@ -323,15 +324,19 @@ async function loadCaps() {
 watch(formOpen, (open) => { if (open) loadCaps(); });
 const capsMsg = computed(() => (capStock.value && Number.isInteger(form.caps_used) && form.caps_used > capStock.value.stock_qty
   ? t('errors.INSUFFICIENT_STOCK', { stock: `${qty(capStock.value.stock_qty)} ${capStock.value.unit}` }) : ''));
+// Same ceiling as the API: one wash record holds at most 100,000 tanks (and caps)
+const MAX_WASHED = 100000;
 const check = useFormCheck(() => {
   const out = {
     batch_date: need(form.batch_date),
     worker_ids: !form.worker_ids.length && 'pickWorker',
-    caps_used: wholeNumber(form.caps_used, { min: 0, required: false }),
+    caps_used: wholeNumber(form.caps_used, { min: 0, max: MAX_WASHED, required: false }),
     caps: capsMsg.value && { text: capsMsg.value },
   };
-  if (countMode.value === 'each') form.worker_ids.forEach((id) => { out[`c${id}`] = wholeNumber(counts[id]); });
-  else out.qty_washed = wholeNumber(form.qty_washed);
+  if (countMode.value === 'each') {
+    form.worker_ids.forEach((id) => { out[`c${id}`] = wholeNumber(counts[id], { max: MAX_WASHED }); });
+    out.each_total = eachTotal.value > MAX_WASHED && { key: 'totalMax', params: { n: MAX_WASHED.toLocaleString('en-US') } };
+  } else out.qty_washed = wholeNumber(form.qty_washed, { max: MAX_WASHED });
   return out;
 });
 

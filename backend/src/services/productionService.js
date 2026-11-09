@@ -13,23 +13,28 @@ const { splitEvenly } = require('../utils/money');
 
 const { sequelize, ProductionBatch, ProductionWorker, Employee, Product, CompanySetting } = m;
 
+// Tanks in one wash record (and caps used): a typing slip guard, far above a real day
+const MAX_WASHED = 100000;
+
 function parseInput(body) {
   const perPerson = body.workers != null;
   const counts = perPerson
     ? v.arr(body.workers, 'workers', { max: 30 }).map((w, i) => ({
       employee_id: v.id(w && w.employee_id, `workers[${i}].employee_id`),
-      qty: v.int(w && w.qty, `workers[${i}].qty`, { min: 1, max: 100000 }),
+      qty: v.int(w && w.qty, `workers[${i}].qty`, { min: 1, max: MAX_WASHED }),
     }))
     : null;
   const workers = perPerson ? counts.map((c) => c.employee_id) : v.arr(body.worker_ids, 'worker_ids', { max: 30 }).map((w, i) => v.id(w, `worker_ids[${i}]`));
   if (new Set(workers).size !== workers.length) throw AppError.badRequest('worker_ids: each worker may appear only once');
+  // Counted per person: the batch total has the same ceiling as a batch counted together
+  if (perPerson && counts.reduce((sum, c) => sum + c.qty, 0) > MAX_WASHED) throw AppError.badRequest(`workers: total must be at most ${MAX_WASHED}`, { field: 'workers' });
   return {
     counts,
     batch_date: v.date(body.batch_date, 'batch_date'),
     shift: v.oneOf(body.shift, 'shift', ['MORNING', 'EVENING', 'EXTRA'], { optional: true }),
     team_name: v.str(body.team_name, 'team_name', { optional: true, max: 60 }),
-    qty_washed: perPerson ? counts.reduce((sum, c) => sum + c.qty, 0) : v.int(body.qty_washed, 'qty_washed', { min: 1, max: 100000 }),
-    caps_used: v.int(body.caps_used, 'caps_used', { optional: true, min: 0, max: 100000 }) ?? 0,
+    qty_washed: perPerson ? counts.reduce((sum, c) => sum + c.qty, 0) : v.int(body.qty_washed, 'qty_washed', { min: 1, max: MAX_WASHED }),
+    caps_used: v.int(body.caps_used, 'caps_used', { optional: true, min: 0, max: MAX_WASHED }) ?? 0,
     note: v.str(body.note, 'note', { optional: true }),
     workers,
   };
