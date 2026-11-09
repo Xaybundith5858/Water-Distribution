@@ -66,6 +66,15 @@ describe('reports', () => {
     assert.deepEqual(res.body.money.by_method, { cash: 300000, transfer: 0, total: 300000, count: 1 });
     const [[open]] = await sequelize.query(`SELECT COALESCE(SUM(balance_due),0) AS a, COUNT(*) AS b FROM sales WHERE status='COMPLETED' AND opening_amount=0 AND balance_due>0 AND sale_date=?`, { replacements: [DAY] });
     assert.deepEqual([res.body.money.owing_today, res.body.money.owing_today_bills], [Number(open.a), Number(open.b)]);
+    // Where the money came from: 35,000 paid December's bill, 265,000 today's first bill; no deposits today
+    assert.deepEqual(res.body.money.received_for, { today_bills: 265000, old_bills: 35000 });
+    assert.equal(res.body.money.deposit_today, 0);
+    // The three cards add up: sales + deposits = paid on today's bills + still owing from today
+    assert.equal(res.body.money.revenue + res.body.money.deposit_today, res.body.money.received_for.today_bills + res.body.money.owing_today);
+    // Bills per channel, and no delivery run that day
+    const mineCh = Object.fromEntries(res.body.channels.map((c) => [c.channel, c.bills]));
+    assert.ok(mineCh.AGENT >= 2 && mineCh.VILLAGE >= 1);
+    assert.deepEqual(res.body.delivery, { empties_returned: 0, skipped: [] });
   });
 
   test('dashboard hides money from roles without reports.view', async () => {

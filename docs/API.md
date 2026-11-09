@@ -158,7 +158,7 @@ Caps are taken from CAP stock. A batch cannot be added or voided for a worker wh
 | Method | Path | Permission |
 |---|---|---|
 | GET | `/company` (name, phone, address, logo, receipt footer for slips, tank_deposit_amount for the customer form) | any signed-in user |
-| GET | `/reports/dashboard?date=` (tanks out = FILL + WATER with `water`, washed, per-agent pickups, `plant_tanks` pool; `money` only with reports.view: also `by_method {cash, transfer, total, count}` received that day, `owing_today`/`owing_today_bills` unpaid from that day's bills) | dashboard.view |
+| GET | `/reports/dashboard?date=` (tanks out = FILL + WATER with `water`, washed, per-agent pickups, `plant_tanks` pool; `money` only with reports.view: also `by_method {cash, transfer, total, count}` received that day, `owing_today`/`owing_today_bills` unpaid from that day's bills, `received_for {today_bills, old_bills}` what that day's payments paid, `deposit_today` tank deposits on that day's bills; always `channels [{channel, bills}]` and `delivery {empties_returned, skipped [{reason, stops}]}` for that day's runs) | dashboard.view |
 | GET | `/reports/sales-summary?date_from=&date_to=` (by day, customer, channel; `received {cash, transfer, total, count}` payments in the range) | reports.view |
 | GET | `/reports/receivables` (balance and oldest unpaid bill per customer) | reports.view |
 | GET | `/reports/agent-statement?customer_id=&period=YYYY-MM` (opening, pickups, payments, running balance) | reports.view |

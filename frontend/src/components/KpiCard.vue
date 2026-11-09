@@ -1,7 +1,15 @@
 <template>
   <component :is="to ? 'router-link' : 'div'" :to="to" class="kpi" :class="{ alert, link: !!to }">
     <div class="kpi-top">
-      <span class="kpi-label">{{ label }}</span>
+      <span class="kpi-label">
+        {{ label }}
+        <!-- Where the figure comes from; a tap opens it without following the card's link -->
+        <v-tooltip v-if="hint" :text="hint" location="top" max-width="300" open-on-click>
+          <template #activator="{ props: tip }">
+            <v-icon v-bind="tip" icon="mdi-information-outline" size="14" class="kpi-hint" :aria-label="hint" tabindex="0" @click.prevent.stop />
+          </template>
+        </v-tooltip>
+      </span>
       <span v-if="icon" class="kpi-ic" :class="`tone-${tone}`"><v-icon :icon="icon" size="17" /></span>
     </div>
     <div class="kpi-val" :class="{ zero: empty }">
@@ -23,6 +31,7 @@ defineProps({
   empty: { type: Boolean, default: false },
   alert: { type: Boolean, default: false },
   to: { type: [String, Object], default: null },
+  hint: { type: String, default: '' },
 });
 </script>
 
@@ -99,6 +108,12 @@ defineProps({
 }
 .alert .kpi-val:not(.zero) {
   color: var(--c-error);
+}
+.kpi-hint {
+  margin-left: 2px;
+  vertical-align: -2px;
+  color: var(--c-text-muted);
+  cursor: help;
 }
 .kpi-sub {
   margin-top: var(--sp-1);

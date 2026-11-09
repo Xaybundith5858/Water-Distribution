@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -96,7 +97,7 @@ import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, shortDate, todayISO, req } from '@/utils/format';
+import { kip, shortDate, todayISO, req, dayFromQuery } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -111,7 +112,9 @@ const accounts = useLookup('money-accounts');
 const vehicles = useLookup('vehicles');
 
 const today = todayISO();
-const list = useList('/expenses', { date_from: `${today.slice(0, 7)}-01`, date_to: today, category_id: null, money_account_id: null, status: null });
+// Opened from a dashboard card: show that one day
+const linkDay = dayFromQuery(useRoute().query.date);
+const list = useList('/expenses', { date_from: linkDay || `${today.slice(0, 7)}-01`, date_to: linkDay || today, category_id: null, money_account_id: null, status: null });
 onMounted(list.load);
 
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));

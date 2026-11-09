@@ -95,6 +95,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -110,7 +111,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
-import { addDays, kip, qty, shortDate, shortDateTime, todayISO, customerLabel } from '@/utils/format';
+import { addDays, kip, qty, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -123,7 +124,9 @@ const customers = useLookup('customers');
 const accounts = useLookup('money-accounts');
 
 const today = todayISO();
-const list = useList('/payments', { date_from: addDays(today, -6), date_to: today, customer_id: null, money_account_id: null, status: null });
+// Opened from a dashboard card: show that one day
+const linkDay = dayFromQuery(useRoute().query.date);
+const list = useList('/payments', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, customer_id: null, money_account_id: null, status: null });
 onMounted(list.load);
 
 const formOpen = ref(false);

@@ -15,18 +15,29 @@
     <template v-if="data">
       <!-- 1. Today's money (or today's tanks for roles that do not see money) -->
       <div v-if="money" class="kpis">
-        <KpiCard :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue">
-          <template v-if="delta">
+        <KpiCard
+          :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue"
+          :hint="t('dashboard.hintSales')" :to="auth.can('sales.view') ? { name: 'sales', query: { date: day } } : null"
+        >
+          <div v-if="channelLine">{{ channelLine }}</div>
+          <div v-if="money.deposit_today">{{ t('dashboard.depositToday', { n: kip(money.deposit_today) }) }}</div>
+          <div v-if="delta">
             <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
             {{ t('dashboard.vsYesterday', { n: kip(prevMoney.revenue) }) }}
-          </template>
-          <template v-else>{{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}</template>
+          </div>
+          <div v-else-if="!channelLine">{{ t('dashboard.noSales') }}</div>
         </KpiCard>
-        <KpiCard :label="t('dashboard.received')" :value="kip(money.received_total)" :unit="t('common.kip')" icon="mdi-cash-check" tone="primary" :empty="!money.received_total">
-          <template v-if="money.received_total">{{ t('dashboard.receivedSplit', { cash: kip(money.by_method.cash), transfer: kip(money.by_method.transfer) }) }}</template>
+        <KpiCard
+          :label="t('dashboard.received')" :value="kip(money.received_total)" :unit="t('common.kip')" icon="mdi-cash-check" tone="primary" :empty="!money.received_total"
+          :hint="t('dashboard.hintReceived')" :to="auth.can('payments.view') ? { name: 'payments', query: { date: day } } : null"
+        >
+          <template v-if="money.received_total">
+            <div>{{ t('dashboard.receivedSplit', { cash: kip(money.by_method.cash), transfer: kip(money.by_method.transfer) }) }}</div>
+            <div v-if="money.received_for?.old_bills">{{ t('dashboard.receivedFor', { today: kip(money.received_for.today_bills), old: kip(money.received_for.old_bills) }) }}</div>
+          </template>
           <template v-else>{{ t('dashboard.noReceived') }}</template>
         </KpiCard>
-        <KpiCard :label="t('dashboard.owingToday')" :value="kip(money.owing_today)" :unit="t('common.kip')" icon="mdi-receipt-text-clock-outline" tone="warning" :empty="!money.owing_today">
+        <KpiCard :label="t('dashboard.owingToday')" :value="kip(money.owing_today)" :unit="t('common.kip')" icon="mdi-receipt-text-clock-outline" tone="warning" :empty="!money.owing_today" :hint="t('dashboard.hintOwingToday')">
           <template v-if="money.owing_today">{{ t('dashboard.bills', { n: money.owing_today_bills }) }}</template>
           <template v-else-if="money.revenue">{{ t('dashboard.allPaid') }}</template>
           <template v-else>{{ t('dashboard.noSales') }}</template>
@@ -34,13 +45,14 @@
         <KpiCard
           :label="t('dashboard.owing')" :value="kip(money.owing_total)" :unit="t('common.kip')" icon="mdi-account-clock-outline" tone="error"
           :empty="!money.owing_total" :alert="money.owing_total > 0" :to="auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null"
+          :hint="t('dashboard.hintOwing')"
         >
           {{ t('dashboard.owingCustomers', { n: money.owing_customers }) }}
         </KpiCard>
       </div>
       <div v-else class="kpis two">
         <KpiCard :label="t('dashboard.tanksOut')" :value="qty(data.tanks.out)" :unit="t('common.tanks')" icon="mdi-truck-outline" tone="info" :empty="!data.tanks.out">
-          {{ data.tanks.bills ? t('dashboard.bills', { n: data.tanks.bills }) : t('dashboard.noSales') }}
+          {{ channelLine || t('dashboard.noSales') }}
         </KpiCard>
         <KpiCard :label="t('dashboard.washed')" :value="qty(data.tanks.washed)" :unit="t('common.tanks')" icon="mdi-water-sync" tone="primary" :empty="!data.tanks.washed">
           {{ data.tanks.washed ? '' : t('dashboard.noWash') }}
@@ -156,6 +168,11 @@
               <b class="num" :class="{ neg: a.balance < 0 }">{{ kip(a.balance) }}</b>
             </div>
           </div>
+          <div v-if="money" class="pad expense-today">
+            <component :is="auth.can('expenses.view') ? 'router-link' : 'div'" :to="{ name: 'expenses', query: { date: day } }" class="kv">
+              <span>{{ t('dashboard.expenseToday') }}</span><b class="num">{{ kip(money.expenses) }}</b>
+            </component>
+          </div>
           <EmptyState v-else compact icon="mdi-wallet-outline" :title="t('dashboard.noAccounts')" />
         </v-card>
       </div>
@@ -196,6 +213,10 @@
               <div><span class="dl-num num">{{ qty(loaded) }}</span><span class="dl-lbl">{{ t('dashboard.tanksLoaded') }}</span></div>
             </div>
             <v-progress-linear :model-value="stopsPct" color="primary" height="6" rounded class="dl-bar" :aria-label="t('dashboard.stopsDone')" />
+            <div class="dl-extra">
+              <span>{{ t('dashboard.emptiesBack', { n: qty(data.delivery?.empties_returned ?? 0) }) }}</span>
+              <span v-if="data.delivery?.skipped?.length" class="warn">{{ t('dashboard.skippedWhy', { list: skippedLine }) }}</span>
+            </div>
             <v-table density="compact">
               <tbody>
                 <tr v-for="r in runs" :key="r.id" class="dl-row" @click="router.push({ name: 'delivery-run', params: { id: r.id } })">
@@ -250,7 +271,7 @@ const holders = ref(null);
 const profit = ref(null);
 const prevProfit = ref(null);
 const received = ref(null);
-const range = ref('30');
+const range = ref('month'); // owners read money by the month
 const rangeLoading = ref(false);
 const todoAll = ref(false);
 const TODO_MAX = 5;
@@ -307,6 +328,12 @@ const stops = computed(() => (runs.value || []).reduce((a, r) => ({
   pending: a.pending + r.stop_counts.pending,
   skipped: a.skipped + r.stop_counts.skipped,
 }), { total: 0, delivered: 0, pending: 0, skipped: 0 }));
+// "ສາຂາ 2 · ສົ່ງ 14 · ໃນບ້ານ 3 ບິນ": who today's bills went to
+const channelLine = computed(() => {
+  const list = (data.value?.channels || []).filter((c) => c.bills).map((c) => t(`dashboard.ch.${c.channel}`, { n: qty(c.bills) }));
+  return list.length ? t('dashboard.billsBy', { list: list.join(' · ') }) : '';
+});
+const skippedLine = computed(() => (data.value?.delivery?.skipped || []).map((s) => `${s.reason} ${qty(s.stops)}`).join(' · '));
 const loaded = computed(() => (runs.value || []).reduce((a, r) => a + r.qty_loaded, 0));
 const stopsPct = computed(() => (stops.value.total ? Math.round((stops.value.delivered * 100) / stops.value.total) : 0));
 
@@ -631,6 +658,24 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
 }
+.dl-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0 var(--sp-5) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+.dl-extra .warn { color: var(--c-warning); }
+.expense-today {
+  padding-top: 0;
+  border-top: 1px solid var(--c-divider);
+}
+.expense-today .kv {
+  color: inherit;
+  text-decoration: none;
+}
+a.kv:hover b { text-decoration: underline; }
 .dl-bar {
   margin: 0 var(--sp-5) var(--sp-3);
   width: auto;

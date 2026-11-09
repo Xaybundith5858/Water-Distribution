@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -77,7 +78,7 @@ import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
 import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
-import { addDays, kip, shortDate, todayISO, customerLabel } from '@/utils/format';
+import { addDays, kip, shortDate, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
@@ -90,7 +91,9 @@ const formOpen = ref(false);
 const openingOpen = ref(false);
 const openId = ref(null);
 const today = todayISO();
-const list = useList('/sales', { date_from: addDays(today, -6), date_to: today, customer_id: null, channel: null, payment_status: null });
+// Opened from a dashboard card: show that one day
+const linkDay = dayFromQuery(useRoute().query.date);
+const list = useList('/sales', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, customer_id: null, channel: null, payment_status: null });
 onMounted(list.load);
 
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));

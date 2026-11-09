@@ -89,8 +89,32 @@ async function dashboard(query, user) {
     { day },
   );
 
+  // Bills per channel (opening debts are not sales), and today's delivery runs: empties back, why stops were skipped
+  const channels = await q(
+    `SELECT channel, COUNT(*) AS bills FROM sales
+      WHERE status = 'COMPLETED' AND opening_amount = 0 AND sale_date = :day GROUP BY channel ORDER BY channel`,
+    { day },
+  );
+  const [empties] = await q(
+    `SELECT COALESCE(-SUM(tm.qty), 0) AS qty
+       FROM tank_movements tm
+       JOIN delivery_stops ds ON ds.sale_id = tm.sale_id
+       JOIN delivery_runs r ON r.id = ds.run_id
+      WHERE tm.type = 'RETURN' AND r.run_date = :day AND r.status <> 'VOID'`,
+    { day },
+  );
+  const skipped = await q(
+    `SELECT ds.skip_reason AS reason, COUNT(*) AS stops
+       FROM delivery_stops ds JOIN delivery_runs r ON r.id = ds.run_id
+      WHERE ds.status = 'SKIPPED' AND r.run_date = :day AND r.status <> 'VOID'
+      GROUP BY ds.skip_reason ORDER BY stops DESC, reason`,
+    { day },
+  );
+
   const result = {
     date: day,
+    channels: channels.map((c) => ({ channel: c.channel, bills: n(c.bills) })),
+    delivery: { empties_returned: n(empties.qty), skipped: skipped.map((s) => ({ reason: s.reason, stops: n(s.stops) })) },
     // Every washed tank goes out either as an agent's fill (FILL) or as water in a plant tank (WATER)
     tanks: {
       out: (sales?.fill_out ?? 0) + (sales?.water_out ?? 0), charged: (sales?.fill_charged ?? 0) + (sales?.water_charged ?? 0),
@@ -109,6 +133,22 @@ async function dashboard(query, user) {
       GROUP BY ma.id, ma.name, ma.type ORDER BY ma.type, ma.name`,
     { start: `${day} 00:00:00`, end: `${day} 23:59:59` },
   );
+  // What today's money paid: today's bills, older bills (and opening debts), or nothing (should stay 0)
+  const [paidFor] = await q(
+    `SELECT COALESCE(SUM(CASE WHEN s.sale_date = :day AND s.opening_amount = 0 THEN pa.amount ELSE 0 END), 0) AS today_bills,
+            COALESCE(SUM(CASE WHEN s.sale_date <> :day OR s.opening_amount > 0 THEN pa.amount ELSE 0 END), 0) AS old_bills
+       FROM payments pm
+       JOIN payment_allocations pa ON pa.payment_id = pm.id
+       JOIN sales s ON s.id = pa.sale_id
+      WHERE pm.status = 'ACTIVE' AND pm.paid_at BETWEEN :start AND :end`,
+    { day, start: `${day} 00:00:00`, end: `${day} 23:59:59` },
+  );
+  // Tank deposits on today's bills: collected with the bill but not income
+  const [deposit] = await q(
+    `SELECT COALESCE(SUM(deposit_amount), 0) AS amount FROM sales
+      WHERE status = 'COMPLETED' AND opening_amount = 0 AND sale_date = :day`,
+    { day },
+  );
   const [spent] = await q(`SELECT COALESCE(SUM(amount), 0) AS amount FROM expenses WHERE status = 'ACTIVE' AND expense_date = :day`, { day });
   const [owing] = await q(`SELECT COALESCE(SUM(balance_due), 0) AS amount, COUNT(*) AS customers FROM customers WHERE balance_due > 0`);
   // Still unpaid on today's bills (opening debts are not today's sales)
@@ -124,6 +164,8 @@ async function dashboard(query, user) {
     owing_today_bills: n(owingToday.bills),
     received: received.map((r) => ({ account_id: r.id, name: r.name, type: r.type, amount: n(r.amount), count: n(r.count) })),
     received_total: received.reduce((s, r) => s + n(r.amount), 0),
+    received_for: { today_bills: n(paidFor.today_bills), old_bills: n(paidFor.old_bills) },
+    deposit_today: n(deposit.amount),
     expenses: n(spent.amount),
     owing_total: n(owing.amount),
     owing_customers: n(owing.customers),

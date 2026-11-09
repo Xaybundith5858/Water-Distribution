@@ -51,3 +51,6 @@ export function nowLocalInput(date = new Date()) {
 
 // Label of a field that must be filled
 export const req = (label) => `${label} *`;
+
+// A ?date=YYYY-MM-DD from a link (the dashboard cards), or null
+export const dayFromQuery = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
