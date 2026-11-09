@@ -62,7 +62,29 @@ async function routeCustomers(query) {
     ],
   });
   const waiting = await waitingRuns(rows.map((r) => r.id));
-  return { data: rows.map((r) => ({ ...flattenPlace(r.get({ plain: true })), on_run: waiting.get(r.id)?.run_no ?? null })) };
+  const date = query.date ? v.date(query.date, 'date') : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(new Date());
+  const got = await receivedOn(rows.map((r) => r.id), date);
+  return {
+    data: rows.map((r) => ({
+      ...flattenPlace(r.get({ plain: true })),
+      on_run: waiting.get(r.id)?.run_no ?? null,
+      received_on_date: got.get(r.id) ?? null,
+    })),
+  };
+}
+
+// Water each customer already got on that day (bills not voided, any channel): { bills, qty } where qty is the
+// water tanks handed over, free ones included. Only a hint for the run form: a second order the same day is allowed.
+async function receivedOn(customerIds, date) {
+  if (!customerIds.length) return new Map();
+  const [rows] = await sequelize.query(`
+    SELECT s.customer_id, COUNT(DISTINCT s.id) AS bills, COALESCE(SUM(CASE WHEN p.kind IN ('FILL', 'WATER') THEN si.qty_total ELSE 0 END), 0) AS qty
+      FROM sales s
+      JOIN sale_items si ON si.sale_id = s.id
+      JOIN products p ON p.id = si.product_id
+     WHERE s.customer_id IN (:ids) AND s.sale_date = :date AND s.status <> 'VOID'
+     GROUP BY s.customer_id`, { replacements: { ids: customerIds, date } });
+  return new Map(rows.map((r) => [r.customer_id, { bills: Number(r.bills), qty: Number(r.qty) }]));
 }
 
 // Stops waiting for a later run that none has picked up yet: CARRIED (not reached) and DELIVERED short

@@ -63,6 +63,7 @@
                 <span class="pick-main">
                   <span class="pick-name">{{ c.name }}</span>
                   <span class="cell-sub">{{ [c.village, c.address].filter(Boolean).join(' · ') || '—' }}<template v-if="c.on_run"> · <span class="text-warning">{{ t('delivery.onRun', { no: c.on_run }) }}</span></template></span>
+                  <span v-if="c.received_on_date" class="got-badge"><v-icon icon="mdi-check-circle-outline" size="14" />{{ gotText(c.received_on_date) }}</span>
                 </span>
                 <span class="pick-move">
                   <v-btn icon="mdi-chevron-up" size="small" variant="text" density="comfortable" :disabled="i === 0" :aria-label="t('delivery.moveUp')" @click.prevent="move(i, -1)" />
@@ -91,7 +92,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { nowLocalInput, todayISO, req } from '@/utils/format';
+import { nowLocalInput, todayISO, shortDate, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -199,11 +200,13 @@ watch(villageKeys, async (keys) => {
   queueLoading.value = true;
   const params = new URLSearchParams();
   keys.forEach((k) => params.append('village_ids', k));
+  params.set('date', form.run_date || todayISO());
   try {
     const res = await api(`/delivery/route-customers?${params}`);
     if (mine !== seq) return;
     queue.value = res.data;
-    customerIds.value = res.data.filter((c) => !c.on_run).map((c) => c.id);
+    // Who already got water that day starts unticked (a second order is allowed: tick by hand)
+    customerIds.value = res.data.filter((c) => !c.on_run && !c.received_on_date).map((c) => c.id);
     moved.value = false;
   } catch (err) {
     if (mine === seq) error.value = toMessage(err);
@@ -211,6 +214,23 @@ watch(villageKeys, async (keys) => {
     if (mine === seq) queueLoading.value = false;
   }
 });
+
+// Another day picked after the list loaded: refresh only the "already got water" badges, keep the order and ticks
+watch(() => form.run_date, async (day) => {
+  if (!queue.value.length || !day) return;
+  const params = new URLSearchParams();
+  villageKeys.value.forEach((k) => params.append('village_ids', k));
+  params.set('date', day);
+  try {
+    const got = new Map((await api(`/delivery/route-customers?${params}`)).data.map((c) => [c.id, c.received_on_date]));
+    queue.value = queue.value.map((c) => ({ ...c, received_on_date: got.get(c.id) ?? null }));
+  } catch (err) {
+    error.value = toMessage(err);
+  }
+});
+const gotText = (g) => (form.run_date === todayISO()
+  ? t('delivery.gotToday', { qty: g.qty, bills: g.bills })
+  : t('delivery.gotOn', { date: shortDate(form.run_date), qty: g.qty, bills: g.bills }));
 
 // Swap a customer with the one above or below; the new order is saved as the queue when the run opens
 function move(i, step) {
@@ -258,6 +278,18 @@ function close() {
 </script>
 
 <style scoped>
+.got-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: rgb(var(--v-theme-warning), 0.12);
+  color: rgb(var(--v-theme-warning));
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

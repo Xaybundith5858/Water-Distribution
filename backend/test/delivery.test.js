@@ -125,6 +125,11 @@ describe('delivery queue', () => {
     // The same stop cannot be delivered twice
     const again = await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/deliver`, { items: [{ product_id: w20.id, qty: 2 }] });
     assert.equal(again.body.error.code, 'STOP_NOT_PENDING');
+    // The run form is told who already got water that day (a hint: a second order is still allowed)
+    const routeOn = async (date) => (await admin.get(`/delivery/route-customers?village_ids=${places.phonthan.id}&date=${date}`)).body.data;
+    assert.deepEqual((await routeOn(DAY)).find((x) => x.id === c.first.id).received_on_date, { bills: 1, qty: 2 });
+    assert.equal((await routeOn(DAY)).find((x) => x.id === c.second.id).received_on_date, null);
+    assert.equal((await routeOn(NEXT)).find((x) => x.id === c.first.id).received_on_date, null);
   });
 
   test('deliver on credit with a cap: 3 x 13,000 owed, the cap leaves stock', async () => {

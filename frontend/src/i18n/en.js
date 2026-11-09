@@ -432,7 +432,7 @@ export default {
     carryover: 'Left from earlier runs', carryHint: 'Goes to the front', fromRun: 'from {no}',
     selected: '{n} stops', noCustomers: 'No customers in the chosen villages',
     noRoute: 'No active customers (non-agents) yet. Add them with district and village under Agents & customers',
-    noVehicle: 'No vehicles or staff yet; add them in Settings', noDriver: 'No staff ticked Can drive yet · tick it in Settings → Staff', onRun: 'Still on run {no}', atPlant: '{n} tanks at the plant', overPlant: 'More than the tanks at the plant ({n}) · check the number', poolNotCounted: 'Plant tanks not counted yet · set the TANK20 opening count on the Stock page',
+    noVehicle: 'No vehicles or staff yet; add them in Settings', noDriver: 'No staff ticked Can drive yet · tick it in Settings → Staff', onRun: 'Still on run {no}', gotToday: 'Already got {qty} tanks today ({bills} bills)', gotOn: 'Already got {qty} tanks on {date} ({bills} bills)', atPlant: '{n} tanks at the plant', overPlant: 'More than the tanks at the plant ({n}) · check the number', poolNotCounted: 'Plant tanks not counted yet · set the TANK20 opening count on the Stock page',
     deliver: 'Delivered', skip: 'Skip', reopen: 'Deliver after all', moveUp: 'Move up', moveDown: 'Move down',
     navigate: 'Navigate', call: 'Call', more: 'More',
     addStop: 'Add stop', addStopHint: 'A phone order or someone met on the way; goes to the end of the queue',
