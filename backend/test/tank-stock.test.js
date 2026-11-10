@@ -49,7 +49,7 @@ describe('tank stock', () => {
 
     // The bill shows what is stored before and after the pickup
     const q = await admin.post('/sales/quote', { sale_date: D1, shift: 'MORNING', channel: 'AGENT', customer_id: agentA.id, items: [{ product_id: fill.id, qty: 90 }] });
-    assert.deepEqual(q.body.stored, { before: 100, take: 90, after: 10 });
+    assert.deepEqual(q.body.stored, { before: 100, take: 90, after: 10, ready: 0 });
     const s1 = await sell(agentA, fill, 90);
     assert.equal(s1.status, 201, JSON.stringify(s1.body));
     assert.equal(await stored(agentA), 10);

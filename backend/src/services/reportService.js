@@ -351,12 +351,13 @@ async function prepFor(day) {
       GROUP BY r.run_date`,
     { back },
   );
-  const stored = await q(`SELECT id, code, name, tanks_stored AS stored_qty FROM customers WHERE category = 'AGENT' AND tanks_stored <> 0 ORDER BY name`);
+  const stored = await q(`SELECT id, code, name, tanks_stored AS stored_qty, tanks_ready AS ready_qty FROM customers
+                           WHERE category = 'AGENT' AND (tanks_stored <> 0 OR tanks_ready <> 0) ORDER BY name`);
   return {
     full: await tankStock.fullStock(),
     waiting: { stops: waiting.length, tanks: waiting.reduce((s, st) => s + n(st.qty_planned), 0) },
     usual: usual.length ? { tanks: Math.round(usual.reduce((s, r) => s + n(r.qty), 0) / usual.length), days: usual.length } : null,
-    agents_stored: stored.map((a) => ({ id: a.id, code: a.code, name: a.name, stored: n(a.stored_qty) })),
+    agents_stored: stored.map((a) => ({ id: a.id, code: a.code, name: a.name, stored: n(a.stored_qty), ready: n(a.ready_qty), unwashed: n(a.stored_qty) - n(a.ready_qty) })),
   };
 }
 

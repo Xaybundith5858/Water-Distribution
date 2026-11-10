@@ -10,7 +10,12 @@
       <div v-for="a in sum.agents" :key="a.id" class="stored-card">
         <div class="stored-name">{{ a.name }}</div>
         <div class="stored-qty num" :class="{ 'text-error': a.stored < 0 }">{{ qty(a.stored) }} <span class="unit">{{ t('intake.tanks') }}</span></div>
-        <div class="text-muted stored-sub">{{ t('intake.dayLine', { in: qty(a.brought), out: qty(a.taken) }) }}</div>
+        <div class="split">
+          <span><span class="text-muted">{{ t('intake.ready') }}</span> <b class="num">{{ qty(a.ready) }}</b></span>
+          <span :class="{ 'text-warning': a.unwashed > 0 }"><span class="text-muted">{{ t('intake.unwashed') }}</span> <b class="num">{{ qty(a.unwashed) }}</b></span>
+        </div>
+        <div class="text-muted stored-sub">{{ t('intake.dayLine', { in: qty(a.brought), washed: qty(a.washed), out: qty(a.taken) }) }}</div>
+        <div v-if="a.ready < 0 && a.stored >= 0" class="text-warning stored-sub">{{ t('intake.readyNeg', { n: qty(-a.ready) }) }}</div>
         <div v-if="a.stored < 0" class="text-error stored-sub">{{ t('intake.negative', { n: qty(-a.stored) }) }}</div>
       </div>
     </div>
@@ -242,6 +247,13 @@ defineExpose({ openForm });
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-text-muted);
+}
+.split {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-1);
 }
 .stored-sub,
 .sub {

@@ -68,6 +68,7 @@ module.exports = (sequelize) => {
     employee_id: DataTypes.INTEGER.UNSIGNED,
     purchase_id: DataTypes.INTEGER.UNSIGNED,
     payroll_id: DataTypes.INTEGER.UNSIGNED,
+    wash_payment_id: DataTypes.INTEGER.UNSIGNED,
     debt_transaction_id: DataTypes.INTEGER.UNSIGNED,
     description: { type: DataTypes.STRING(255), allowNull: false },
     attachment_path: DataTypes.STRING(255),

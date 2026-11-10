@@ -1,6 +1,9 @@
 // Washing/filling batches. Wage = tanks x wash rate. Two ways to record (owner, 2026-11-06):
 // - per person: workers [{ employee_id, qty }], each paid for their own count
 // - counted together: worker_ids + qty_washed, the total split equally among them
+// Whose tanks (owner, 2026-11-10): lines [{ employee_id?, customer_id (agent) | null (plant), qty }] say how many of
+// each owner's tanks were washed (and by whom, when every line has employee_id = counted per person). With lines,
+// qty_washed / plant_qty / the per-person counts come from them; agents' washed tanks become full, waiting for pickup.
 // Caps used come out of CAP stock. The daily reconcile compares tanks washed with tanks sold.
 const { Op, QueryTypes } = require('sequelize');
 const m = require('../models');
@@ -12,12 +15,41 @@ const docNo = require('./documentNumberService');
 const { splitEvenly } = require('../utils/money');
 const tankStock = require('./tankStockService');
 
-const { sequelize, ProductionBatch, ProductionWorker, Employee, Product, CompanySetting } = m;
+const { sequelize, ProductionBatch, ProductionWorker, ProductionLine, Employee, Product, CompanySetting, Customer } = m;
 
 // Tanks in one wash record (and caps used): a typing slip guard, far above a real day
 const MAX_WASHED = 100000;
 
-function parseInput(body) {
+// Lines (whose tanks, by whom): turned into the old inputs so the rest of the record is worked out the same way
+function parseLines(body) {
+  const lines = v.arr(body.lines, 'lines', { max: 200 }).map((l, i) => ({
+    employee_id: l && l.employee_id != null ? v.id(l.employee_id, `lines[${i}].employee_id`) : null,
+    customer_id: l && l.customer_id != null ? v.id(l.customer_id, `lines[${i}].customer_id`) : null,
+    qty: v.int(l && l.qty, `lines[${i}].qty`, { min: 1, max: MAX_WASHED }),
+  }));
+  if (!lines.length) throw AppError.badRequest('lines: at least one line', { field: 'lines' });
+  if (body.plant_qty != null || body.workers != null || body.qty_washed != null) throw AppError.badRequest('lines: send lines alone, without plant_qty, workers or qty_washed');
+  const perPerson = lines.every((l) => l.employee_id);
+  if (!perPerson && lines.some((l) => l.employee_id)) throw AppError.badRequest('lines: give every line a worker (counted per person) or none (counted together)', { field: 'lines' });
+  const keys = lines.map((l) => `${l.employee_id}:${l.customer_id}`);
+  if (new Set(keys).size !== keys.length) throw AppError.badRequest('lines: the same worker and owner twice', { field: 'lines' });
+  const total = lines.reduce((s, l) => s + l.qty, 0);
+  if (total > MAX_WASHED) throw AppError.badRequest(`lines: total must be at most ${MAX_WASHED}`, { field: 'lines' });
+  const out = { ...body, plant_qty: lines.filter((l) => !l.customer_id).reduce((s, l) => s + l.qty, 0) };
+  delete out.lines;
+  if (perPerson) {
+    const byEmp = new Map();
+    for (const l of lines) byEmp.set(l.employee_id, (byEmp.get(l.employee_id) || 0) + l.qty);
+    out.workers = [...byEmp].map(([employee_id, qty]) => ({ employee_id, qty }));
+  } else {
+    out.qty_washed = total;
+  }
+  return { body: out, lines };
+}
+
+function parseInput(raw) {
+  const parsed = raw.lines != null ? parseLines(raw) : { body: raw, lines: null };
+  const body = parsed.body;
   const perPerson = body.workers != null;
   const counts = perPerson
     ? v.arr(body.workers, 'workers', { max: 30 }).map((w, i) => ({
@@ -39,6 +71,7 @@ function parseInput(body) {
     plant_qty: v.int(body.plant_qty, 'plant_qty', { optional: true, min: 0, max: MAX_WASHED }),
     note: v.str(body.note, 'note', { optional: true }),
     workers,
+    lines: parsed.lines,
   };
 }
 
@@ -68,6 +101,13 @@ async function create(body, ctx) {
     // Of the tanks washed, how many are the plant's own (they become full tanks ready to go). Not sent: the
     // agents' tanks dropped off that day and not yet washed come first, the rest are plant tanks.
     if (input.plant_qty != null && input.plant_qty > input.qty_washed) throw AppError.badRequest(`plant_qty: at most the ${input.qty_washed} tanks washed`, { field: 'plant_qty' });
+    // Agents named on the lines must be agents
+    const agentIds = [...new Set((input.lines || []).filter((l) => l.customer_id).map((l) => l.customer_id))];
+    if (agentIds.length) {
+      const agents = await Customer.findAll({ where: { id: agentIds }, transaction: t });
+      const bad = agentIds.find((cid) => !agents.find((a) => a.id === cid && a.category === 'AGENT'));
+      if (bad) throw AppError.badRequest('lines: customer_id must be an agent', { field: 'lines' });
+    }
     const plantQty = input.plant_qty ?? Math.max(0, input.qty_washed - (await tankStock.agentWashPending(input.batch_date, t)).pending);
     const batchNo = await docNo.next('PD', t, new Date(`${input.batch_date}T12:00:00+07:00`));
     const batch = await ProductionBatch.create({
@@ -80,13 +120,20 @@ async function create(body, ctx) {
     for (const [i, emp] of ordered.entries()) {
       await ProductionWorker.create({ batch_id: batch.id, employee_id: emp.id, share_qty_x100: shares[i], wage_amount: wages[i] }, { transaction: t });
     }
+    for (const l of input.lines || []) {
+      await ProductionLine.create({ batch_id: batch.id, employee_id: l.employee_id, customer_id: l.customer_id, qty: l.qty }, { transaction: t });
+    }
     await tankStock.move(t, ctx, { pool: 'FULL', type: 'WASH', qty: plantQty, refTable: 'production_batches', refId: batch.id, note: batchNo, date: input.batch_date });
+    for (const cid of agentIds) {
+      const qty = input.lines.filter((l) => l.customer_id === cid).reduce((s, l) => s + l.qty, 0);
+      await tankStock.move(t, ctx, { pool: 'AGENT_FULL', customerId: cid, type: 'WASH', qty, refTable: 'production_batches', refId: batch.id, note: batchNo, date: input.batch_date });
+    }
     if (input.caps_used > 0) {
       const cap = await capProduct(t);
       if (!cap) throw AppError.conflict('No tracked CAP product to take caps from');
       await ledger.moveStock(t, ctx, { productId: cap.id, qty: -input.caps_used, type: 'PRODUCE_USE', refTable: 'production_batches', refId: batch.id, note: batchNo });
     }
-    await audit.log(ctx, { action: 'CREATE', table: 'production_batches', recordId: batch.id, after: { ...batch.get({ plain: true }), workers: ordered.map((e, i) => ({ employee_id: e.id, share_qty_x100: shares[i], wage_amount: wages[i] })) } }, t);
+    await audit.log(ctx, { action: 'CREATE', table: 'production_batches', recordId: batch.id, after: { ...batch.get({ plain: true }), lines: input.lines, workers: ordered.map((e, i) => ({ employee_id: e.id, share_qty_x100: shares[i], wage_amount: wages[i] })) } }, t);
     return batch.id;
   });
   return get(id);
@@ -100,6 +147,7 @@ async function voidBatch(id, body, ctx) {
     if (batch.status === 'VOID') throw AppError.conflict('Batch is already void');
     // Wages already paid out through a payroll cannot be pulled back by voiding the batch
     const workers = await ProductionWorker.findAll({ where: { batch_id: batch.id }, transaction: t });
+    if (workers.some((w) => w.wash_payment_id)) throw AppError.conflict('Wash wages of this record are already paid: void the wash payment first', { code: 'WASH_PAID' });
     const paid = await m.Payroll.count({
       where: { period: batch.batch_date.slice(0, 7), status: 'PAID', employee_id: workers.map((w) => w.employee_id) },
       transaction: t,
@@ -119,8 +167,11 @@ async function voidBatch(id, body, ctx) {
 
 async function get(id) {
   const batch = await ProductionBatch.findByPk(v.id(id, 'id'), {
-    include: [{ model: ProductionWorker, as: 'workers', include: [{ model: Employee, as: 'employee', attributes: ['id', 'code', 'nickname'] }] }],
-    order: [[{ model: ProductionWorker, as: 'workers' }, 'id', 'ASC']],
+    include: [
+      { model: ProductionWorker, as: 'workers', include: [{ model: Employee, as: 'employee', attributes: ['id', 'code', 'nickname'] }] },
+      { model: ProductionLine, as: 'lines', include: [{ model: Employee, as: 'employee', attributes: ['id', 'nickname'] }, { model: Customer, as: 'customer', attributes: ['id', 'code', 'name'] }] },
+    ],
+    order: [[{ model: ProductionWorker, as: 'workers' }, 'id', 'ASC'], [{ model: ProductionLine, as: 'lines' }, 'id', 'ASC']],
   });
   if (!batch) throw AppError.notFound();
   return batch;

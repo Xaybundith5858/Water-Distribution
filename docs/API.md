@@ -114,12 +114,25 @@ Caps are taken from CAP stock. A batch cannot be added or voided for a worker wh
 |---|---|---|
 | GET/POST | `/tank-intakes` `{intake_date, customer_id (AGENT), qty, note?}` (number TI-YYYY-NNNNN; list filters date_from, date_to, customer_id, status) | production.view / production.manage |
 | POST | `/tank-intakes/:id/void` `{reason}` | production.manage |
-| GET | `/tank-stock?date=` → `{full {counted, qty, last_count}, empty_at_plant, at_plant, agents [{id, name, stored, brought, taken}], wash {brought, washed, pending}}` | dashboard.view |
+| GET | `/tank-stock?date=` → `{full {counted, qty, last_count}, empty_at_plant, at_plant, agents [{id, name, stored, ready, unwashed, brought, washed, taken}], wash {brought, washed, pending}}` | dashboard.view |
 | POST | `/tank-stock/count` `{counted, note?}` (sets the full tanks ready; the first count is the opening figure) | stock.manage |
 
 Ledger `tank_stock_moves` (signed rows, a voided document gets cancelling rows):
 - AGENT pool per agent = `customers.tanks_stored`: + drop-off, − FILL tanks on the agent's bills (free ones too). May go below zero (a drop-off not recorded); the sale quote returns `stored {before, take, after}`.
+- AGENT_FULL pool per agent = `customers.tanks_ready` (washed, full, waiting for pickup): + the agent's wash lines, − FILL tanks on the agent's bills. Not washed yet = `tanks_stored − tanks_ready`. The quote's `stored` also has `ready`.
 - FULL pool (plant full tanks ready): + `plant_qty` of a wash, − `qty_loaded` when a run opens, + `qty_returned_full` when it closes, − WATER sold without a run. Delivered water comes off the truck. `/delivery/route-options` returns `full`; the dashboard returns `prep {full, waiting {stops, tanks}, usual {tanks, days} | null, agents_stored}`.
+
+Wash record by owner (2026-11-10): `POST /production/batches` takes `lines [{employee_id?, customer_id (AGENT) | null (plant), qty}]` instead of `workers` / `qty_washed` / `plant_qty`. Every line with `employee_id` = counted per person (each washer's pay = their lines); none = counted together (send `worker_ids`, the wage splits evenly). `qty_washed` and `plant_qty` are the totals of the lines; the record returns `lines` with employee and customer. The old body still works.
+
+## Wash pay as you go (`payroll.manage`, 2026-11-10)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/wash-pay/unpaid?up_to=` | per person: unpaid wash wages up to that day (`batches, first_date, last_date, qty_x100, amount`) + `total`. Months already settled by a payslip are left out |
+| POST | `/wash-pay` `{employee_id, money_account_id, paid_on?, up_to?, expected_amount?, note?}` | number `WP-`; pays every unpaid wage of that person up to `up_to`, books one WASH expense (`expenses.wash_payment_id`) and takes the money in one transaction. `AMOUNT_CHANGED` when `expected_amount` differs, `NOTHING_TO_PAY` when nothing is unpaid |
+| GET | `/wash-pay`, `/wash-pay/:id` | payments (filters employee_id, status); one payment lists the wash records it paid |
+| POST | `/wash-pay/:id/void` `{reason}` | money back, the wages are unpaid again; refused (`PAYROLL_PAID`) when a payslip now covers that month |
+
+A wash record whose wages were paid cannot be voided (`WASH_PAID`); the monthly payslip leaves out wages already paid here.
 
 ## Payroll (`payroll.manage`)
 | Method | Path | Notes |

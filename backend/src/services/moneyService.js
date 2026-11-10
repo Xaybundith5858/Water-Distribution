@@ -186,7 +186,7 @@ async function voidExpense(id, body, ctx) {
     const exp = await Expense.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!exp) throw AppError.notFound();
     if (exp.status === 'VOID') throw AppError.conflict('Expense is already void');
-    if (exp.payroll_id || exp.purchase_id || exp.debt_transaction_id) throw AppError.conflict('Void the payroll, purchase or debt payment this expense came from');
+    if (exp.payroll_id || exp.wash_payment_id || exp.purchase_id || exp.debt_transaction_id) throw AppError.conflict('Void the payroll, wash payment, purchase or debt payment this expense came from');
     const before = exp.get({ plain: true });
     await ledger.moveMoney(t, ctx, { accountId: exp.money_account_id, amount: exp.amount, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: `void ${exp.expense_no}` });
     await exp.update({ status: 'VOID', void_reason: reason }, { transaction: t });

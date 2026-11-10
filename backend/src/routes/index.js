@@ -73,6 +73,11 @@ router.get('/production/wages', can('payroll.manage'), ops.wages);
 
 // Monthly pay (wash wages + salary + extra - advances) and advances
 router.get('/payroll', can('payroll.manage'), payroll.month);
+router.get('/wash-pay/unpaid', can('payroll.manage'), payroll.washUnpaid);
+router.get('/wash-pay', can('payroll.manage'), payroll.washList);
+router.post('/wash-pay', can('payroll.manage'), payroll.washPay);
+router.get('/wash-pay/:id', can('payroll.manage'), payroll.washGet);
+router.post('/wash-pay/:id/void', can('payroll.manage'), payroll.washVoid);
 router.post('/payroll/pay', can('payroll.manage'), payroll.pay);
 router.get('/payroll/advances', can('payroll.manage'), payroll.listAdvances);
 router.post('/payroll/advances', can('payroll.manage'), payroll.createAdvance);

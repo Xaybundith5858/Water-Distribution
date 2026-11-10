@@ -22,7 +22,33 @@ module.exports = (sequelize) => {
     employee_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     share_qty_x100: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     wage_amount: money(),
+    wash_payment_id: DataTypes.INTEGER.UNSIGNED,
   }, { tableName: 'production_workers', timestamps: false });
+
+  // Whose tanks a wash record washed (customer_id NULL = plant tanks), and by whom when counted per person
+  const ProductionLine = sequelize.define('ProductionLine', {
+    batch_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    employee_id: DataTypes.INTEGER.UNSIGNED,
+    customer_id: DataTypes.INTEGER.UNSIGNED,
+    qty: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'production_lines', timestamps: false });
+
+  // Wash wages paid to a person for the wash records not paid yet (any day, not only at month end)
+  const WashPayment = sequelize.define('WashPayment', {
+    payment_no: { type: DataTypes.STRING(20), allowNull: false, unique: true },
+    employee_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    paid_at: { type: DataTypes.DATE, allowNull: false },
+    up_to: { type: DataTypes.DATEONLY, allowNull: false },
+    qty_x100: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    amount: money(),
+    money_account_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    status: { ...enumOf('ACTIVE', 'VOID'), defaultValue: 'ACTIVE' },
+    void_reason: DataTypes.STRING(255),
+    voided_at: DataTypes.DATE,
+    voided_by: DataTypes.INTEGER.UNSIGNED,
+    note: DataTypes.STRING(255),
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'wash_payments' });
 
   const StockMovement = sequelize.define('StockMovement', {
     id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
@@ -77,7 +103,7 @@ module.exports = (sequelize) => {
     id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
     moved_at: { type: DataTypes.DATE, allowNull: false },
     move_date: { type: DataTypes.DATEONLY, allowNull: false },
-    pool: enumOf('AGENT', 'FULL'),
+    pool: enumOf('AGENT', 'FULL', 'AGENT_FULL'),
     customer_id: DataTypes.INTEGER.UNSIGNED,
     type: enumOf('INTAKE', 'TAKE', 'WASH', 'LOAD', 'BACK', 'SALE', 'COUNT', 'VOID'),
     qty: { type: DataTypes.INTEGER, allowNull: false },
@@ -93,7 +119,19 @@ module.exports = (sequelize) => {
     TankIntake.belongsTo(m.User, { foreignKey: 'created_by', as: 'creator' });
   };
   TankStockMove.associate = (m) => TankStockMove.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
-  ProductionBatch.associate = (m) => ProductionBatch.hasMany(m.ProductionWorker, { foreignKey: 'batch_id', as: 'workers' });
+  ProductionBatch.associate = (m) => {
+    ProductionBatch.hasMany(m.ProductionWorker, { foreignKey: 'batch_id', as: 'workers' });
+    ProductionBatch.hasMany(m.ProductionLine, { foreignKey: 'batch_id', as: 'lines' });
+  };
+  ProductionLine.associate = (m) => {
+    ProductionLine.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
+    ProductionLine.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
+  };
+  WashPayment.associate = (m) => {
+    WashPayment.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
+    WashPayment.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
+    WashPayment.hasMany(m.ProductionWorker, { foreignKey: 'wash_payment_id', as: 'workers' });
+  };
   ProductionWorker.associate = (m) => {
     ProductionWorker.belongsTo(m.ProductionBatch, { foreignKey: 'batch_id', as: 'batch' });
     ProductionWorker.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
@@ -106,5 +144,5 @@ module.exports = (sequelize) => {
   };
   PurchaseItem.associate = (m) => PurchaseItem.belongsTo(m.Product, { foreignKey: 'product_id', as: 'product' });
 
-  return { ProductionBatch, ProductionWorker, StockMovement, Purchase, PurchaseItem, TankIntake, TankStockMove };
+  return { ProductionBatch, ProductionWorker, ProductionLine, WashPayment, StockMovement, Purchase, PurchaseItem, TankIntake, TankStockMove };
 };

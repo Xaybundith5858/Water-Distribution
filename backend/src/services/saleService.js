@@ -79,7 +79,8 @@ async function buildLines(input, t, { lock, ctx }) {
   const tanks = await tankSwap(customer, lines, input.tanks_returned, t);
   // Agents: their own tanks left at the plant before and after this pickup (below zero = a drop-off not recorded)
   const take = lines.filter((l) => l.product.kind === 'FILL').reduce((s, l) => s + l.qty_total, 0);
-  const stored = customer.category === 'AGENT' ? { before: customer.tanks_stored, take, after: customer.tanks_stored - take } : null;
+  // ready = washed and full of the stored ones (the rest are not washed yet)
+  const stored = customer.category === 'AGENT' ? { before: customer.tanks_stored, take, after: customer.tanks_stored - take, ready: customer.tanks_ready } : null;
   return {
     customer, period, lines, bonusUsed, tanks, stored,
     bonus: period ? { period: period.period, entitled_qty: period.entitled_qty, used_before: period.used_qty, used_now: bonusUsed, left_after: bonusLeft } : null,

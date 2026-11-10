@@ -14,12 +14,16 @@
 
     <v-card>
       <v-tabs v-model="tab" color="primary" density="comfortable" class="px-2">
+        <v-tab value="wash">{{ t('washPay.tab') }}</v-tab>
         <v-tab value="month">{{ t('payroll.tabMonth') }}</v-tab>
         <v-tab value="advances">{{ t('payroll.tabAdvances') }}</v-tab>
       </v-tabs>
       <v-divider />
 
       <v-window v-model="tab">
+        <v-window-item value="wash">
+          <WashPayTab ref="washTab" @changed="load()" />
+        </v-window-item>
         <v-window-item value="month">
           <div class="filter-bar">
             <MonthField v-model="period" :label="t('payroll.period')" :max="thisMonth" density="compact" hide-details />
@@ -177,6 +181,7 @@ import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import MonthField from '@/components/MonthField.vue';
 import RowAction from '@/components/RowAction.vue';
+import WashPayTab from '@/components/payroll/WashPayTab.vue';
 
 // Monthly pay: wash wages + salary + extra − open advances. Paying books the expenses; the account loses the net.
 const { t } = useI18n();
@@ -190,7 +195,9 @@ const empTitle = (e) => (e ? `${e.nickname} (${e.code})` : '');
 
 const today = todayISO();
 const thisMonth = monthISO();
-const tab = ref('month');
+// Washers are paid by the tank whenever the owner pays, so that tab comes first; the month is for salaried staff
+const tab = ref('wash');
+const washTab = ref(null);
 const period = ref(thisMonth);
 const shownPeriod = computed(() => `${period.value.slice(5)}/${period.value.slice(0, 4)}`);
 
@@ -328,6 +335,7 @@ const doVoid = (reason) => api(`/payroll/${voidTarget.value.payroll.id}/void`, {
 const advVoidTarget = ref(null);
 const doVoidAdvance = (reason) => api(`/payroll/advances/${advVoidTarget.value.id}/void`, { method: 'POST', body: { reason } });
 function onChanged() {
+  washTab.value?.load();
   load();
   advList.load();
   accounts.refresh();

@@ -115,8 +115,11 @@ erDiagram
 - **production_batches** (1 แถว = ทีมล้างหนึ่งทีมในหนึ่งวัน/รอบ) `batch_date, shift, team_name ('ปกติ', 'ລ້າງຕອນແລງ', 'ເສົາທິດ'), qty_washed, caps_used, rate (1000), wage_total, note`
 - **production_batches.plant_qty** (2026-11-10) ถังโรงงานในยอดล้าง ที่เหลือคือถังสาขา; null = บันทึกก่อนมีคอลัมน์
 - **tank_intakes** (2026-11-10) `intake_no TI-, intake_date, customer_id (AGENT), qty, note, status, void_reason, voided_at, voided_by` สาขาเอาถังของตัวเองมาฝาก
-- **tank_stock_moves** (2026-11-10) `moved_at, move_date, pool ENUM('AGENT','FULL'), customer_id (AGENT เท่านั้น), type ENUM('INTAKE','TAKE','WASH','LOAD','BACK','SALE','COUNT','VOID'), qty (+/−), counted (COUNT), ref_table, ref_id` → `customers.tanks_stored` = ผลรวม AGENT ต่อสาขา, ถังเต็มพร้อมส่ง = ผลรวม FULL (ไม่มี cache)
-- **production_workers** `batch_id, employee_id, share_qty_x100 INT, wage_amount BIGINT`
+- **tank_stock_moves** (2026-11-10) `moved_at, move_date, pool ENUM('AGENT','FULL','AGENT_FULL'), customer_id (AGENT/AGENT_FULL เท่านั้น), type ENUM('INTAKE','TAKE','WASH','LOAD','BACK','SALE','COUNT','VOID'), qty (+/−), counted (COUNT), ref_table, ref_id` → `customers.tanks_stored` = ผลรวม AGENT ต่อสาขา, ถังเต็มพร้อมส่ง = ผลรวม FULL (ไม่มี cache)
+- **production_lines** (2026-11-10) `batch_id, employee_id NULL (นับแยกคน), customer_id NULL (= ถังโรงงาน), qty` ล้างถังของใคร กี่ถัง ใครล้าง; ผลรวม = qty_washed, ถังโรงงาน = plant_qty
+- **customers.tanks_ready** (2026-11-10) ถังสาขาที่ล้างแล้ว รอมารับ (cache ของ pool AGENT_FULL); รอล้าง = tanks_stored − tanks_ready
+- **wash_payments** (2026-11-10) `payment_no WP-, employee_id, paid_at, up_to, qty_x100, amount, money_account_id, status, void_*` จ่ายค่าล้างตามที่ล้าง; `production_workers.wash_payment_id` บอกว่าแถวไหนจ่ายแล้ว, `expenses.wash_payment_id` รายจ่าย WASH ของการจ่ายนั้น
+- **production_workers** `batch_id, employee_id, share_qty_x100 INT, wage_amount BIGINT, wash_payment_id NULL`
   - แบ่งเท่ากันตามคนในทีม เศษให้คนแรก (สมมติฐาน รอ B5)
 - **stock_movements** `moved_at, product_id, type ENUM('PURCHASE','SALE','PRODUCE_USE','ADJUST','DAMAGE'), qty (+/−), ref_table, ref_id, note`
 - **purchases** `purchase_no, purchased_at, supplier_id, total, currency CHAR(3) ('LAK','THB'), foreign_amount NULL, money_account_id, note, status`

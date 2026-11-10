@@ -20,12 +20,12 @@ const periodEnd = (period) => {
   return new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
 };
 
-// Wash wages of the month per employee (ACTIVE batches only)
+// Wash wages of the month per employee (ACTIVE batches only), less what was already paid by a wash payment
 async function washFor(period, employeeId, t) {
   const rows = await sequelize.query(
     `SELECT w.employee_id, SUM(w.share_qty_x100) AS qty_x100, SUM(w.wage_amount) AS amount
        FROM production_workers w JOIN production_batches b ON b.id = w.batch_id
-      WHERE b.status = 'ACTIVE' AND b.batch_date BETWEEN :start AND LAST_DAY(:start)
+      WHERE b.status = 'ACTIVE' AND b.batch_date BETWEEN :start AND LAST_DAY(:start) AND w.wash_payment_id IS NULL
         ${employeeId ? 'AND w.employee_id = :emp' : ''}
       GROUP BY w.employee_id`,
     { replacements: { start: `${period}-01`, emp: employeeId }, type: QueryTypes.SELECT, transaction: t },

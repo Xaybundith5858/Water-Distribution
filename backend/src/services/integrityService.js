@@ -94,7 +94,33 @@ const CHECKS = {
   agent_tanks_stored: `
     SELECT c.id, c.code, c.tanks_stored AS cached, COALESCE(SUM(x.qty), 0) AS ledger
       FROM customers c LEFT JOIN tank_stock_moves x ON x.customer_id = c.id AND x.pool = 'AGENT'
-     GROUP BY c.id, c.code, c.tanks_stored HAVING c.tanks_stored <> ledger`,
+     GROUP BY c.id, c.code, c.tanks_stored HAVING c.tanks_stored <> ledger
+    UNION ALL
+    SELECT c.id, c.code, c.tanks_ready, COALESCE(SUM(x.qty), 0)
+      FROM customers c LEFT JOIN tank_stock_moves x ON x.customer_id = c.id AND x.pool = 'AGENT_FULL'
+     GROUP BY c.id, c.code, c.tanks_ready HAVING c.tanks_ready <> COALESCE(SUM(x.qty), 0)`,
+  // A wash record with lines: the lines add up to the tanks washed and the plant tanks; counted per person, each
+  // person's lines add up to their share
+  batch_lines: `
+    SELECT b.id, b.batch_no, b.qty_washed, b.plant_qty, SUM(l.qty) AS line_total, SUM(IF(l.customer_id IS NULL, l.qty, 0)) AS plant_lines
+      FROM production_batches b JOIN production_lines l ON l.batch_id = b.id
+     GROUP BY b.id, b.batch_no, b.qty_washed, b.plant_qty
+    HAVING line_total <> b.qty_washed OR plant_lines <> b.plant_qty
+    UNION ALL
+    SELECT b.id, b.batch_no, w.employee_id, w.share_qty_x100, COALESCE(SUM(l.qty), 0) * 100, NULL
+      FROM production_batches b JOIN production_workers w ON w.batch_id = b.id
+      JOIN production_lines l ON l.batch_id = b.id AND l.employee_id = w.employee_id
+     GROUP BY b.id, b.batch_no, w.employee_id, w.share_qty_x100 HAVING w.share_qty_x100 <> COALESCE(SUM(l.qty), 0) * 100`,
+  // A wash payment paid exactly the wages it marked and booked them as one expense; a voided one marks nothing
+  wash_payments: `
+    SELECT * FROM (
+      SELECT p.id, p.payment_no, p.status, p.amount, p.qty_x100,
+             COALESCE((SELECT SUM(w.wage_amount) FROM production_workers w WHERE w.wash_payment_id = p.id), 0) AS wages,
+             COALESCE((SELECT SUM(w.share_qty_x100) FROM production_workers w WHERE w.wash_payment_id = p.id), 0) AS shares,
+             COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.wash_payment_id = p.id AND e.status = 'ACTIVE'), 0) AS expensed
+        FROM wash_payments p) x
+     WHERE (x.status = 'ACTIVE' AND (x.wages <> x.amount OR x.shares <> x.qty_x100 OR x.expensed <> x.amount))
+        OR (x.status = 'VOID' AND (x.wages <> 0 OR x.expensed <> 0))`,
   // What each document moved in the tank ledger = what it says now (a voided one nets to zero).
   // Intakes and wash records since 2026-11-10 must have rows; runs and bills are checked once they have rows
   // (the ones before the tank ledger started have none).
@@ -104,9 +130,16 @@ const CHECKS = {
      GROUP BY i.id, i.intake_no, i.status, i.qty HAVING expected <> ledger
     UNION ALL
     SELECT 'production_batches', b.id, b.batch_no, IF(b.status = 'ACTIVE', b.plant_qty, 0), COALESCE(SUM(x.qty), 0)
-      FROM production_batches b LEFT JOIN tank_stock_moves x ON x.ref_table = 'production_batches' AND x.ref_id = b.id
+      FROM production_batches b LEFT JOIN tank_stock_moves x ON x.ref_table = 'production_batches' AND x.ref_id = b.id AND x.pool = 'FULL'
      WHERE b.plant_qty IS NOT NULL
      GROUP BY b.id, b.batch_no, b.status, b.plant_qty HAVING IF(b.status = 'ACTIVE', b.plant_qty, 0) <> COALESCE(SUM(x.qty), 0)
+    UNION ALL
+    SELECT 'production_batches/agent', l.batch_id, CONCAT(b.batch_no, ' #', l.customer_id), IF(b.status = 'ACTIVE', SUM(l.qty), 0),
+           COALESCE((SELECT SUM(x.qty) FROM tank_stock_moves x WHERE x.ref_table = 'production_batches' AND x.ref_id = l.batch_id
+                       AND x.pool = 'AGENT_FULL' AND x.customer_id = l.customer_id), 0) AS ledger
+      FROM production_lines l JOIN production_batches b ON b.id = l.batch_id
+     WHERE l.customer_id IS NOT NULL
+     GROUP BY l.batch_id, l.customer_id, b.batch_no, b.status HAVING IF(b.status = 'ACTIVE', SUM(l.qty), 0) <> ledger
     UNION ALL
     SELECT 'delivery_runs', r.id, r.run_no,
            CASE r.status WHEN 'VOID' THEN 0 WHEN 'CLOSED' THEN CAST(COALESCE(r.qty_returned_full, 0) AS SIGNED) - CAST(r.qty_loaded AS SIGNED) ELSE -CAST(r.qty_loaded AS SIGNED) END, SUM(x.qty)
@@ -116,12 +149,12 @@ const CHECKS = {
     UNION ALL
     SELECT CONCAT('sales/', x.pool), s.id, s.sale_no,
            IF(s.status = 'VOID', 0, -COALESCE((SELECT SUM(si.qty_total) FROM sale_items si JOIN products p ON p.id = si.product_id
-                                                WHERE si.sale_id = s.id AND p.kind = IF(x.pool = 'AGENT', 'FILL', 'WATER')), 0)),
+                                                WHERE si.sale_id = s.id AND p.kind = IF(x.pool IN ('AGENT', 'AGENT_FULL'), 'FILL', 'WATER')), 0)),
            SUM(x.qty)
       FROM sales s JOIN tank_stock_moves x ON x.ref_table = 'sales' AND x.ref_id = s.id
      GROUP BY s.id, s.sale_no, s.status, x.pool
     HAVING IF(s.status = 'VOID', 0, -COALESCE((SELECT SUM(si.qty_total) FROM sale_items si JOIN products p ON p.id = si.product_id
-                                                WHERE si.sale_id = s.id AND p.kind = IF(x.pool = 'AGENT', 'FILL', 'WATER')), 0)) <> SUM(x.qty)`,
+                                                WHERE si.sale_id = s.id AND p.kind = IF(x.pool IN ('AGENT', 'AGENT_FULL'), 'FILL', 'WATER')), 0)) <> SUM(x.qty)`,
 };
 
 // Returns { check: [rows that disagree] } for every failing check; {} means all consistent

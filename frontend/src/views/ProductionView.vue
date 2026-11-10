@@ -126,35 +126,30 @@
             :no-data-text="t('production.noWashers')"
             hide-details="auto"
           />
-          <div v-if="countMode === 'each' && form.worker_ids.length" class="counts">
-            <div v-for="id in form.worker_ids" :key="id" class="count-row">
-              <span class="count-name">{{ washers.find((w) => w.id === id)?.nickname }}</span>
-              <v-text-field v-model.number="counts[id]" type="number" min="1" inputmode="numeric" :label="t('production.tanksDone')" density="compact" hide-details="auto" class="count-qty" :error-messages="check.msg(`c${id}`)" />
-            </div>
-            <div class="count-row total">
-              <span>{{ t('production.qtyWashed') }}</span>
-              <span class="num">{{ qty(eachTotal) }}</span>
-            </div>
+          <!-- Whose tanks (the logo on the tank tells): agents' tanks become their full tanks waiting for pickup,
+               plant tanks become the plant's full tanks ready to go. Counted per person: each washer's own rows. -->
+          <div v-if="countMode === 'together' || form.worker_ids.length" class="owner-box mt-3">
+            <span class="field-label">{{ t('production.whoseTanks') }}</span>
+            <template v-for="grp in rowGroups" :key="grp.emp ?? 'all'">
+              <div v-if="grp.emp" class="grp-name">{{ washers.find((w) => w.id === grp.emp)?.nickname }}</div>
+              <div v-for="r in grp.rows" :key="r.key" class="owner-row">
+                <v-autocomplete v-model="r.owner" :items="ownerItems" :item-props="ownerProps" auto-select-first :label="t('production.owner')" density="compact" hide-details="auto" class="owner-pick" />
+                <v-text-field v-model.number="r.qty" type="number" min="1" inputmode="numeric" :label="req(t('production.tanksDone'))" density="compact" hide-details="auto" class="owner-qty" :error-messages="check.msg(`r${r.key}`)" />
+                <v-btn icon="mdi-close" variant="text" size="small" :disabled="grp.rows.length === 1" :aria-label="t('common.remove')" @click="removeRow(r)" />
+              </div>
+              <v-btn variant="text" size="small" prepend-icon="mdi-plus" class="mb-1" @click="addRow(grp.emp)">{{ t('production.addOwner') }}</v-btn>
+            </template>
+            <div v-for="m in check.msg('rows_dup')" :key="m" class="text-error text-caption">{{ m }}</div>
             <div v-for="m in check.msg('each_total')" :key="m" class="text-error text-caption">{{ m }}</div>
+            <div class="owner-total">
+              <span>{{ ownerSummary }}</span>
+              <span class="num">{{ t('production.totalTanks', { n: qty(rowTotal) }) }}</span>
+            </div>
+            <div v-if="splitHint" class="text-muted text-caption">{{ splitHint }}</div>
+            <div v-for="w in overAgents" :key="w.id" class="text-warning text-caption">{{ t('production.overUnwashed', { name: w.name, n: qty(w.unwashed), qty: qty(w.qty) }) }}</div>
           </div>
           <div class="grid-2 mt-3">
-            <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="req(t('production.qtyWashed'))" :hint="splitHint" persistent-hint :error-messages="check.msg('qty_washed')" />
             <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
-          </div>
-          <!-- Whose tanks: the agents' tanks dropped off today come first, the rest are the plant's own (full tanks ready) -->
-          <div class="plant-split mt-3">
-            <v-text-field
-              v-model.number="form.plant_qty"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              :label="t('production.plantQty')"
-              :error-messages="check.msg('plant_qty')"
-              :hint="plantHint"
-              persistent-hint
-              @update:model-value="plantTouched = true"
-            />
-            <div v-if="washedNow" class="split-line text-muted">{{ t('production.splitLine', { agent: qty(Math.max(0, washedNow - (Number.isInteger(form.plant_qty) ? form.plant_qty : 0))), plant: qty(Number.isInteger(form.plant_qty) ? form.plant_qty : 0) }) }}</div>
           </div>
           <v-text-field v-model="form.note" :label="t('common.note')" class="mt-3" />
         </v-card-text>
@@ -175,11 +170,21 @@
           <dl class="kv">
             <dt>{{ t('common.date') }}</dt><dd>{{ shortDate(openBatch.batch_date) }}<span v-if="openBatch.shift"> · {{ t(`shift.${openBatch.shift}`) }}</span></dd>
             <dt>{{ t('production.qtyWashed') }}</dt><dd>{{ qty(openBatch.qty_washed) }} × {{ kip(openBatch.rate) }} = {{ kip(openBatch.wage_total) }} {{ t('common.kip') }}</dd>
-            <template v-if="openBatch.plant_qty != null"><dt>{{ t('production.whose') }}</dt><dd>{{ t('production.splitLine', { agent: qty(openBatch.qty_washed - openBatch.plant_qty), plant: qty(openBatch.plant_qty) }) }}</dd></template>
+            <template v-if="openBatch.plant_qty != null && !(openBatch.lines || []).length"><dt>{{ t('production.whose') }}</dt><dd>{{ t('production.splitLine', { agent: qty(openBatch.qty_washed - openBatch.plant_qty), plant: qty(openBatch.plant_qty) }) }}</dd></template>
             <template v-if="openBatch.caps_used"><dt>{{ t('production.capsUsed') }}</dt><dd>{{ qty(openBatch.caps_used) }}</dd></template>
             <template v-if="openBatch.note"><dt>{{ t('common.note') }}</dt><dd>{{ openBatch.note }}</dd></template>
             <template v-if="openBatch.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ openBatch.void_reason }}</dd></template>
           </dl>
+          <v-table v-if="(openBatch.lines || []).length" density="compact" class="mt-3">
+            <thead><tr><th>{{ t('production.owner') }}</th><th v-if="openBatch.lines[0].employee">{{ t('production.worker') }}</th><th class="num">{{ t('production.tanksDone') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="l in openBatch.lines" :key="l.id">
+                <td>{{ l.customer ? l.customer.name : t('production.plantOwner') }}</td>
+                <td v-if="openBatch.lines[0].employee">{{ l.employee?.nickname }}</td>
+                <td class="num">{{ qty(l.qty) }}</td>
+              </tr>
+            </tbody>
+          </v-table>
           <v-table density="compact" class="mt-3">
             <thead><tr><th>{{ t('production.worker') }}</th><th class="num">{{ t('production.share') }}</th><th class="num">{{ t('production.wage') }}</th></tr></thead>
             <tbody>
@@ -228,6 +233,7 @@ const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const employees = useLookup('employees');
+const customers = useLookup('customers');
 
 const today = todayISO();
 const tab = ref('batches');
@@ -317,40 +323,84 @@ const form = reactive({ worker_ids: [] });
 // Wash pay is counted per person (each paid for their own tanks) or, when a team worked together,
 // as one total split equally
 const countMode = ref('each');
-const counts = reactive({});
+// Rows: whose tanks (0 = plant, else the agent's id) and how many; counted per person, each row also has its washer
+const rows = reactive([]);
+let rowKey = 0;
+const PLANT = 0;
+const newRow = (emp, owner = PLANT, n = null) => ({ key: ++rowKey, emp, owner, qty: n });
 watch(formOpen, (open) => {
   if (!open) return;
-  Object.assign(form, { batch_date: today, shift: null, qty_washed: null, caps_used: 0, plant_qty: null, worker_ids: [], note: '' });
-  plantTouched.value = false;
-  for (const k of Object.keys(counts)) delete counts[k];
+  Object.assign(form, { batch_date: today, shift: null, caps_used: 0, worker_ids: [], note: '' });
   countMode.value = 'each';
+  rows.splice(0);
   formError.value = '';
   check.reset();
+  loadAgents();
 });
 const okQty = (n) => Number.isInteger(n) && n > 0;
-const eachTotal = computed(() => form.worker_ids.reduce((s, id) => s + (okQty(counts[id]) ? counts[id] : 0), 0));
-const splitHint = computed(() => (form.worker_ids.length > 1 && okQty(form.qty_washed)
-  ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((form.qty_washed * 100) / form.worker_ids.length)) })
-  : ''));
-// Plant tanks in this wash: washed minus the agents' tanks dropped off that day and not washed yet (same rule as
-// the API). Filled in until the user types a number of their own.
-const washedNow = computed(() => (countMode.value === 'each' ? eachTotal.value : (okQty(form.qty_washed) ? form.qty_washed : 0)));
-const agentPending = ref(0);
-const plantTouched = ref(false);
-async function loadPending() {
-  agentPending.value = 0;
-  if (!formOpen.value || !form.batch_date) return;
+
+// Agents with tanks at the plant, and how many are not washed yet (to pick from and to prefill)
+const agents = ref([]);
+async function loadAgents() {
+  agents.value = [];
   try {
-    agentPending.value = (await api(`/tank-stock?date=${form.batch_date}`)).wash.pending;
+    agents.value = (await api('/tank-stock')).agents;
   } catch {
-    agentPending.value = 0; // the API works the split out itself when the number is not sent
+    agents.value = []; // the list of owners still has every active agent from the lookup
   }
+  if (countMode.value === 'together' && !rows.length) prefillTogether();
 }
-watch(() => [formOpen.value, form.batch_date], loadPending);
-watch([washedNow, agentPending], () => {
-  if (!plantTouched.value) form.plant_qty = washedNow.value ? Math.max(0, washedNow.value - agentPending.value) : null;
+const allAgents = computed(() => customers.items.value.filter((c) => c.category === 'AGENT' && c.is_active));
+const unwashedOf = (id) => agents.value.find((a) => a.id === id)?.unwashed || 0;
+const ownerItems = computed(() => [
+  { value: PLANT, title: t('production.plantOwner') },
+  // agents with tanks waiting to be washed first
+  ...[...allAgents.value].sort((x, y) => (unwashedOf(y.id) > 0) - (unwashedOf(x.id) > 0)).map((a) => ({ value: a.id, title: a.name })),
+]);
+const ownerProps = (item) => (item.value !== PLANT && unwashedOf(item.value) > 0 ? { subtitle: t('production.unwashedN', { n: qty(unwashedOf(item.value)) }) } : {});
+
+// Counted together: one row per agent whose tanks are waiting to be washed, plus a row for plant tanks
+function prefillTogether() {
+  rows.splice(0);
+  for (const a of agents.value.filter((x) => x.unwashed > 0)) rows.push(newRow(null, a.id, a.unwashed));
+  rows.push(newRow(null, PLANT));
+}
+watch(countMode, (mode) => {
+  rows.splice(0);
+  if (mode === 'together') prefillTogether();
+  else form.worker_ids.forEach((id) => rows.push(newRow(id)));
 });
-const plantHint = computed(() => (agentPending.value ? t('production.plantHint', { n: qty(agentPending.value) }) : t('production.plantHintNone')));
+// Counted per person: a washer picked gets a first row, one taken off loses theirs
+watch(() => [...form.worker_ids], (ids) => {
+  if (countMode.value !== 'each') return;
+  for (let i = rows.length - 1; i >= 0; i -= 1) if (!ids.includes(rows[i].emp)) rows.splice(i, 1);
+  for (const id of ids) if (!rows.some((r) => r.emp === id)) rows.push(newRow(id));
+});
+const rowGroups = computed(() => (countMode.value === 'each'
+  ? form.worker_ids.map((id) => ({ emp: id, rows: rows.filter((r) => r.emp === id) }))
+  : [{ emp: null, rows }]));
+function addRow(emp) {
+  const used = rows.filter((r) => r.emp === emp).map((r) => r.owner);
+  const free = ownerItems.value.find((o) => !used.includes(o.value));
+  rows.push(newRow(emp, free ? free.value : PLANT));
+}
+function removeRow(r) {
+  rows.splice(rows.indexOf(r), 1);
+}
+const rowTotal = computed(() => rows.reduce((s, r) => s + (okQty(r.qty) ? r.qty : 0), 0));
+const byOwner = computed(() => {
+  const map = new Map();
+  for (const r of rows) if (okQty(r.qty)) map.set(r.owner, (map.get(r.owner) || 0) + r.qty);
+  return map;
+});
+const ownerName = (id) => (id === PLANT ? t('production.plantOwner') : allAgents.value.find((a) => a.id === id)?.name || '');
+const ownerSummary = computed(() => [...byOwner.value].map(([id, n]) => `${ownerName(id)} ${qty(n)}`).join(' · '));
+// Washing more of an agent's tanks than are waiting: allowed (a drop-off may not be recorded yet), but said
+const overAgents = computed(() => [...byOwner.value].filter(([id, n]) => id !== PLANT && n > unwashedOf(id))
+  .map(([id, n]) => ({ id, name: ownerName(id), unwashed: unwashedOf(id), qty: n })));
+const splitHint = computed(() => (countMode.value === 'together' && form.worker_ids.length > 1 && rowTotal.value
+  ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((rowTotal.value * 100) / form.worker_ids.length)) })
+  : ''));
 
 // Caps come out of the first tracked CAP product (same rule as the API); only shown to roles that see stock
 const capStock = ref(null);
@@ -375,13 +425,11 @@ const check = useFormCheck(() => {
     worker_ids: !form.worker_ids.length && 'pickWorker',
     caps_used: wholeNumber(form.caps_used, { min: 0, max: MAX_WASHED, required: false }),
     caps: capsMsg.value && { text: capsMsg.value },
-    plant_qty: wholeNumber(form.plant_qty, { min: 0, max: MAX_WASHED, required: false })
-      || (Number.isInteger(form.plant_qty) && form.plant_qty > washedNow.value && { key: 'plantOver', params: { n: qty(washedNow.value) } }),
+    each_total: rowTotal.value > MAX_WASHED && { key: 'totalMax', params: { n: MAX_WASHED.toLocaleString('en-US') } },
   };
-  if (countMode.value === 'each') {
-    form.worker_ids.forEach((id) => { out[`c${id}`] = wholeNumber(counts[id], { max: MAX_WASHED }); });
-    out.each_total = eachTotal.value > MAX_WASHED && { key: 'totalMax', params: { n: MAX_WASHED.toLocaleString('en-US') } };
-  } else out.qty_washed = wholeNumber(form.qty_washed, { max: MAX_WASHED });
+  rows.forEach((r) => { out[`r${r.key}`] = wholeNumber(r.qty, { max: MAX_WASHED }); });
+  const keys = rows.map((r) => `${r.emp}:${r.owner}`);
+  out.rows_dup = new Set(keys).size !== keys.length && 'ownerTwice';
   return out;
 });
 
@@ -395,11 +443,9 @@ async function save() {
         batch_date: form.batch_date,
         shift: form.shift,
         caps_used: Number.isInteger(form.caps_used) ? form.caps_used : 0,
-        ...(Number.isInteger(form.plant_qty) && { plant_qty: form.plant_qty }),
         note: form.note,
-        ...(countMode.value === 'each'
-          ? { workers: form.worker_ids.map((id) => ({ employee_id: id, qty: counts[id] })) }
-          : { worker_ids: form.worker_ids, qty_washed: form.qty_washed }),
+        lines: rows.map((r) => ({ ...(r.emp && { employee_id: r.emp }), customer_id: r.owner === PLANT ? null : r.owner, qty: r.qty })),
+        ...(countMode.value === 'together' && { worker_ids: form.worker_ids }),
       },
     });
     formOpen.value = false;
@@ -452,35 +498,44 @@ function onVoided(updated) {
   font-size: var(--fs-xs);
   margin: var(--sp-2) 0 var(--sp-3);
 }
-.counts {
-  margin-top: var(--sp-3);
+.owner-box {
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   padding: var(--sp-2) var(--sp-3);
 }
-.count-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  padding: var(--sp-1) 0;
-}
-.count-name {
-  min-width: 0;
+.grp-name {
+  font-weight: 600;
+  margin: var(--sp-2) 0 var(--sp-1);
   overflow-wrap: anywhere;
 }
-.count-qty {
-  flex: 0 0 140px;
+.owner-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
 }
-.split-line {
-  font-size: var(--fs-xs);
-  margin-top: var(--sp-1);
+.owner-pick {
+  flex: 1 1 auto;
+  min-width: 0;
 }
-.count-row.total {
+.owner-qty {
+  flex: 0 0 120px;
+}
+.owner-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
   border-top: 1px solid var(--c-border);
   margin-top: var(--sp-1);
   padding-top: var(--sp-2);
   font-weight: 600;
   color: var(--c-navy);
+  font-size: var(--fs-sm);
+}
+@media (max-width: 600px) {
+  .owner-qty {
+    flex-basis: 96px;
+  }
 }
 </style>

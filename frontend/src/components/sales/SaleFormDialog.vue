@@ -51,7 +51,10 @@
             <!-- Agents: their own tanks left at the plant before and after this pickup -->
             <div v-if="quote.stored && quote.stored.after >= 0" class="bonus-line stored-line">
               <v-icon icon="mdi-warehouse" size="18" />
-              <span>{{ t('intake.saleLine', { before: quote.stored.before, take: quote.stored.take, after: quote.stored.after }) }}</span>
+              <span>
+                {{ t('intake.saleLine', { before: quote.stored.before, take: quote.stored.take, after: quote.stored.after }) }}
+                <template v-if="quote.stored.ready != null && quote.stored.take > quote.stored.ready"> · <span class="text-warning">{{ t('intake.saleUnwashed', { n: quote.stored.ready < 0 ? 0 : quote.stored.ready }) }}</span></template>
+              </span>
             </div>
             <!-- More taken than the drop-offs recorded: say it plainly and let the drop-off be recorded from here -->
             <div v-else-if="quote.stored" class="stored-missing">

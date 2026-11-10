@@ -147,7 +147,10 @@
         </div>
         <div v-if="prep.agents_stored.length" class="prep-agents">
           <span class="text-muted">{{ t('prep.agentsStored') }}</span>
-          <span v-for="a in prep.agents_stored" :key="a.id" class="prep-agent">{{ a.name }} <b class="num" :class="{ neg: a.stored < 0 }">{{ qty(a.stored) }}</b></span>
+          <span v-for="a in prep.agents_stored" :key="a.id" class="prep-agent">
+            {{ a.name }} <b class="num" :class="{ neg: a.stored < 0 }">{{ qty(a.stored) }}</b>
+            <span v-if="a.unwashed > 0" class="text-warning">({{ t('prep.toWash', { n: qty(a.unwashed) }) }})</span>
+          </span>
         </div>
       </v-card>
 

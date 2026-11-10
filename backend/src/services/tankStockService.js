@@ -1,6 +1,8 @@
 // Tanks at the plant, by owner (owner, 2026-11-10).
 // AGENT pool: an agent's own tanks left with us = dropped off (tank intakes) - taken out (FILL tanks on their bills).
 //   Cached in customers.tanks_stored. It may go below zero when a drop-off was not recorded: shown, not refused.
+// AGENT_FULL pool: of those, the ones washed and full waiting for pickup = washed (wash lines of that agent) -
+//   taken out. Cached in customers.tanks_ready; not washed yet = tanks_stored - tanks_ready.
 // FULL pool: the plant's own full tanks ready to go = count + plant tanks washed - loaded on runs
 //   + brought back full when a run closes - water sold at the plant (delivered water comes off the truck).
 //   Not cached: the sum of its rows. Until the first count the number is unknown (counted = false).
@@ -21,9 +23,10 @@ const n = (x) => Number(x || 0);
 async function move(t, ctx, { pool, customerId = null, type, qty, counted = null, refTable = null, refId = null, note = null, date = null }) {
   if (!Number.isSafeInteger(qty)) throw new Error('tank move needs an integer qty');
   if (!qty && type !== 'COUNT') return;
-  if (pool === 'AGENT') {
+  if (pool === 'AGENT' || pool === 'AGENT_FULL') {
     const customer = await Customer.findByPk(customerId, { transaction: t, lock: t.LOCK.UPDATE });
-    await customer.update({ tanks_stored: customer.tanks_stored + qty }, { transaction: t });
+    const col = pool === 'AGENT' ? 'tanks_stored' : 'tanks_ready';
+    await customer.update({ [col]: customer[col] + qty }, { transaction: t });
   }
   await TankStockMove.create({
     moved_at: new Date(), move_date: date || vientianeDay(), pool, customer_id: customerId, type, qty, counted,
@@ -47,7 +50,10 @@ async function reverse(t, ctx, refTable, refId, note) {
 async function forSale(t, ctx, { customer, lines, sale, fromTruck }) {
   const qtyOf = (kind) => lines.filter((l) => l.product.kind === kind).reduce((s, l) => s + l.qty_total, 0);
   const base = { refTable: 'sales', refId: sale.id, note: sale.sale_no, date: sale.sale_date };
-  if (customer.category === 'AGENT') await move(t, ctx, { ...base, pool: 'AGENT', customerId: customer.id, type: 'TAKE', qty: -qtyOf('FILL') });
+  if (customer.category === 'AGENT') {
+    await move(t, ctx, { ...base, pool: 'AGENT', customerId: customer.id, type: 'TAKE', qty: -qtyOf('FILL') });
+    await move(t, ctx, { ...base, pool: 'AGENT_FULL', customerId: customer.id, type: 'TAKE', qty: -qtyOf('FILL') });
+  }
   if (!fromTruck) await move(t, ctx, { ...base, pool: 'FULL', type: 'SALE', qty: -qtyOf('WATER') });
 }
 
@@ -96,7 +102,7 @@ async function voidIntake(id, body, ctx) {
   return getIntake(id);
 }
 
-const intakeInclude = [{ model: Customer, as: 'customer', attributes: ['id', 'code', 'name', 'tanks_stored'] }, { model: m.User, as: 'creator', attributes: ['id', 'username'] }];
+const intakeInclude = [{ model: Customer, as: 'customer', attributes: ['id', 'code', 'name', 'tanks_stored', 'tanks_ready'] }, { model: m.User, as: 'creator', attributes: ['id', 'username'] }];
 
 async function getIntake(id) {
   const intake = await TankIntake.findByPk(v.id(id, 'id'), { include: intakeInclude });
@@ -144,12 +150,14 @@ async function summary(query) {
   const { tankPool } = require('./reportService');
   const pool = await tankPool();
   const [agents] = await sequelize.query(`
-    SELECT c.id, c.code, c.name, c.tanks_stored AS stored_qty,
+    SELECT c.id, c.code, c.name, c.tanks_stored AS stored_qty, c.tanks_ready AS ready_qty,
+           (SELECT COALESCE(SUM(l.qty), 0) FROM production_lines l JOIN production_batches b ON b.id = l.batch_id
+             WHERE l.customer_id = c.id AND b.batch_date = :date AND b.status = 'ACTIVE') AS washed,
            (SELECT COALESCE(SUM(i.qty), 0) FROM tank_intakes i WHERE i.customer_id = c.id AND i.intake_date = :date AND i.status = 'ACTIVE') AS brought,
            (SELECT COALESCE(SUM(si.qty_total), 0) FROM sales s JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind = 'FILL'
              WHERE s.customer_id = c.id AND s.sale_date = :date AND s.status = 'COMPLETED') AS taken
       FROM customers c
-     WHERE c.category = 'AGENT' AND (c.is_active = 1 OR c.tanks_stored <> 0)
+     WHERE c.category = 'AGENT' AND (c.is_active = 1 OR c.tanks_stored <> 0 OR c.tanks_ready <> 0)
      ORDER BY c.name`, { replacements: { date } });
   return {
     date,
@@ -157,7 +165,11 @@ async function summary(query) {
     // Plant tanks at the plant that are not full; null until both the tanks and the full ones are counted
     empty_at_plant: pool && full.counted ? pool.at_plant - full.qty : null,
     at_plant: pool ? pool.at_plant : null,
-    agents: agents.map((a) => ({ id: a.id, code: a.code, name: a.name, stored: n(a.stored_qty), brought: n(a.brought), taken: n(a.taken) })),
+    // stored = at the plant in all; ready = washed and full of those; unwashed = the rest (washed/brought/taken: that day)
+    agents: agents.map((a) => ({
+      id: a.id, code: a.code, name: a.name, stored: n(a.stored_qty), ready: n(a.ready_qty), unwashed: n(a.stored_qty) - n(a.ready_qty),
+      brought: n(a.brought), washed: n(a.washed), taken: n(a.taken),
+    })),
     wash: await agentWashPending(date),
   };
 }
