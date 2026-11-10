@@ -146,7 +146,8 @@
               <span class="num">{{ t('production.totalTanks', { n: qty(rowTotal) }) }}</span>
             </div>
             <div v-if="splitHint" class="text-muted text-caption">{{ splitHint }}</div>
-            <div v-for="w in overAgents" :key="w.id" class="text-warning text-caption">{{ t('production.overUnwashed', { name: w.name, n: qty(w.unwashed), qty: qty(w.qty) }) }}</div>
+            <div v-if="overEmpties" class="text-error text-caption">{{ overEmpties }}</div>
+            <div v-for="w in overAgents" :key="w.id" :class="strict ? 'text-error' : 'text-warning'" class="text-caption">{{ t(strict ? 'production.overUnwashedStrict' : 'production.overUnwashed', { name: w.name, n: qty(w.unwashed), qty: qty(w.qty) }) }}</div>
           </div>
           <div class="grid-2 mt-3">
             <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
@@ -341,10 +342,15 @@ const okQty = (n) => Number.isInteger(n) && n > 0;
 
 // Agents with tanks at the plant, and how many are not washed yet (to pick from and to prefill)
 const agents = ref([]);
+// Plant tanks: empties at the plant once the full tanks are counted (null before: nothing to hold the wash to)
+const plantEmpty = ref(null);
 async function loadAgents() {
   agents.value = [];
+  plantEmpty.value = null;
   try {
-    agents.value = (await api('/tank-stock')).agents;
+    const s = await api('/tank-stock');
+    agents.value = s.agents;
+    plantEmpty.value = s.full.counted ? s.empty_at_plant : null;
   } catch {
     agents.value = []; // the list of owners still has every active agent from the lookup
   }
@@ -354,10 +360,13 @@ const allAgents = computed(() => customers.items.value.filter((c) => c.category 
 const unwashedOf = (id) => agents.value.find((a) => a.id === id)?.unwashed || 0;
 const ownerItems = computed(() => [
   { value: PLANT, title: t('production.plantOwner') },
-  // agents with tanks waiting to be washed first
-  ...[...allAgents.value].sort((x, y) => (unwashedOf(y.id) > 0) - (unwashedOf(x.id) > 0)).map((a) => ({ value: a.id, title: a.name })),
+  // agents with tanks waiting to be washed first; code + name so an agent named like a plant is not taken for ours
+  ...[...allAgents.value].sort((x, y) => (unwashedOf(y.id) > 0) - (unwashedOf(x.id) > 0)).map((a) => ({ value: a.id, title: `${a.code} · ${a.name}` })),
 ]);
-const ownerProps = (item) => (item.value !== PLANT && unwashedOf(item.value) > 0 ? { subtitle: t('production.unwashedN', { n: qty(unwashedOf(item.value)) }) } : {});
+const ownerProps = (item) => {
+  if (item.value === PLANT) return { subtitle: plantEmpty.value == null ? t('production.plantSub') : t('production.plantEmptyN', { n: qty(Math.max(0, plantEmpty.value)) }) };
+  return { subtitle: unwashedOf(item.value) > 0 ? `${t('production.agentTag')} · ${t('production.unwashedN', { n: qty(unwashedOf(item.value)) })}` : t('production.agentTag') };
+};
 
 // Counted together: one row per agent whose tanks are waiting to be washed, plus a row for plant tanks
 function prefillTogether() {
@@ -393,11 +402,21 @@ const byOwner = computed(() => {
   for (const r of rows) if (okQty(r.qty)) map.set(r.owner, (map.get(r.owner) || 0) + r.qty);
   return map;
 });
-const ownerName = (id) => (id === PLANT ? t('production.plantOwner') : allAgents.value.find((a) => a.id === id)?.name || '');
+const ownerName = (id) => {
+  if (id === PLANT) return t('production.plantOwner');
+  const a = allAgents.value.find((x) => x.id === id);
+  return a ? `${a.code} · ${a.name}` : '';
+};
 const ownerSummary = computed(() => [...byOwner.value].map(([id, n]) => `${ownerName(id)} ${qty(n)}`).join(' · '));
-// Washing more of an agent's tanks than are waiting: allowed (a drop-off may not be recorded yet), but said
+// Washing more of an agent's tanks than are waiting: refused once the full tanks are counted (the API holds the
+// same rule), only said before that
 const overAgents = computed(() => [...byOwner.value].filter(([id, n]) => id !== PLANT && n > unwashedOf(id))
   .map(([id, n]) => ({ id, name: ownerName(id), unwashed: unwashedOf(id), qty: n })));
+const strict = computed(() => plantEmpty.value != null);
+const overEmpties = computed(() => {
+  const n = byOwner.value.get(PLANT) || 0;
+  return strict.value && n > plantEmpty.value ? t('production.overEmpties', { n: qty(Math.max(0, plantEmpty.value)), qty: qty(n) }) : '';
+});
 const splitHint = computed(() => (countMode.value === 'together' && form.worker_ids.length > 1 && rowTotal.value
   ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((rowTotal.value * 100) / form.worker_ids.length)) })
   : ''));
@@ -430,6 +449,8 @@ const check = useFormCheck(() => {
   rows.forEach((r) => { out[`r${r.key}`] = wholeNumber(r.qty, { max: MAX_WASHED }); });
   const keys = rows.map((r) => `${r.emp}:${r.owner}`);
   out.rows_dup = new Set(keys).size !== keys.length && 'ownerTwice';
+  out.empties = overEmpties.value && { text: overEmpties.value };
+  if (strict.value) overAgents.value.forEach((w) => { out[`agent${w.id}`] = { text: t('production.overUnwashedStrict', { name: w.name, n: qty(w.unwashed), qty: qty(w.qty) }) }; });
   return out;
 });
 

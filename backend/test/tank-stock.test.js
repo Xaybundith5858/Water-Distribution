@@ -19,6 +19,7 @@ describe('tank stock', () => {
   let workers;
   let vehicle;
   let driver;
+  let tank;
   const stored = async (c) => (await models.Customer.findByPk(c.id)).tanks_stored;
   const full = async () => (await admin.get('/tank-stock')).body.full;
   const sell = (customer, product, qty, date = D1, extra = {}) => admin.post('/sales', {
@@ -31,6 +32,7 @@ describe('tank stock', () => {
     const products = (await admin.get('/master/products?limit=100')).body.data;
     fill = products.find((p) => p.code === 'FILL20');
     water = products.find((p) => p.code === 'W20');
+    tank = products.find((p) => p.kind === 'TANK');
     agentA = (await admin.post('/master/customers', { name: 'ສາຂາ A (ts)', category: 'AGENT', bonus_bp: 0 })).body;
     agentB = (await admin.post('/master/customers', { name: 'ສາຂາ B (ts)', category: 'AGENT', bonus_bp: 0 })).body;
     retail = (await admin.post('/master/customers', { name: 'ລູກຄ້າ (ts)', category: 'RETAIL' })).body;
@@ -70,7 +72,7 @@ describe('tank stock', () => {
     assert.equal(await stored(agentA), 10);
     assert.equal((await admin.post(`/tank-intakes/${in1.body.id}/void`, { reason: 'x' })).status, 409);
 
-    // Taking more than stored is allowed (a drop-off not recorded) and shows below zero
+    // Before the go-live count of full tanks, taking more than stored is let through and shows below zero
     await sell(agentA, fill, 30, D2);
     assert.equal(await stored(agentA), -20);
   });
@@ -82,6 +84,8 @@ describe('tank stock', () => {
 
   test('a wash splits into agent tanks dropped off that day and plant tanks, which become full tanks ready', async () => {
     const date = '2027-01-20';
+    // The plant owns 2000 tanks (set at the stock page before the full tanks are counted)
+    assert.equal((await admin.post('/stock/adjustments', { mode: 'COUNT', product_id: tank.id, qty: 2000 })).status, 201);
     assert.equal((await staff.post('/tank-stock/count', { counted: 100 })).status, 403, 'counting needs stock.manage');
     const c = await admin.post('/tank-stock/count', { counted: 100, note: 'ນັບເປີດ' });
     assert.equal(c.status, 201, JSON.stringify(c.body));
@@ -143,5 +147,61 @@ describe('tank stock', () => {
     assert.ok(Number.isInteger(prep.waiting.tanks) && Number.isInteger(prep.waiting.stops));
     // The run form gets the full tanks too
     assert.equal((await admin.get('/delivery/route-options')).body.full.qty, 187);
+  });
+
+  test('once counted, no save can make the tank numbers contradict each other', async () => {
+    const code = (r) => r.body?.error?.code;
+    const w = workers.map((x) => x.id);
+    const atPlant = (await admin.get('/tank-stock')).body.at_plant;
+
+    // Full tanks are plant tanks at the plant: never more than those
+    const over = await admin.post('/tank-stock/count', { counted: atPlant + 1 });
+    assert.deepEqual([over.status, code(over), over.body.error.details.at_plant], [409, 'FULL_OVER_PLANT', atPlant]);
+
+    // Every tank here is full: no empties to wash, to write off, or to leave with a customer
+    await admin.post('/tank-stock/count', { counted: atPlant });
+    const wash0 = await admin.post('/production/batches', { batch_date: D2, lines: [{ customer_id: null, qty: 1 }], worker_ids: w });
+    assert.deepEqual([wash0.status, code(wash0), wash0.body.error.details.empty], [409, 'NOT_ENOUGH_EMPTIES', 0]);
+    const broken = await admin.post('/stock/adjustments', { mode: 'DAMAGE', product_id: tank.id, qty: 1, note: 'ແຕກ' });
+    assert.deepEqual([broken.status, code(broken)], [409, 'NOT_ENOUGH_EMPTIES']);
+    const fewer = await admin.post('/stock/adjustments', { mode: 'COUNT', product_id: tank.id, qty: 1999 });
+    assert.deepEqual([fewer.status, code(fewer)], [409, 'NOT_ENOUGH_EMPTIES']);
+    const held = (await models.Customer.findByPk(retail.id)).tanks_held;
+    const setHeld = await admin.post(`/customers/${retail.id}/tanks/adjust`, { tanks_held: held + 1, note: 'ທົດສອບ' });
+    assert.deepEqual([setHeld.status, code(setHeld)], [409, 'NOT_ENOUGH_EMPTIES']);
+
+    // 10 full: no more can leave on a truck or over the counter
+    await admin.post('/tank-stock/count', { counted: 10 });
+    const load = await admin.post('/delivery/runs', { run_date: D2, shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 11 });
+    assert.deepEqual([load.status, code(load), load.body.error.details.full], [409, 'NOT_ENOUGH_FULL', 10]);
+    const counter = await sell(retail, water, 11, D2);
+    assert.deepEqual([counter.status, code(counter)], [409, 'NOT_ENOUGH_FULL']);
+
+    // A wash whose full tanks went out on a truck cannot be voided until the run is
+    const wash = await admin.post('/production/batches', { batch_date: D2, lines: [{ customer_id: null, qty: 5 }], worker_ids: w });
+    assert.equal(wash.status, 201, JSON.stringify(wash.body));
+    const run = await admin.post('/delivery/runs', { run_date: D2, shift: 'MORNING', vehicle_id: vehicle.id, driver_id: driver.id, qty_loaded: 15 });
+    assert.equal(run.status, 201, JSON.stringify(run.body));
+    const used = await admin.post(`/production/batches/${wash.body.id}/void`, { reason: 'ທົດສອບ' });
+    assert.deepEqual([used.status, code(used)], [409, 'TANKS_USED']);
+    assert.equal((await admin.post(`/delivery/runs/${run.body.id}/void`, { reason: 'ທົດສອບ' })).status, 200);
+    assert.equal((await admin.post(`/production/batches/${wash.body.id}/void`, { reason: 'ທົດສອບ' })).status, 200);
+
+    // Agents: wash only tanks dropped off and waiting; pick up only washed ones
+    await admin.post('/tank-intakes', { intake_date: D2, customer_id: agentB.id, qty: 10 });
+    const b = await models.Customer.findByPk(agentB.id);
+    const waiting = b.tanks_stored - b.tanks_ready;
+    const tooMany = await admin.post('/production/batches', { batch_date: D2, lines: [{ customer_id: agentB.id, qty: waiting + 1 }], worker_ids: w });
+    assert.deepEqual([tooMany.status, code(tooMany), tooMany.body.error.details.unwashed], [409, 'AGENT_NOT_WAITING', waiting]);
+    const notWashed = await sell(agentB, fill, b.tanks_ready + 1, D2);
+    assert.deepEqual([notWashed.status, code(notWashed)], [409, 'AGENT_TANKS_NOT_WASHED']);
+    assert.equal((await admin.post('/production/batches', { batch_date: D2, lines: [{ customer_id: agentB.id, qty: 5 }], worker_ids: w })).status, 201);
+    const ok = await sell(agentB, fill, b.tanks_ready + 5, D2);
+    assert.equal(ok.status, 201, JSON.stringify(ok.body));
+    const notStored = await sell(agentB, fill, b.tanks_stored - b.tanks_ready - 5 + 1, D2);
+    assert.deepEqual([notStored.status, code(notStored)], [409, 'AGENT_TANKS_NOT_STORED']);
+
+    // Later test files start before go-live: drop the counts (test database only) so the guards are off again
+    await models.TankStockMove.destroy({ where: { pool: 'FULL', type: 'COUNT' } });
   });
 });

@@ -194,7 +194,8 @@ async function createRun(body, ctx) {
 
     const runNo = await docNo.next('DR', t, new Date(`${input.run_date}T12:00:00+07:00`));
     const run = await DeliveryRun.create({ ...input, run_no: runNo, status: 'OPEN', created_by: ctx.user.id }, { transaction: t });
-    // The loaded tanks leave the plant's full stock (warned on screen when more than counted, not refused)
+    // The loaded tanks leave the plant's full stock: never more than are full and ready
+    await tankStock.needFull(t, input.qty_loaded, 'the tanks loaded');
     await tankStock.move(t, ctx, { pool: 'FULL', type: 'LOAD', qty: -input.qty_loaded, refTable: 'delivery_runs', refId: run.id, note: runNo, date: input.run_date });
 
     const seen = new Set();
@@ -370,6 +371,16 @@ async function closeRun(runId, body, ctx) {
   await sequelize.transaction(async (t) => {
     const run = await lockRun(t, runId);
     if (returned > run.qty_loaded) throw AppError.badRequest(`qty_returned_full: only ${run.qty_loaded} tanks were loaded`, { field: 'qty_returned_full' });
+    // Full tanks back = what is still on the truck at most (loaded - handed over on this run's bills)
+    const [[given]] = await sequelize.query(
+      `SELECT COALESCE(SUM(si.qty_total), 0) AS qty FROM delivery_stops ds
+         JOIN sales s ON s.id = ds.sale_id AND s.status = 'COMPLETED'
+         JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
+        WHERE ds.run_id = :id`,
+      { replacements: { id: run.id }, transaction: t },
+    );
+    const left = run.qty_loaded - Number(given.qty);
+    if (returned > left) throw AppError.conflict(`Only ${left} tanks should still be on the truck`, { code: 'BACK_OVER_LEFT', left, field: 'qty_returned_full' });
     const before = run.get({ plain: true });
     const [carried] = await DeliveryStop.update({ status: 'CARRIED' }, { where: { run_id: run.id, status: 'PENDING' }, transaction: t });
     await run.update({ status: 'CLOSED', qty_returned_full: returned, closed_at: new Date() }, { transaction: t });

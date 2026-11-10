@@ -81,6 +81,8 @@ async function setCounts(t, c, tanks, deposit, note, ctx) {
   const dq = tanks - c.tanks_held;
   const dd = deposit - c.deposit_balance;
   if (!dq && !dd) return;
+  // More tanks with the customer = fewer at the plant: only empties can be the ones they hold
+  if (dq > 0) await require('./tankStockService').needEmpties(t, dq, 'the tanks set on the customer');
   const before = c.get({ plain: true });
   await TankMovement.create({ moved_at: new Date(), customer_id: c.id, type: 'ADJUST', qty: dq, deposit_amount: dd, note, created_by: ctx.user.id }, { transaction: t });
   await c.update({ tanks_held: tanks, deposit_balance: deposit }, { transaction: t });

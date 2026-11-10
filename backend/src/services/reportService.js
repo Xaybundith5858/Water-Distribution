@@ -5,7 +5,7 @@ const { sequelize, CompanySetting, Customer } = require('../models');
 const v = require('../utils/validate');
 const AppError = require('../utils/AppError');
 
-const q = (sql, replacements) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT });
+const q = (sql, replacements, transaction) => sequelize.query(sql, { replacements, type: QueryTypes.SELECT, transaction });
 const n = (x) => Number(x || 0);
 const todayVientiane = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(new Date());
 
@@ -361,19 +361,19 @@ async function prepFor(day) {
   };
 }
 
-async function tankPool() {
+async function tankPool(t) {
   const [own] = await q(`SELECT COUNT(*) AS products, COALESCE(SUM(stock_qty), 0) AS owned, COALESCE(SUM(min_stock), 0) AS min_stock
-                           FROM products WHERE kind = 'TANK' AND track_stock = 1 AND is_active = 1`);
+                           FROM products WHERE kind = 'TANK' AND track_stock = 1 AND is_active = 1`, undefined, t);
   if (!n(own.products)) return null;
-  const [held] = await q(`SELECT COALESCE(SUM(tanks_held), 0) AS qty FROM customers`);
-  const onTrucks = await fullOnTrucks();
+  const [held] = await q(`SELECT COALESCE(SUM(tanks_held), 0) AS qty FROM customers`, undefined, t);
+  const onTrucks = await fullOnTrucks(t);
   const owned = n(own.owned);
   const atPlant = owned - n(held.qty) - onTrucks.qty;
   return { owned, at_customers: n(held.qty), on_trucks: onTrucks.qty, at_plant: atPlant, min_stock: n(own.min_stock), low: owned > 0 && atPlant < n(own.min_stock) };
 }
 
 // Full tanks still on open runs: loaded minus the FILL/WATER tanks handed over on them
-async function fullOnTrucks() {
+async function fullOnTrucks(t) {
   const [truck] = await q(
     `SELECT COUNT(*) AS runs, COALESCE(SUM(r.qty_loaded - COALESCE(d.qty, 0)), 0) AS on_trucks
        FROM delivery_runs r
@@ -382,6 +382,8 @@ async function fullOnTrucks() {
                     JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
                    GROUP BY ds.run_id) d ON d.run_id = r.id
       WHERE r.status = 'OPEN'`,
+    undefined,
+    t,
   );
   return { runs: n(truck.runs), qty: n(truck.on_trucks) };
 }

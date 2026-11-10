@@ -124,6 +124,21 @@ Ledger `tank_stock_moves` (signed rows, a voided document gets cancelling rows):
 
 Wash record by owner (2026-11-10): `POST /production/batches` takes `lines [{employee_id?, customer_id (AGENT) | null (plant), qty}]` instead of `workers` / `qty_washed` / `plant_qty`. Every line with `employee_id` = counted per person (each washer's pay = their lines); none = counted together (send `worker_ids`, the wage splits evenly). `qty_washed` and `plant_qty` are the totals of the lines; the record returns `lines` with employee and customer. The old body still works.
 
+## Tank guards (2026-11-10)
+Once the full tanks were counted the first time (`/tank-stock/count`, the go-live count) every save keeps: full tanks >= 0, empty plant tanks at the plant (= tanks at the plant - full) >= 0, and per agent 0 <= washed-waiting <= stored. A save that would break one is refused with 409 and the numbers in `details` (`qty, at_plant, full, empty` or `name, stored, ready, unwashed`):
+
+| Code | Where |
+|---|---|
+| `NOT_ENOUGH_EMPTIES` | wash (plant tanks), stock COUNT/DAMAGE that lowers TANK stock, voiding a TANK purchase, more tanks set on a customer |
+| `NOT_ENOUGH_FULL` | run load, water sold at the plant |
+| `FULL_OVER_PLANT` | full-tank count above the plant tanks at the plant (always, also the first count) |
+| `AGENT_NOT_WAITING` | wash line of an agent above their tanks waiting to wash |
+| `AGENT_TANKS_NOT_STORED` / `AGENT_TANKS_NOT_WASHED` | agent bill taking more FILL than stored / washed |
+| `BACK_OVER_LEFT` | closing a run with more full tanks back than are left on the truck (always) |
+| `TANKS_USED` | voiding a wash, run, drop-off or bill whose tanks were used since (void the later ones first) |
+
+Broken full tanks: count the full tanks again first, then take the broken ones out at the stock page.
+
 ## Wash pay as you go (`payroll.manage`, 2026-11-10)
 | Method | Path | Notes |
 |---|---|---|

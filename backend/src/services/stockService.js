@@ -10,6 +10,7 @@ const ledger = require('./ledgerService');
 const docNo = require('./documentNumberService');
 
 const { sequelize, Product, StockMovement, Purchase, PurchaseItem, Supplier, MoneyAccount, Expense, ExpenseCategory } = m;
+const tankStock = require('./tankStockService');
 
 const todayVientiane = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(new Date());
 const noon = (date) => new Date(`${date}T12:00:00+07:00`);
@@ -72,6 +73,8 @@ async function adjust(body, ctx) {
     } else {
       [delta, type] = [-qty, 'DAMAGE'];
     }
+    // Fewer plant tanks owned: they come out of the empties at the plant (broken full ones: count the full tanks again first)
+    if (product.kind === 'TANK' && delta < 0) await tankStock.needEmpties(t, -delta, 'taking tanks out');
     const moveNote = (mode === 'COUNT' ? `count ${qty}${note ? ` · ${note}` : ''}` : note) || null;
     const updated = await ledger.moveStock(t, ctx, { productId: product.id, qty: delta, type, refTable: null, refId: null, note: moveNote, movedAt: noon(date) });
     await audit.log(ctx, { action: type, table: 'products', recordId: product.id, before: { stock_qty: updated.stock_qty - delta }, after: { stock_qty: updated.stock_qty, delta, note: moveNote } }, t);
@@ -184,7 +187,9 @@ async function voidPurchase(id, body, ctx) {
     const purchase = await Purchase.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!purchase) throw AppError.notFound();
     if (purchase.status === 'VOID') throw AppError.conflict('Purchase is already void');
-    const items = await PurchaseItem.findAll({ where: { purchase_id: purchase.id }, transaction: t });
+    const items = await PurchaseItem.findAll({ where: { purchase_id: purchase.id }, include: [{ model: Product, as: 'product', attributes: ['kind'] }], transaction: t });
+    const tanksBack = items.filter((it) => it.product?.kind === 'TANK').reduce((s, it) => s + it.qty, 0);
+    await tankStock.needEmpties(t, tanksBack, 'voiding the tanks bought');
     // Stock already used (caps on washing, tanks sold) cannot be taken back: moveStock refuses to go below 0
     for (const it of items) {
       await ledger.moveStock(t, ctx, { productId: it.product_id, qty: -it.qty, type: 'VOID', refTable: 'purchases', refId: purchase.id, note: `void ${purchase.purchase_no}` });

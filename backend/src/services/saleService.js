@@ -235,6 +235,9 @@ async function voidSale(id, body, ctx) {
     if (sale.status === 'VOID') throw AppError.conflict('Sale is already void');
     if (sale.paid_amount > 0) throw AppError.conflict('Void the payments on this sale first', { code: 'HAS_PAYMENTS' });
     const before = sale.get({ plain: true });
+    // Voiding gives back what the bill moved; refused when those tanks were used since (e.g. its empties washed)
+    const customerRow = await Customer.findByPk(sale.customer_id, { transaction: t });
+    const tankSnap = await tankStock.snapshot(t, { agentIds: customerRow.category === 'AGENT' ? [customerRow.id] : [], plant: true });
 
     for (const item of sale.items) {
       const product = await Product.findByPk(item.product_id, { transaction: t });
@@ -247,7 +250,8 @@ async function voidSale(id, body, ctx) {
       }
     }
     await reverseTanks(t, ctx, sale);
-    await tankStock.reverse(t, ctx, 'sales', sale.id, `void ${sale.sale_no}`);
+    await tankStock.reverse(t, ctx, 'sales', sale.id, `void ${sale.sale_no}`, { guard: false });
+    await tankStock.notWorse(t, tankSnap);
     await ledger.adjustCustomerBalance(t, sale.customer_id, -sale.balance_due);
     // A delivered stop goes back to the queue: still to visit on an open run, carried on a closed one
     const stop = await m.DeliveryStop.findOne({ where: { sale_id: sale.id }, transaction: t, lock: t.LOCK.UPDATE });

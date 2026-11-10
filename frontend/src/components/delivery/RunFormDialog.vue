@@ -263,7 +263,7 @@ const check = useFormCheck(() => ({
   shift: need(form.shift),
   vehicle_id: need(form.vehicle_id),
   driver_id: need(form.driver_id),
-  qty_loaded: wholeNumber(form.qty_loaded, { min: 0, max: 100000 }),
+  qty_loaded: wholeNumber(form.qty_loaded, { min: 0, max: 100000 }) || (full.value?.counted && overPlant.value && { text: overPlant.value }),
 }));
 
 async function save() {

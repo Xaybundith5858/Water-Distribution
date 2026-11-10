@@ -109,6 +109,11 @@ async function create(body, ctx) {
       if (bad) throw AppError.badRequest('lines: customer_id must be an agent', { field: 'lines' });
     }
     const plantQty = input.plant_qty ?? Math.max(0, input.qty_washed - (await tankStock.agentWashPending(input.batch_date, t)).pending);
+    // Only tanks that are here and empty can be washed: each agent's waiting ones, the plant's empties
+    for (const cid of agentIds) {
+      await tankStock.needAgentWaiting(t, cid, input.lines.filter((l) => l.customer_id === cid).reduce((s, l) => s + l.qty, 0));
+    }
+    await tankStock.needEmpties(t, plantQty, 'the plant tanks washed');
     const batchNo = await docNo.next('PD', t, new Date(`${input.batch_date}T12:00:00+07:00`));
     const batch = await ProductionBatch.create({
       batch_no: batchNo, batch_date: input.batch_date, shift: input.shift,

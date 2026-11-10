@@ -8,7 +8,12 @@ export function useApiError() {
     if (err.code === 'NETWORK') return t('errors.NETWORK');
     if (te(`errors.${err.code}`)) {
       const d = err.details || {};
-      return t(`errors.${err.code}`, { owed: d.owed?.toLocaleString('en-US'), balance: d.balance?.toLocaleString('en-US'), stock: d.stock, left: d.left, run_no: d.run_no, name: d.name });
+      // Tank counts below zero read as 0 ("only 0 empties"); the guard's numbers come with the error
+      const tanks = (x) => (x == null ? x : Math.max(0, x).toLocaleString('en-US'));
+      return t(`errors.${err.code}`, {
+        owed: d.owed?.toLocaleString('en-US'), balance: d.balance?.toLocaleString('en-US'), stock: d.stock, left: d.left, run_no: d.run_no, name: d.name,
+        qty: tanks(d.qty), empty: tanks(d.empty), full: tanks(d.full), at_plant: tanks(d.at_plant), stored: tanks(d.stored), ready: tanks(d.ready), unwashed: tanks(d.unwashed),
+      });
     }
     if (err.status === 403) return t('errors.FORBIDDEN');
     return err.message || t('errors.UNKNOWN');

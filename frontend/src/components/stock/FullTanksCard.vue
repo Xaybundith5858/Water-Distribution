@@ -27,6 +27,7 @@
           <v-alert v-if="saveError" type="error" density="compact" class="mb-3">{{ saveError }}</v-alert>
           <v-text-field v-model.number="form.counted" type="number" min="0" inputmode="numeric" :label="req(t('fullTanks.counted'))" :suffix="t('intake.tanks')" :error-messages="check.msg('counted')" autofocus class="mb-3" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
+          <p v-if="data?.at_plant != null" class="text-muted text-caption mb-1">{{ t('fullTanks.maxHint', { n: qty(Math.max(0, data.at_plant)) }) }}</p>
           <p v-if="preview" class="preview">{{ preview }}</p>
         </v-card-text>
         <v-card-actions>
@@ -83,7 +84,10 @@ function openCount() {
 const preview = computed(() => (data.value?.full.counted && Number.isInteger(form.counted) && form.counted >= 0
   ? t('stock.preview', { from: qty(data.value.full.qty), to: qty(form.counted), diff: `${form.counted - data.value.full.qty > 0 ? '+' : ''}${qty(form.counted - data.value.full.qty)}` })
   : ''));
-const check = useFormCheck(() => ({ counted: wholeNumber(form.counted, { min: 0, max: 100000 }) }));
+const check = useFormCheck(() => ({
+  counted: wholeNumber(form.counted, { min: 0, max: 100000 })
+    || (data.value?.at_plant != null && form.counted > data.value.at_plant && { text: t('errors.FULL_OVER_PLANT', { at_plant: qty(Math.max(0, data.value.at_plant)) }) }),
+}));
 async function save() {
   saving.value = true;
   saveError.value = '';
