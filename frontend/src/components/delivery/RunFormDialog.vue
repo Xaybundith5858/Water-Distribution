@@ -117,9 +117,18 @@ const busyProps = (key) => (item) => {
 };
 // The plant's own tanks left at the plant (null when the tanks are not counted on the stock page)
 const pool = ref(null);
-const poolHint = computed(() => (pool.value?.owned ? t('delivery.atPlant', { n: Math.max(0, pool.value.at_plant).toLocaleString('en-US') }) : t('delivery.poolNotCounted')));
-const overPlant = computed(() => (pool.value?.owned && Number.isInteger(form.qty_loaded) && form.qty_loaded > pool.value.at_plant
-  ? t('delivery.overPlant', { n: Math.max(0, pool.value.at_plant).toLocaleString('en-US') }) : ''));
+// Full tanks ready at the plant once they are counted (stock page); before that only the plant's tanks in total
+const full = ref(null);
+const fmt = (n) => Math.max(0, n).toLocaleString('en-US');
+const poolHint = computed(() => {
+  if (full.value?.counted) return t('fullTanks.readyHint', { n: fmt(full.value.qty) });
+  return pool.value?.owned ? `${t('delivery.atPlant', { n: fmt(pool.value.at_plant) })} · ${t('fullTanks.notCounted')}` : t('delivery.poolNotCounted');
+});
+const overPlant = computed(() => {
+  if (!Number.isInteger(form.qty_loaded)) return '';
+  if (full.value?.counted) return form.qty_loaded > full.value.qty ? t('fullTanks.overReady', { n: fmt(full.value.qty), wash: fmt(form.qty_loaded - Math.max(0, full.value.qty)) }) : '';
+  return pool.value?.owned && form.qty_loaded > pool.value.at_plant ? t('delivery.overPlant', { n: fmt(pool.value.at_plant) }) : '';
+});
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
 
 const blank = () => ({
@@ -171,6 +180,7 @@ watch(() => props.modelValue, async (open) => {
     routes.value = r.data;
     busy.value = r.busy || [];
     pool.value = r.tank_pool;
+    full.value = r.full;
     for (const key of ['vehicle_id', 'driver_id']) if (busy.value.some((b) => b[key] === form[key])) form[key] = null;
     carry.value = c.data;
     carryIds.value = c.data.map((s) => s.id);

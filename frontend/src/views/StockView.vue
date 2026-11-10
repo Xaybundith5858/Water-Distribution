@@ -14,6 +14,7 @@
 
       <!-- On hand -->
       <template v-if="tab === 'onhand'">
+        <FullTanksCard ref="fullTanks" />
         <ErrorState v-if="overview.error" :message="overview.error" class="ma-4" @retry="loadOverview()" />
         <v-alert v-else-if="overview.low_count" type="warning" variant="tonal" density="compact" class="ma-4">{{ t('stock.lowAlert', { n: overview.low_count }) }}</v-alert>
         <v-data-table
@@ -123,6 +124,7 @@ import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PurchasesTab from '@/components/stock/PurchasesTab.vue';
+import FullTanksCard from '@/components/stock/FullTanksCard.vue';
 import { qty, shortDate, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -139,6 +141,7 @@ const canAdjust = computed(() => auth.can('stock.manage'));
 const canBuy = computed(() => auth.can('purchases.manage'));
 const tab = ref('onhand');
 const purchases = ref(null);
+const fullTanks = ref(null); // empties at the plant change with the TANK20 count
 
 const overview = reactive({ rows: [], low_count: 0, loading: false, error: '' });
 async function loadOverview() {
@@ -223,6 +226,7 @@ async function saveAdjust() {
     notify.success(res.delta === 0 ? t('stock.countMatches') : t('common.saved'));
     loadOverview();
     moves.load();
+    fullTanks.value?.load();
   } catch (err) {
     adjustError.value = toMessage(err);
   } finally {

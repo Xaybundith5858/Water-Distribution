@@ -41,7 +41,7 @@ async function routeOptions() {
   // For the run form: trucks and drivers still on an open run, and the plant's tanks (null when not counted)
   const busy = await DeliveryRun.findAll({ where: { status: 'OPEN' }, attributes: ['run_no', 'vehicle_id', 'driver_id'], raw: true });
   const { tankPool } = require('./reportService');
-  return { data: [...districts.values()], busy, tank_pool: await tankPool() };
+  return { data: [...districts.values()], busy, tank_pool: await tankPool(), full: await tankStock.fullStock() };
 }
 
 // Customers of the chosen villages in queue order: village name, delivery_seq (unset last), name.

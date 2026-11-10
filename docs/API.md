@@ -100,7 +100,7 @@ Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `
 ## Production (washing)
 | Method | Path | Permission |
 |---|---|---|
-| GET/POST | `/production/batches` `{batch_date, qty_washed, worker_ids[], shift?, team_name?, caps_used?}` | production.view / production.manage |
+| GET/POST | `/production/batches` `{batch_date, qty_washed, worker_ids[], shift?, team_name?, caps_used?, plant_qty?}` (`plant_qty` = plant tanks in the wash, ≤ qty_washed; not sent = washed − agent tanks dropped off that day and not washed yet) | production.view / production.manage |
 | GET | `/production/batches/:id` | production.view |
 | POST | `/production/batches/:id/void` `{reason}` | production.manage |
 | GET | `/production/reconcile?date_from&date_to` (washed vs tanks out per day: FILL + WATER, `tanks_water` = plant-tank water) | production.view |
@@ -108,6 +108,18 @@ Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `
 
 The wage is qty × `company_settings.wash_rate`, split equally. Leftover kip goes to the first workers listed (assumption B5).
 Caps are taken from CAP stock. A batch cannot be added or voided for a worker whose month is already paid (409 `PAYROLL_PAID`).
+
+## Tanks at the plant (2026-11-10)
+| Method | Path | Permission |
+|---|---|---|
+| GET/POST | `/tank-intakes` `{intake_date, customer_id (AGENT), qty, note?}` (number TI-YYYY-NNNNN; list filters date_from, date_to, customer_id, status) | production.view / production.manage |
+| POST | `/tank-intakes/:id/void` `{reason}` | production.manage |
+| GET | `/tank-stock?date=` → `{full {counted, qty, last_count}, empty_at_plant, at_plant, agents [{id, name, stored, brought, taken}], wash {brought, washed, pending}}` | dashboard.view |
+| POST | `/tank-stock/count` `{counted, note?}` (sets the full tanks ready; the first count is the opening figure) | stock.manage |
+
+Ledger `tank_stock_moves` (signed rows, a voided document gets cancelling rows):
+- AGENT pool per agent = `customers.tanks_stored`: + drop-off, − FILL tanks on the agent's bills (free ones too). May go below zero (a drop-off not recorded); the sale quote returns `stored {before, take, after}`.
+- FULL pool (plant full tanks ready): + `plant_qty` of a wash, − `qty_loaded` when a run opens, + `qty_returned_full` when it closes, − WATER sold without a run. Delivered water comes off the truck. `/delivery/route-options` returns `full`; the dashboard returns `prep {full, waiting {stops, tanks}, usual {tanks, days} | null, agents_stored}`.
 
 ## Payroll (`payroll.manage`)
 | Method | Path | Notes |

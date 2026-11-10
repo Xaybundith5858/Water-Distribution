@@ -115,6 +115,42 @@
         </v-card>
       </div>
 
+      <!-- Getting ready: full tanks, empties, stops still waiting, what runs usually take, agents' tanks left with us -->
+      <v-card v-if="prep" class="prep">
+        <div class="card-head wrap">
+          <h3>{{ t('prep.title') }}</h3>
+          <span class="prep-verdict" :class="`tone-${verdict.tone}`"><v-icon :icon="verdict.icon" size="18" />{{ verdict.text }}</span>
+        </div>
+        <div class="prep-grid">
+          <div class="prep-cell">
+            <span class="prep-label">{{ t('fullTanks.ready') }}</span>
+            <b class="num prep-big" :class="{ neg: prep.full.counted && prep.full.qty < 0 }">{{ prep.full.counted ? qty(prep.full.qty) : '—' }}</b>
+            <router-link v-if="!prep.full.counted && auth.can('stock.view')" :to="{ name: 'stock' }" class="prep-sub">{{ t('fullTanks.count') }}</router-link>
+            <span v-else class="prep-sub text-muted">{{ t('prep.fullSub') }}</span>
+          </div>
+          <div class="prep-cell">
+            <span class="prep-label">{{ t('fullTanks.empty') }}</span>
+            <b class="num prep-big" :class="{ neg: empties < 0 }">{{ empties == null ? '—' : qty(empties) }}</b>
+            <span v-if="empties < 0" class="prep-sub text-error">{{ t('prep.emptyNeg') }}</span>
+            <span v-else class="prep-sub text-muted">{{ t('prep.emptySub') }}</span>
+          </div>
+          <component :is="auth.can('delivery.view') ? 'router-link' : 'div'" :to="{ name: 'delivery' }" class="prep-cell">
+            <span class="prep-label">{{ t('prep.waiting') }}</span>
+            <b class="num prep-big">{{ qty(prep.waiting.stops) }} <small>{{ t('prep.stopsUnit') }}</small></b>
+            <span class="prep-sub text-muted">{{ prep.waiting.tanks ? t('prep.waitTanks', { n: qty(prep.waiting.tanks) }) : prep.waiting.stops ? t('prep.waitNoQty') : t('prep.waitNone') }}</span>
+          </component>
+          <div class="prep-cell">
+            <span class="prep-label">{{ t('prep.usual') }}</span>
+            <b class="num prep-big">{{ prep.usual ? `~${qty(prep.usual.tanks)}` : '—' }}</b>
+            <span class="prep-sub text-muted">{{ prep.usual ? t('prep.usualSub', { n: prep.usual.days }) : t('prep.noUsual') }}</span>
+          </div>
+        </div>
+        <div v-if="prep.agents_stored.length" class="prep-agents">
+          <span class="text-muted">{{ t('prep.agentsStored') }}</span>
+          <span v-for="a in prep.agents_stored" :key="a.id" class="prep-agent">{{ a.name }} <b class="num" :class="{ neg: a.stored < 0 }">{{ qty(a.stored) }}</b></span>
+        </div>
+      </v-card>
+
       <!-- 3. Cash or transfer · the plant's tanks · who holds the money -->
       <div class="trio">
         <v-card v-if="canReports">
@@ -283,6 +319,20 @@ const longDate = computed(() => formatLongDate(new Date(`${day.value}T12:00:00+0
 const money = computed(() => data.value?.money || null);
 const prevMoney = computed(() => prev.value?.money || null);
 const pool = computed(() => data.value?.plant_tanks || null);
+// Getting ready for the day. Tanks needed = the larger of the stops still waiting and what runs usually take on
+// this weekday; compared with the full tanks ready (and, when short, with the empties there are to wash).
+const prep = computed(() => data.value?.prep || null);
+const empties = computed(() => (pool.value && prep.value?.full.counted ? pool.value.at_plant - prep.value.full.qty : null));
+const verdict = computed(() => {
+  const p = prep.value;
+  if (!p.full.counted) return { tone: 'warning', icon: 'mdi-clipboard-alert-outline', text: t('prep.countFirst') };
+  const need = Math.max(p.waiting.tanks, p.usual ? p.usual.tanks : 0);
+  if (!need) return { tone: 'info', icon: 'mdi-information-outline', text: p.waiting.stops ? t('prep.stopsNoQty', { s: p.waiting.stops, n: qty(p.full.qty) }) : t('prep.noNeed', { n: qty(p.full.qty) }) };
+  if (need <= p.full.qty) return { tone: 'success', icon: 'mdi-check-circle-outline', text: t('prep.enough', { need: qty(need), n: qty(p.full.qty) }) };
+  const short = need - Math.max(0, p.full.qty);
+  if (empties.value != null && short > empties.value) return { tone: 'error', icon: 'mdi-alert-circle-outline', text: t('prep.shortEmpties', { n: qty(short), e: qty(Math.max(0, empties.value)) }) };
+  return { tone: 'warning', icon: 'mdi-water-sync', text: t('prep.washMore', { n: qty(short) }) };
+});
 const agentTanks = computed(() => data.value.agents.reduce((s, a) => s + a.tanks, 0));
 const agentBonus = computed(() => data.value.agents.reduce((s, a) => s + a.bonus, 0));
 
@@ -727,6 +777,77 @@ a.kv:hover b { text-decoration: underline; }
   place-items: center;
 }
 .tone-info { background: var(--c-info-soft); color: var(--c-info); }
+.tone-success { background: var(--c-success-soft, rgba(46, 125, 50, 0.1)); color: var(--c-success, #2e7d32); }
+.prep {
+  margin-bottom: var(--sp-4);
+}
+.prep-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-3);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.prep-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--c-border);
+}
+.prep-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-4);
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.prep-cell + .prep-cell {
+  border-left: 1px solid var(--c-border);
+}
+.prep-label {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.prep-big {
+  text-align: left;
+  font-size: 1.5rem;
+  color: var(--c-navy);
+  line-height: 1.3;
+}
+.prep-big.neg,
+.prep-agent .neg {
+  color: var(--c-error);
+}
+.prep-big small {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-text-muted);
+}
+.prep-sub {
+  font-size: var(--fs-xs);
+}
+.prep-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+}
+@media (max-width: 760px) {
+  .prep-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .prep-cell:nth-child(3) {
+    border-left: 0;
+  }
+  .prep-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--c-border);
+  }
+}
 .tone-error { background: var(--c-error-soft); color: var(--c-error); }
 .tone-warning { background: var(--c-warning-soft); color: var(--c-warning); }
 .todo-text {

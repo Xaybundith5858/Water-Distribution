@@ -48,6 +48,14 @@
               <v-icon icon="mdi-gift-outline" size="18" />
               {{ t('sales.bonusInfo', { entitled: quote.bonus.entitled_qty, used: quote.bonus.used_before, now: quote.bonus.used_now, left: quote.bonus.left_after }) }}
             </div>
+            <!-- Agents: their own tanks left at the plant before and after this pickup -->
+            <div v-if="quote.stored" class="bonus-line stored-line" :class="{ short: quote.stored.after < 0 }">
+              <v-icon icon="mdi-warehouse" size="18" />
+              <span>
+                {{ t('intake.saleLine', { before: quote.stored.before, take: quote.stored.take, after: quote.stored.after }) }}
+                <template v-if="quote.stored.after < 0"> · {{ t('intake.saleShort', { n: -quote.stored.after }) }}</template>
+              </span>
+            </div>
             <v-table density="compact" class="quote-table">
               <thead>
                 <tr>
@@ -370,6 +378,12 @@ function close() {
 }
 .quote-table {
   background: transparent;
+}
+.stored-line {
+  color: var(--c-text-muted);
+}
+.stored-line.short {
+  color: rgb(var(--v-theme-warning));
 }
 .bonus-line {
   display: flex;

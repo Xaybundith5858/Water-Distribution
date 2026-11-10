@@ -135,5 +135,13 @@ describe('tank stock', () => {
     assert.equal(recount.body.full.qty, 187);
     const last = await models.TankStockMove.findOne({ where: { pool: 'FULL', type: 'COUNT' }, order: [['id', 'DESC']] });
     assert.deepEqual([last.counted, last.qty], [187, -3]);
+
+    // The dashboard's getting-ready card reads the same figures
+    const prep = (await admin.get('/reports/dashboard')).body.prep;
+    assert.deepEqual([prep.full.counted, prep.full.qty], [true, 187]);
+    assert.equal(prep.agents_stored.find((a) => a.id === agentA.id).stored, await stored(agentA));
+    assert.ok(Number.isInteger(prep.waiting.tanks) && Number.isInteger(prep.waiting.stops));
+    // The run form gets the full tanks too
+    assert.equal((await admin.get('/delivery/route-options')).body.full.qty, 187);
   });
 });

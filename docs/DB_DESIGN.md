@@ -113,6 +113,9 @@ erDiagram
 
 ### ผลิต/สต็อก
 - **production_batches** (1 แถว = ทีมล้างหนึ่งทีมในหนึ่งวัน/รอบ) `batch_date, shift, team_name ('ปกติ', 'ລ້າງຕອນແລງ', 'ເສົາທິດ'), qty_washed, caps_used, rate (1000), wage_total, note`
+- **production_batches.plant_qty** (2026-11-10) ถังโรงงานในยอดล้าง ที่เหลือคือถังสาขา; null = บันทึกก่อนมีคอลัมน์
+- **tank_intakes** (2026-11-10) `intake_no TI-, intake_date, customer_id (AGENT), qty, note, status, void_reason, voided_at, voided_by` สาขาเอาถังของตัวเองมาฝาก
+- **tank_stock_moves** (2026-11-10) `moved_at, move_date, pool ENUM('AGENT','FULL'), customer_id (AGENT เท่านั้น), type ENUM('INTAKE','TAKE','WASH','LOAD','BACK','SALE','COUNT','VOID'), qty (+/−), counted (COUNT), ref_table, ref_id` → `customers.tanks_stored` = ผลรวม AGENT ต่อสาขา, ถังเต็มพร้อมส่ง = ผลรวม FULL (ไม่มี cache)
 - **production_workers** `batch_id, employee_id, share_qty_x100 INT, wage_amount BIGINT`
   - แบ่งเท่ากันตามคนในทีม เศษให้คนแรก (สมมติฐาน รอ B5)
 - **stock_movements** `moved_at, product_id, type ENUM('PURCHASE','SALE','PRODUCE_USE','ADJUST','DAMAGE'), qty (+/−), ref_table, ref_id, note`

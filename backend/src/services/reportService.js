@@ -121,6 +121,7 @@ async function dashboard(query, user) {
       bonus: sales?.fill_bonus ?? 0, water: sales?.water_out ?? 0, gift: sales?.gift ?? 0, washed: n(washed.qty), bills: sales?.bills ?? 0,
     },
     plant_tanks: await tankPool(),
+    prep: await prepFor(day),
     agents: agents.map((a) => ({ customer_id: a.id, code: a.code, name: a.name, shift: a.shift, tanks: n(a.tanks), bonus: n(a.bonus) })),
   };
   if (!seeMoney) return result;
@@ -334,6 +335,31 @@ async function company() {
 
 // The plant's own tanks: owned = stock of TANK products (opening count + purchases - damaged),
 // at the plant = owned - held by customers - full on open runs. null when no tank count is kept.
+// Getting ready for the day: the plant's full tanks ready (once counted), stops still waiting from earlier runs,
+// what runs usually hand over on this weekday (the same weekday in the last 4 weeks, days with runs only) and the
+// agents' own tanks left with us. The screen works out whether more tanks need washing.
+async function prepFor(day) {
+  const tankStock = require('./tankStockService');
+  const { carryover } = require('./deliveryService');
+  const waiting = (await carryover()).data;
+  const back = [7, 14, 21, 28].map((d) => new Date(Date.parse(`${day}T12:00:00Z`) - d * 86400000).toISOString().slice(0, 10));
+  const usual = await q(
+    `SELECT r.run_date, SUM(si.qty_total) AS qty
+       FROM delivery_runs r JOIN sales s ON s.delivery_run_id = r.id AND s.status = 'COMPLETED'
+       JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id AND p.kind = 'WATER'
+      WHERE r.status <> 'VOID' AND r.run_date IN (:back)
+      GROUP BY r.run_date`,
+    { back },
+  );
+  const stored = await q(`SELECT id, code, name, tanks_stored AS stored_qty FROM customers WHERE category = 'AGENT' AND tanks_stored <> 0 ORDER BY name`);
+  return {
+    full: await tankStock.fullStock(),
+    waiting: { stops: waiting.length, tanks: waiting.reduce((s, st) => s + n(st.qty_planned), 0) },
+    usual: usual.length ? { tanks: Math.round(usual.reduce((s, r) => s + n(r.qty), 0) / usual.length), days: usual.length } : null,
+    agents_stored: stored.map((a) => ({ id: a.id, code: a.code, name: a.name, stored: n(a.stored_qty) })),
+  };
+}
+
 async function tankPool() {
   const [own] = await q(`SELECT COUNT(*) AS products, COALESCE(SUM(stock_qty), 0) AS owned, COALESCE(SUM(min_stock), 0) AS min_stock
                            FROM products WHERE kind = 'TANK' AND track_stock = 1 AND is_active = 1`);

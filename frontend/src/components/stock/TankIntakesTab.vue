@@ -1,0 +1,255 @@
+<template>
+  <div>
+    <!-- Each agent's own tanks left at the plant, and what came in / went out on the chosen day -->
+    <div class="stored-head">
+      <span class="field-label mb-0">{{ t('intake.storedTitle') }}</span>
+      <div class="day-field"><DateField v-model="day" :label="t('common.date')" density="compact" hide-details /></div>
+    </div>
+    <ErrorState v-if="sum.error" :message="sum.error" class="ma-4" @retry="loadSummary()" />
+    <div v-else-if="sum.agents.length" class="stored-grid">
+      <div v-for="a in sum.agents" :key="a.id" class="stored-card">
+        <div class="stored-name">{{ a.name }}</div>
+        <div class="stored-qty num" :class="{ 'text-error': a.stored < 0 }">{{ qty(a.stored) }} <span class="unit">{{ t('intake.tanks') }}</span></div>
+        <div class="text-muted stored-sub">{{ t('intake.dayLine', { in: qty(a.brought), out: qty(a.taken) }) }}</div>
+        <div v-if="a.stored < 0" class="text-error stored-sub">{{ t('intake.negative', { n: qty(-a.stored) }) }}</div>
+      </div>
+    </div>
+    <p v-else-if="!sum.loading" class="text-muted pa-4 mb-0">{{ t('intake.noAgents') }}</p>
+    <v-divider class="mt-2" />
+
+    <div class="filter-bar">
+      <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+      <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
+      <v-select v-model="list.filters.customer_id" :items="agents" :item-title="customerLabel" item-value="id" :label="t('customers.agent')" density="compact" hide-details clearable class="grow" />
+    </div>
+    <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+    <v-data-table-server
+      v-model:page="list.page.value"
+      :items-per-page="list.limit"
+      :items-per-page-options="[list.limit]"
+      :headers="headers"
+      :items="list.rows.value"
+      :items-length="list.total.value"
+      :loading="list.loading.value"
+      class="row-click"
+      density="comfortable"
+      @click:row="(_, { item }) => (open = item)"
+    >
+      <template #item.intake_date="{ item }">
+        <div>{{ shortDate(item.intake_date) }}</div>
+        <div class="text-muted sub">{{ item.intake_no }}</div>
+      </template>
+      <template #item.customer="{ item }">{{ item.customer?.name }}</template>
+      <template #item.qty="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ qty(item.qty) }}</span></template>
+      <template #item.status="{ value }"><StatusChip :value="value" /></template>
+      <template #no-data>
+        <EmptyState icon="mdi-truck-delivery-outline" :title="t('intake.emptyTitle')" :body="t('intake.emptyBody')" />
+      </template>
+    </v-data-table-server>
+
+    <!-- New drop-off -->
+    <v-dialog v-model="formOpen" max-width="480" persistent>
+      <v-card>
+        <DialogHeader :title="t('intake.new')" :subtitle="t('intake.newSub')" icon="mdi-truck-delivery-outline" :disabled="saving" @close="formOpen = false" />
+        <v-card-text class="pt-4">
+          <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
+          <DateField v-model="form.intake_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('intake_date')" class="mb-3" />
+          <v-autocomplete
+            v-model="form.customer_id"
+            :items="agents"
+            :item-title="customerLabel"
+            item-value="id"
+            :label="req(t('customers.agent'))"
+            :error-messages="check.msg('customer_id')"
+            :hint="picked ? t('intake.storedNow', { n: qty(picked.tanks_stored) }) : ''"
+            persistent-hint
+            class="mb-3"
+          />
+          <v-text-field v-model.number="form.qty" type="number" min="1" inputmode="numeric" :label="req(t('intake.qty'))" :suffix="t('intake.tanks')" :error-messages="check.msg('qty')" :hint="afterHint" persistent-hint class="mb-3" />
+          <v-text-field v-model="form.note" :label="t('common.note')" />
+        </v-card-text>
+        <v-card-actions>
+          <span class="req-note">{{ t('check.requiredNote') }}</span>
+          <v-spacer />
+          <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Detail -->
+    <v-dialog :model-value="!!open" max-width="480" @update:model-value="!$event && (open = null)">
+      <v-card v-if="open">
+        <DialogHeader :title="open.intake_no" icon="mdi-truck-delivery-outline" @close="open = null"><StatusChip :value="open.status" /></DialogHeader>
+        <v-card-text>
+          <dl class="kv">
+            <dt>{{ t('common.date') }}</dt><dd>{{ shortDate(open.intake_date) }}</dd>
+            <dt>{{ t('customers.agent') }}</dt><dd>{{ open.customer?.name }}</dd>
+            <dt>{{ t('intake.qty') }}</dt><dd>{{ qty(open.qty) }} {{ t('intake.tanks') }}</dd>
+            <template v-if="open.note"><dt>{{ t('common.note') }}</dt><dd>{{ open.note }}</dd></template>
+            <template v-if="open.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ open.void_reason }}</dd></template>
+          </dl>
+        </v-card-text>
+        <v-card-actions v-if="open.status === 'ACTIVE' && auth.can('production.manage')">
+          <v-btn color="error" variant="text" prepend-icon="mdi-cancel" @click="voidOpen = true">{{ t('intake.void') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+    <VoidDialog v-model="voidOpen" :title="t('intake.voidTitle', { no: open?.intake_no })" :action="doVoid" @done="onVoided" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useList } from '@/composables/useList';
+import { useLookup } from '@/composables/useLookups';
+import { useApiError } from '@/composables/useApiError';
+import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
+import ErrorState from '@/components/ErrorState.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import StatusChip from '@/components/StatusChip.vue';
+import VoidDialog from '@/components/VoidDialog.vue';
+import DialogHeader from '@/components/DialogHeader.vue';
+import DateField from '@/components/DateField.vue';
+import { ICON } from '@/utils/icons';
+import { addDays, customerLabel, qty, req, shortDate, todayISO } from '@/utils/format';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+const customers = useLookup('customers');
+const agents = computed(() => customers.items.value.filter((c) => c.category === 'AGENT' && c.is_active));
+
+const today = todayISO();
+const list = useList('/tank-intakes', { date_from: addDays(today, -6), date_to: today, customer_id: null });
+onMounted(list.load);
+const headers = computed(() => [
+  { title: t('common.date'), key: 'intake_date', sortable: false },
+  { title: t('customers.agent'), key: 'customer', sortable: false },
+  { title: t('intake.qty'), key: 'qty', align: 'end', sortable: false },
+  { title: t('common.status'), key: 'status', sortable: false },
+]);
+
+// Stored per agent on the chosen day
+const day = ref(today);
+const sum = reactive({ agents: [], loading: false, error: '' });
+async function loadSummary() {
+  if (!day.value) return;
+  sum.loading = true;
+  sum.error = '';
+  try {
+    sum.agents = (await api(`/tank-stock?date=${day.value}`)).agents;
+  } catch (err) {
+    sum.agents = [];
+    sum.error = toMessage(err);
+  } finally {
+    sum.loading = false;
+  }
+}
+onMounted(loadSummary);
+watch(day, loadSummary);
+
+// New drop-off
+const formOpen = ref(false);
+const saving = ref(false);
+const formError = ref('');
+const form = reactive({});
+const picked = computed(() => agents.value.find((a) => a.id === form.customer_id));
+const afterHint = computed(() => (picked.value && Number.isInteger(form.qty) && form.qty > 0
+  ? t('intake.storedAfter', { n: qty(picked.value.tanks_stored + form.qty) }) : ''));
+function openForm() {
+  Object.assign(form, { intake_date: today, customer_id: null, qty: null, note: '' });
+  formError.value = '';
+  check.reset();
+  formOpen.value = true;
+}
+const check = useFormCheck(() => ({
+  intake_date: need(form.intake_date),
+  customer_id: need(form.customer_id),
+  qty: wholeNumber(form.qty, { max: 100000 }),
+}));
+async function save() {
+  saving.value = true;
+  formError.value = '';
+  try {
+    const intake = await api('/tank-intakes', { method: 'POST', body: { ...form } });
+    formOpen.value = false;
+    notify.success(t('intake.saved', { no: intake.intake_no, name: intake.customer?.name, n: qty(intake.qty) }));
+    list.load();
+    loadSummary();
+  } catch (err) {
+    formError.value = toMessage(err);
+    check.fromServer(err);
+  } finally {
+    saving.value = false;
+  }
+}
+
+// Detail and void
+const open = ref(null);
+const voidOpen = ref(false);
+const doVoid = (reason) => api(`/tank-intakes/${open.value.id}/void`, { method: 'POST', body: { reason } });
+function onVoided(updated) {
+  open.value = updated;
+  notify.success(t('intake.voided'));
+  list.load();
+  loadSummary();
+}
+
+defineExpose({ openForm });
+</script>
+
+<style scoped>
+.stored-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  flex-wrap: wrap;
+}
+.day-field {
+  flex: 0 0 180px;
+}
+.stored-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+.stored-card {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+}
+.stored-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.stored-qty {
+  text-align: left;
+  font-size: var(--fs-xl, 1.5rem);
+  font-weight: 700;
+  color: var(--c-navy);
+  margin: var(--sp-1) 0;
+}
+.stored-qty .unit {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-text-muted);
+}
+.stored-sub,
+.sub {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.struck {
+  text-decoration: line-through;
+  color: var(--c-text-muted);
+}
+</style>

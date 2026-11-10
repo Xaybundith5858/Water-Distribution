@@ -1,13 +1,15 @@
 <template>
   <div>
     <PageHeader :title="t('nav.production')" :subtitle="t('production.subtitle')">
-      <v-btn v-if="auth.can('production.manage')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('production.new') }}</v-btn>
+      <v-btn v-if="auth.can('production.manage') && tab === 'intakes'" color="primary" variant="flat" prepend-icon="mdi-plus" @click="intakes?.openForm()">{{ t('intake.new') }}</v-btn>
+      <v-btn v-else-if="auth.can('production.manage')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('production.new') }}</v-btn>
       <ExportButton path="/production/batches" :filters="list.filters" :name="t('nav.production')" :columns="exportCols" />
     </PageHeader>
 
     <v-card>
       <v-tabs v-model="tab" color="primary" density="comfortable" class="px-2">
         <v-tab value="batches">{{ t('production.tabBatches') }}</v-tab>
+        <v-tab value="intakes">{{ t('intake.tab') }}</v-tab>
         <v-tab value="reconcile">{{ t('production.tabReconcile') }}</v-tab>
         <v-tab v-if="auth.can('payroll.manage')" value="wages">{{ t('production.tabWages') }}</v-tab>
       </v-tabs>
@@ -45,6 +47,8 @@
           </template>
         </v-data-table-server>
       </template>
+
+      <TankIntakesTab v-else-if="tab === 'intakes'" ref="intakes" />
 
       <template v-else-if="tab === 'reconcile'">
         <div class="filter-bar">
@@ -137,6 +141,21 @@
             <v-text-field v-if="countMode === 'together'" v-model.number="form.qty_washed" type="number" min="1" :label="req(t('production.qtyWashed'))" :hint="splitHint" persistent-hint :error-messages="check.msg('qty_washed')" />
             <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
           </div>
+          <!-- Whose tanks: the agents' tanks dropped off today come first, the rest are the plant's own (full tanks ready) -->
+          <div class="plant-split mt-3">
+            <v-text-field
+              v-model.number="form.plant_qty"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              :label="t('production.plantQty')"
+              :error-messages="check.msg('plant_qty')"
+              :hint="plantHint"
+              persistent-hint
+              @update:model-value="plantTouched = true"
+            />
+            <div v-if="washedNow" class="split-line text-muted">{{ t('production.splitLine', { agent: qty(Math.max(0, washedNow - (Number.isInteger(form.plant_qty) ? form.plant_qty : 0))), plant: qty(Number.isInteger(form.plant_qty) ? form.plant_qty : 0) }) }}</div>
+          </div>
           <v-text-field v-model="form.note" :label="t('common.note')" class="mt-3" />
         </v-card-text>
         <v-card-actions>
@@ -156,6 +175,7 @@
           <dl class="kv">
             <dt>{{ t('common.date') }}</dt><dd>{{ shortDate(openBatch.batch_date) }}<span v-if="openBatch.shift"> · {{ t(`shift.${openBatch.shift}`) }}</span></dd>
             <dt>{{ t('production.qtyWashed') }}</dt><dd>{{ qty(openBatch.qty_washed) }} × {{ kip(openBatch.rate) }} = {{ kip(openBatch.wage_total) }} {{ t('common.kip') }}</dd>
+            <template v-if="openBatch.plant_qty != null"><dt>{{ t('production.whose') }}</dt><dd>{{ t('production.splitLine', { agent: qty(openBatch.qty_washed - openBatch.plant_qty), plant: qty(openBatch.plant_qty) }) }}</dd></template>
             <template v-if="openBatch.caps_used"><dt>{{ t('production.capsUsed') }}</dt><dd>{{ qty(openBatch.caps_used) }}</dd></template>
             <template v-if="openBatch.note"><dt>{{ t('common.note') }}</dt><dd>{{ openBatch.note }}</dd></template>
             <template v-if="openBatch.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ openBatch.void_reason }}</dd></template>
@@ -201,6 +221,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import MonthField from '@/components/MonthField.vue';
+import TankIntakesTab from '@/components/stock/TankIntakesTab.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -210,6 +231,7 @@ const employees = useLookup('employees');
 
 const today = todayISO();
 const tab = ref('batches');
+const intakes = ref(null);
 const list = useList('/production/batches', { date_from: addDays(today, -6), date_to: today, status: null });
 onMounted(list.load);
 
@@ -298,7 +320,8 @@ const countMode = ref('each');
 const counts = reactive({});
 watch(formOpen, (open) => {
   if (!open) return;
-  Object.assign(form, { batch_date: today, shift: null, qty_washed: null, caps_used: 0, worker_ids: [], note: '' });
+  Object.assign(form, { batch_date: today, shift: null, qty_washed: null, caps_used: 0, plant_qty: null, worker_ids: [], note: '' });
+  plantTouched.value = false;
   for (const k of Object.keys(counts)) delete counts[k];
   countMode.value = 'each';
   formError.value = '';
@@ -309,6 +332,26 @@ const eachTotal = computed(() => form.worker_ids.reduce((s, id) => s + (okQty(co
 const splitHint = computed(() => (form.worker_ids.length > 1 && okQty(form.qty_washed)
   ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((form.qty_washed * 100) / form.worker_ids.length)) })
   : ''));
+// Plant tanks in this wash: washed minus the agents' tanks dropped off that day and not washed yet (same rule as
+// the API). Filled in until the user types a number of their own.
+const washedNow = computed(() => (countMode.value === 'each' ? eachTotal.value : (okQty(form.qty_washed) ? form.qty_washed : 0)));
+const agentPending = ref(0);
+const plantTouched = ref(false);
+async function loadPending() {
+  agentPending.value = 0;
+  if (!formOpen.value || !form.batch_date) return;
+  try {
+    agentPending.value = (await api(`/tank-stock?date=${form.batch_date}`)).wash.pending;
+  } catch {
+    agentPending.value = 0; // the API works the split out itself when the number is not sent
+  }
+}
+watch(() => [formOpen.value, form.batch_date], loadPending);
+watch([washedNow, agentPending], () => {
+  if (!plantTouched.value) form.plant_qty = washedNow.value ? Math.max(0, washedNow.value - agentPending.value) : null;
+});
+const plantHint = computed(() => (agentPending.value ? t('production.plantHint', { n: qty(agentPending.value) }) : t('production.plantHintNone')));
+
 // Caps come out of the first tracked CAP product (same rule as the API); only shown to roles that see stock
 const capStock = ref(null);
 async function loadCaps() {
@@ -332,6 +375,8 @@ const check = useFormCheck(() => {
     worker_ids: !form.worker_ids.length && 'pickWorker',
     caps_used: wholeNumber(form.caps_used, { min: 0, max: MAX_WASHED, required: false }),
     caps: capsMsg.value && { text: capsMsg.value },
+    plant_qty: wholeNumber(form.plant_qty, { min: 0, max: MAX_WASHED, required: false })
+      || (Number.isInteger(form.plant_qty) && form.plant_qty > washedNow.value && { key: 'plantOver', params: { n: qty(washedNow.value) } }),
   };
   if (countMode.value === 'each') {
     form.worker_ids.forEach((id) => { out[`c${id}`] = wholeNumber(counts[id], { max: MAX_WASHED }); });
@@ -350,6 +395,7 @@ async function save() {
         batch_date: form.batch_date,
         shift: form.shift,
         caps_used: Number.isInteger(form.caps_used) ? form.caps_used : 0,
+        ...(Number.isInteger(form.plant_qty) && { plant_qty: form.plant_qty }),
         note: form.note,
         ...(countMode.value === 'each'
           ? { workers: form.worker_ids.map((id) => ({ employee_id: id, qty: counts[id] })) }
@@ -425,6 +471,10 @@ function onVoided(updated) {
 }
 .count-qty {
   flex: 0 0 140px;
+}
+.split-line {
+  font-size: var(--fs-xs);
+  margin-top: var(--sp-1);
 }
 .count-row.total {
   border-top: 1px solid var(--c-border);
