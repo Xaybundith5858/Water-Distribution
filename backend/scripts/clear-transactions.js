@@ -6,9 +6,11 @@
 //          money accounts, vehicles, suppliers.
 // --keep-setup also keeps employees, money accounts (balance back to 0), vehicles and suppliers,
 // for starting a trial again without typing the staff and accounts in twice.
+// --keep-customers also keeps customers and their prices; what they owe, hold, paid as deposit or left at
+// the plant goes back to 0 (those numbers come from the documents being emptied).
 // Usage (back up first: npm run db:backup):
 //   node scripts/clear-transactions.js --db water_plant_test --yes
-//   node scripts/clear-transactions.js --db water_plant --yes [--keep-setup]
+//   node scripts/clear-transactions.js --db water_plant --yes [--keep-setup] [--keep-customers]
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env'), quiet: true });
 const mysql = require('mysql2/promise');
 
@@ -24,7 +26,8 @@ const EMPTY = [
   'payment_allocations', 'payments',
   'delivery_stops', 'sale_items', 'tank_movements', 'sales', 'delivery_runs',
   'bonus_periods',
-  'production_workers', 'production_batches',
+  'production_workers', 'production_lines', 'wash_payments', 'production_batches',
+  'tank_stock_moves', 'tank_intakes',
   'purchase_items', 'purchases',
   'stock_movements',
   'salary_advances', 'payrolls',
@@ -37,6 +40,8 @@ const EMPTY = [
 const SETUP = ['money_accounts', 'vehicles', 'suppliers', 'employees'];
 const keepSetup = args.includes('--keep-setup');
 if (keepSetup) for (const t of SETUP) EMPTY.splice(EMPTY.indexOf(t), 1);
+const keepCustomers = args.includes('--keep-customers');
+if (keepCustomers) for (const t of ['customer_prices', 'customers']) EMPTY.splice(EMPTY.indexOf(t), 1);
 
 (async () => {
   const c = await mysql.createConnection({
@@ -95,6 +100,10 @@ if (keepSetup) for (const t of SETUP) EMPTY.splice(EMPTY.indexOf(t), 1);
       // The balance is a cache of money movements, which are gone
       const [a] = await c.query('UPDATE money_accounts SET balance = 0');
       console.log(`money_accounts kept, balance -> 0: ${a.affectedRows}`);
+    }
+    if (keepCustomers) {
+      const [cu] = await c.query('UPDATE customers SET balance_due = 0, tanks_held = 0, deposit_balance = 0, tanks_stored = 0, tanks_ready = 0');
+      console.log(`customers kept, owed/held/deposit/stored -> 0: ${cu.affectedRows}`);
     }
     await c.commit();
   } catch (err) {
