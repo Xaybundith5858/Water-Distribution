@@ -49,13 +49,22 @@
               {{ t('sales.bonusInfo', { entitled: quote.bonus.entitled_qty, used: quote.bonus.used_before, now: quote.bonus.used_now, left: quote.bonus.left_after }) }}
             </div>
             <!-- Agents: their own tanks left at the plant before and after this pickup -->
-            <div v-if="quote.stored" class="bonus-line stored-line" :class="{ short: quote.stored.after < 0 }">
+            <div v-if="quote.stored && quote.stored.after >= 0" class="bonus-line stored-line">
               <v-icon icon="mdi-warehouse" size="18" />
-              <span>
-                {{ t('intake.saleLine', { before: quote.stored.before, take: quote.stored.take, after: quote.stored.after }) }}
-                <template v-if="quote.stored.after < 0"> · {{ t('intake.saleShort', { n: -quote.stored.after }) }}</template>
-              </span>
+              <span>{{ t('intake.saleLine', { before: quote.stored.before, take: quote.stored.take, after: quote.stored.after }) }}</span>
             </div>
+            <!-- More taken than the drop-offs recorded: say it plainly and let the drop-off be recorded from here -->
+            <div v-else-if="quote.stored" class="stored-missing">
+              <v-icon icon="mdi-warehouse" size="18" />
+              <span class="grow">
+                <b>{{ t('intake.saleMissing', { name: customerName, n: -quote.stored.after }) }}</b>
+                <span class="d-block text-muted">{{ t('intake.saleMissingSub', { before: quote.stored.before, take: quote.stored.take }) }}</span>
+              </span>
+              <v-btn v-if="canIntake" size="small" variant="flat" color="warning" :loading="intaking" prepend-icon="mdi-plus" @click="recordIntake(-quote.stored.after)">
+                {{ t('intake.recordBtn', { n: -quote.stored.after }) }}
+              </v-btn>
+            </div>
+            <v-alert v-if="intakeError" type="error" density="compact" class="mb-2">{{ intakeError }}</v-alert>
             <v-table density="compact" class="quote-table">
               <thead>
                 <tr>
@@ -125,6 +134,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
@@ -140,7 +150,9 @@ const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
 // Discounts and gift tanks lower the set price; only roles with sales.discount see them (the API enforces it too)
 const canDiscount = useAuthStore().can('sales.discount');
+const canIntake = useAuthStore().can('production.manage');
 const toMessage = useApiError();
+const notify = useNotifyStore();
 
 const customers = useLookup('customers');
 const products = useLookup('products');
@@ -233,9 +245,28 @@ const body = computed(() => ({
   items: validItems.value.map((i) => ({ product_id: i.product_id, qty: i.qty, gift_qty: Number.isInteger(i.gift_qty) ? i.gift_qty : 0 })),
 }));
 
+// Agent drop-off recorded from the bill (the tanks they brought for it); then the quote is worked out again
+const customerName = computed(() => customers.items.value.find((c) => c.id === form.customer_id)?.name || '');
+const intaking = ref(false);
+const intakeError = ref('');
+const bump = ref(0);
+async function recordIntake(n) {
+  intaking.value = true;
+  intakeError.value = '';
+  try {
+    const intake = await api('/tank-intakes', { method: 'POST', body: { intake_date: form.sale_date, customer_id: form.customer_id, qty: n } });
+    notify.success(t('intake.saved', { no: intake.intake_no, name: intake.customer?.name, n }));
+    bump.value += 1;
+  } catch (err) {
+    intakeError.value = toMessage(err);
+  } finally {
+    intaking.value = false;
+  }
+}
+
 let timer = null;
 let seq = 0;
-watch(body, (b) => {
+watch([body, bump], ([b]) => {
   clearTimeout(timer);
   if (!b.customer_id || !b.items.length || !b.sale_date) {
     quote.value = null;
@@ -382,8 +413,21 @@ function close() {
 .stored-line {
   color: var(--c-text-muted);
 }
-.stored-line.short {
-  color: rgb(var(--v-theme-warning));
+.stored-missing {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-2);
+  border-left: 3px solid var(--c-warning);
+  background: var(--c-warning-soft);
+  border-radius: var(--r-sm, 6px);
+  font-size: var(--fs-sm);
+}
+.stored-missing .grow {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 .bonus-line {
   display: flex;
