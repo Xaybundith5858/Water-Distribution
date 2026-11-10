@@ -7,7 +7,7 @@ after(() => sequelize.close());
 test('every model matches its migrated table column for column', async () => {
   const qi = sequelize.getQueryInterface();
   const modelList = Object.values(models).filter((m) => m && m.rawAttributes && m.getTableName);
-  assert.equal(modelList.length, 38);
+  assert.equal(modelList.length, 40);
 
   for (const model of modelList) {
     const table = model.getTableName();

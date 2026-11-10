@@ -10,6 +10,7 @@ const audit = require('./auditService');
 const ledger = require('./ledgerService');
 const docNo = require('./documentNumberService');
 const { splitEvenly } = require('../utils/money');
+const tankStock = require('./tankStockService');
 
 const { sequelize, ProductionBatch, ProductionWorker, Employee, Product, CompanySetting } = m;
 
@@ -35,6 +36,7 @@ function parseInput(body) {
     team_name: v.str(body.team_name, 'team_name', { optional: true, max: 60 }),
     qty_washed: perPerson ? counts.reduce((sum, c) => sum + c.qty, 0) : v.int(body.qty_washed, 'qty_washed', { min: 1, max: MAX_WASHED }),
     caps_used: v.int(body.caps_used, 'caps_used', { optional: true, min: 0, max: MAX_WASHED }) ?? 0,
+    plant_qty: v.int(body.plant_qty, 'plant_qty', { optional: true, min: 0, max: MAX_WASHED }),
     note: v.str(body.note, 'note', { optional: true }),
     workers,
   };
@@ -63,17 +65,22 @@ async function create(body, ctx) {
     const wages = input.counts ? input.counts.map((c) => c.qty * rate) : splitEvenly(wageTotal, ordered.length);
     const shares = input.counts ? input.counts.map((c) => c.qty * 100) : splitEvenly(input.qty_washed * 100, ordered.length);
 
+    // Of the tanks washed, how many are the plant's own (they become full tanks ready to go). Not sent: the
+    // agents' tanks dropped off that day and not yet washed come first, the rest are plant tanks.
+    if (input.plant_qty != null && input.plant_qty > input.qty_washed) throw AppError.badRequest(`plant_qty: at most the ${input.qty_washed} tanks washed`, { field: 'plant_qty' });
+    const plantQty = input.plant_qty ?? Math.max(0, input.qty_washed - (await tankStock.agentWashPending(input.batch_date, t)).pending);
     const batchNo = await docNo.next('PD', t, new Date(`${input.batch_date}T12:00:00+07:00`));
     const batch = await ProductionBatch.create({
       batch_no: batchNo, batch_date: input.batch_date, shift: input.shift,
       team_name: input.team_name || ordered.map((e) => e.nickname).join(', ').slice(0, 60),
-      qty_washed: input.qty_washed, caps_used: input.caps_used, rate, wage_total: wageTotal,
+      qty_washed: input.qty_washed, plant_qty: plantQty, caps_used: input.caps_used, rate, wage_total: wageTotal,
       status: 'ACTIVE', note: input.note, created_by: ctx.user.id,
     }, { transaction: t });
 
     for (const [i, emp] of ordered.entries()) {
       await ProductionWorker.create({ batch_id: batch.id, employee_id: emp.id, share_qty_x100: shares[i], wage_amount: wages[i] }, { transaction: t });
     }
+    await tankStock.move(t, ctx, { pool: 'FULL', type: 'WASH', qty: plantQty, refTable: 'production_batches', refId: batch.id, note: batchNo, date: input.batch_date });
     if (input.caps_used > 0) {
       const cap = await capProduct(t);
       if (!cap) throw AppError.conflict('No tracked CAP product to take caps from');
@@ -103,6 +110,7 @@ async function voidBatch(id, body, ctx) {
       const cap = await capProduct(t);
       if (cap) await ledger.moveStock(t, ctx, { productId: cap.id, qty: batch.caps_used, type: 'VOID', refTable: 'production_batches', refId: batch.id, note: `void ${batch.batch_no}` });
     }
+    await tankStock.reverse(t, ctx, 'production_batches', batch.id, `void ${batch.batch_no}`);
     await batch.update({ status: 'VOID', void_reason: reason }, { transaction: t });
     await audit.log(ctx, { action: 'VOID', table: 'production_batches', recordId: batch.id, before, after: batch }, t);
   });

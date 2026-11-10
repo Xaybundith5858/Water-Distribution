@@ -9,6 +9,7 @@ const AppError = require('../utils/AppError');
 const audit = require('./auditService');
 const docNo = require('./documentNumberService');
 const saleService = require('./saleService');
+const tankStock = require('./tankStockService');
 const { placeInclude, flattenPlace } = require('../utils/place');
 
 const { sequelize, DeliveryRun, DeliveryStop, Customer, Sale, SaleItem, Product } = m;
@@ -193,6 +194,8 @@ async function createRun(body, ctx) {
 
     const runNo = await docNo.next('DR', t, new Date(`${input.run_date}T12:00:00+07:00`));
     const run = await DeliveryRun.create({ ...input, run_no: runNo, status: 'OPEN', created_by: ctx.user.id }, { transaction: t });
+    // The loaded tanks leave the plant's full stock (warned on screen when more than counted, not refused)
+    await tankStock.move(t, ctx, { pool: 'FULL', type: 'LOAD', qty: -input.qty_loaded, refTable: 'delivery_runs', refId: run.id, note: runNo, date: input.run_date });
 
     const seen = new Set();
     let seq = 0;
@@ -370,6 +373,7 @@ async function closeRun(runId, body, ctx) {
     const before = run.get({ plain: true });
     const [carried] = await DeliveryStop.update({ status: 'CARRIED' }, { where: { run_id: run.id, status: 'PENDING' }, transaction: t });
     await run.update({ status: 'CLOSED', qty_returned_full: returned, closed_at: new Date() }, { transaction: t });
+    await tankStock.move(t, ctx, { pool: 'FULL', type: 'BACK', qty: returned, refTable: 'delivery_runs', refId: run.id, note: run.run_no });
     await audit.log(ctx, { action: 'CLOSE', table: 'delivery_runs', recordId: run.id, before, after: { ...run.get({ plain: true }), carried } }, t);
   });
   return getRun(runId);
@@ -385,6 +389,7 @@ async function voidRun(runId, body, ctx) {
     if (delivered) throw AppError.conflict('Void the bills of this run first', { code: 'HAS_SALES' });
     const before = run.get({ plain: true });
     await DeliveryStop.update({ status: 'CARRIED' }, { where: { run_id: run.id, status: 'PENDING' }, transaction: t });
+    await tankStock.reverse(t, ctx, 'delivery_runs', run.id, `void ${run.run_no}`);
     await run.update({ status: 'VOID', note: [run.note, `VOID: ${reason}`].filter(Boolean).join(' · ').slice(0, 255) }, { transaction: t });
     await audit.log(ctx, { action: 'VOID', table: 'delivery_runs', recordId: run.id, before, after: run }, t);
   });

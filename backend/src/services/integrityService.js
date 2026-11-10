@@ -90,6 +90,38 @@ const CHECKS = {
     SELECT b.id, b.batch_no, b.wage_total, COALESCE(SUM(w.wage_amount), 0) AS workers
       FROM production_batches b LEFT JOIN production_workers w ON w.batch_id = b.id
      GROUP BY b.id, b.batch_no, b.wage_total, b.qty_washed, b.rate HAVING b.wage_total <> workers OR b.wage_total <> b.qty_washed * b.rate`,
+  // An agent's tanks left at the plant = its AGENT rows in the tank ledger
+  agent_tanks_stored: `
+    SELECT c.id, c.code, c.tanks_stored AS cached, COALESCE(SUM(x.qty), 0) AS ledger
+      FROM customers c LEFT JOIN tank_stock_moves x ON x.customer_id = c.id AND x.pool = 'AGENT'
+     GROUP BY c.id, c.code, c.tanks_stored HAVING c.tanks_stored <> ledger`,
+  // What each document moved in the tank ledger = what it says now (a voided one nets to zero).
+  // Intakes and wash records since 2026-11-10 must have rows; runs and bills are checked once they have rows
+  // (the ones before the tank ledger started have none).
+  tank_moves_documents: `
+    SELECT 'tank_intakes' AS ref, i.id, i.intake_no AS doc, IF(i.status = 'ACTIVE', i.qty, 0) AS expected, COALESCE(SUM(x.qty), 0) AS ledger
+      FROM tank_intakes i LEFT JOIN tank_stock_moves x ON x.ref_table = 'tank_intakes' AND x.ref_id = i.id
+     GROUP BY i.id, i.intake_no, i.status, i.qty HAVING expected <> ledger
+    UNION ALL
+    SELECT 'production_batches', b.id, b.batch_no, IF(b.status = 'ACTIVE', b.plant_qty, 0), COALESCE(SUM(x.qty), 0)
+      FROM production_batches b LEFT JOIN tank_stock_moves x ON x.ref_table = 'production_batches' AND x.ref_id = b.id
+     WHERE b.plant_qty IS NOT NULL
+     GROUP BY b.id, b.batch_no, b.status, b.plant_qty HAVING IF(b.status = 'ACTIVE', b.plant_qty, 0) <> COALESCE(SUM(x.qty), 0)
+    UNION ALL
+    SELECT 'delivery_runs', r.id, r.run_no,
+           CASE r.status WHEN 'VOID' THEN 0 WHEN 'CLOSED' THEN CAST(COALESCE(r.qty_returned_full, 0) AS SIGNED) - CAST(r.qty_loaded AS SIGNED) ELSE -CAST(r.qty_loaded AS SIGNED) END, SUM(x.qty)
+      FROM delivery_runs r JOIN tank_stock_moves x ON x.ref_table = 'delivery_runs' AND x.ref_id = r.id
+     GROUP BY r.id, r.run_no, r.status, r.qty_loaded, r.qty_returned_full
+    HAVING CASE r.status WHEN 'VOID' THEN 0 WHEN 'CLOSED' THEN CAST(COALESCE(r.qty_returned_full, 0) AS SIGNED) - CAST(r.qty_loaded AS SIGNED) ELSE -CAST(r.qty_loaded AS SIGNED) END <> SUM(x.qty)
+    UNION ALL
+    SELECT CONCAT('sales/', x.pool), s.id, s.sale_no,
+           IF(s.status = 'VOID', 0, -COALESCE((SELECT SUM(si.qty_total) FROM sale_items si JOIN products p ON p.id = si.product_id
+                                                WHERE si.sale_id = s.id AND p.kind = IF(x.pool = 'AGENT', 'FILL', 'WATER')), 0)),
+           SUM(x.qty)
+      FROM sales s JOIN tank_stock_moves x ON x.ref_table = 'sales' AND x.ref_id = s.id
+     GROUP BY s.id, s.sale_no, s.status, x.pool
+    HAVING IF(s.status = 'VOID', 0, -COALESCE((SELECT SUM(si.qty_total) FROM sale_items si JOIN products p ON p.id = si.product_id
+                                                WHERE si.sale_id = s.id AND p.kind = IF(x.pool = 'AGENT', 'FILL', 'WATER')), 0)) <> SUM(x.qty)`,
 };
 
 // Returns { check: [rows that disagree] } for every failing check; {} means all consistent

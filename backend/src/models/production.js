@@ -7,6 +7,7 @@ module.exports = (sequelize) => {
     shift: DataTypes.ENUM('MORNING', 'EVENING', 'EXTRA'),
     team_name: { type: DataTypes.STRING(60), allowNull: false },
     qty_washed: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    plant_qty: DataTypes.INTEGER.UNSIGNED,
     caps_used: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0 },
     rate: money(),
     wage_total: money(),
@@ -57,6 +58,41 @@ module.exports = (sequelize) => {
     line_total: money(),
   }, { tableName: 'purchase_items', timestamps: false });
 
+  // An agent dropping off its own tanks at the plant
+  const TankIntake = sequelize.define('TankIntake', {
+    intake_no: { type: DataTypes.STRING(20), allowNull: false, unique: true },
+    intake_date: { type: DataTypes.DATEONLY, allowNull: false },
+    customer_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    qty: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    note: DataTypes.STRING(255),
+    status: { ...enumOf('ACTIVE', 'VOID'), defaultValue: 'ACTIVE' },
+    void_reason: DataTypes.STRING(255),
+    voided_at: DataTypes.DATE,
+    voided_by: DataTypes.INTEGER.UNSIGNED,
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'tank_intakes' });
+
+  // Ledger of tanks at the plant: AGENT = an agent's own tanks left with us, FULL = the plant's full tanks ready
+  const TankStockMove = sequelize.define('TankStockMove', {
+    id: { type: DataTypes.BIGINT.UNSIGNED, autoIncrement: true, primaryKey: true },
+    moved_at: { type: DataTypes.DATE, allowNull: false },
+    move_date: { type: DataTypes.DATEONLY, allowNull: false },
+    pool: enumOf('AGENT', 'FULL'),
+    customer_id: DataTypes.INTEGER.UNSIGNED,
+    type: enumOf('INTAKE', 'TAKE', 'WASH', 'LOAD', 'BACK', 'SALE', 'COUNT', 'VOID'),
+    qty: { type: DataTypes.INTEGER, allowNull: false },
+    counted: DataTypes.INTEGER.UNSIGNED,
+    ref_table: DataTypes.STRING(40),
+    ref_id: DataTypes.BIGINT.UNSIGNED,
+    note: DataTypes.STRING(255),
+    created_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'tank_stock_moves', ...createdOnly });
+
+  TankIntake.associate = (m) => {
+    TankIntake.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
+    TankIntake.belongsTo(m.User, { foreignKey: 'created_by', as: 'creator' });
+  };
+  TankStockMove.associate = (m) => TankStockMove.belongsTo(m.Customer, { foreignKey: 'customer_id', as: 'customer' });
   ProductionBatch.associate = (m) => ProductionBatch.hasMany(m.ProductionWorker, { foreignKey: 'batch_id', as: 'workers' });
   ProductionWorker.associate = (m) => {
     ProductionWorker.belongsTo(m.ProductionBatch, { foreignKey: 'batch_id', as: 'batch' });
@@ -70,5 +106,5 @@ module.exports = (sequelize) => {
   };
   PurchaseItem.associate = (m) => PurchaseItem.belongsTo(m.Product, { foreignKey: 'product_id', as: 'product' });
 
-  return { ProductionBatch, ProductionWorker, StockMovement, Purchase, PurchaseItem };
+  return { ProductionBatch, ProductionWorker, StockMovement, Purchase, PurchaseItem, TankIntake, TankStockMove };
 };

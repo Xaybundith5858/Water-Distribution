@@ -11,6 +11,7 @@ const ledger = require('./ledgerService');
 const docNo = require('./documentNumberService');
 const { priceFor } = require('./priceService');
 const bonus = require('./bonusService');
+const tankStock = require('./tankStockService');
 
 const { sequelize, Sale, SaleItem, Customer, Product, BonusPeriod, TankMovement, CompanySetting } = m;
 const SHIFTS = ['MORNING', 'EVENING', 'EXTRA'];
@@ -76,8 +77,11 @@ async function buildLines(input, t, { lock, ctx }) {
   if (input.discount > subtotal) throw AppError.badRequest('discount: cannot exceed the subtotal');
   const total = subtotal - input.discount;
   const tanks = await tankSwap(customer, lines, input.tanks_returned, t);
+  // Agents: their own tanks left at the plant before and after this pickup (below zero = a drop-off not recorded)
+  const take = lines.filter((l) => l.product.kind === 'FILL').reduce((s, l) => s + l.qty_total, 0);
+  const stored = customer.category === 'AGENT' ? { before: customer.tanks_stored, take, after: customer.tanks_stored - take } : null;
   return {
-    customer, period, lines, bonusUsed, tanks,
+    customer, period, lines, bonusUsed, tanks, stored,
     bonus: period ? { period: period.period, entitled_qty: period.entitled_qty, used_before: period.used_qty, used_now: bonusUsed, left_after: bonusLeft } : null,
     totals: { subtotal, discount: input.discount, total, deposit_amount: tanks ? tanks.deposit : 0, grand_total: total + (tanks ? tanks.deposit : 0) },
   };
@@ -110,6 +114,7 @@ async function tankSwap(customer, lines, returnedInput, t) {
 const view = (built) => ({
   bonus: built.bonus,
   tanks: built.tanks,
+  stored: built.stored,
   totals: built.totals,
   lines: built.lines.map(({ product, ...l }) => ({ ...l, product_code: product.code, product_name: product.name })),
 });
@@ -160,6 +165,7 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
   }
   if (built.bonusUsed > 0) await built.period.increment('used_qty', { by: built.bonusUsed, transaction: t });
   if (built.tanks) await recordTanks(t, ctx, built.customer, sale, built.tanks);
+  await tankStock.forSale(t, ctx, { customer: built.customer, lines: built.lines, sale, fromTruck: !!deliveryRunId });
   await ledger.adjustCustomerBalance(t, input.customer_id, built.totals.grand_total);
   await audit.log(ctx, { action: 'CREATE', table: 'sales', recordId: sale.id, after: { ...sale.get({ plain: true }), lines: view(built).lines } }, t);
 
@@ -240,6 +246,7 @@ async function voidSale(id, body, ctx) {
       }
     }
     await reverseTanks(t, ctx, sale);
+    await tankStock.reverse(t, ctx, 'sales', sale.id, `void ${sale.sale_no}`);
     await ledger.adjustCustomerBalance(t, sale.customer_id, -sale.balance_due);
     // A delivered stop goes back to the queue: still to visit on an open run, carried on a closed one
     const stop = await m.DeliveryStop.findOne({ where: { sale_id: sale.id }, transaction: t, lock: t.LOCK.UPDATE });

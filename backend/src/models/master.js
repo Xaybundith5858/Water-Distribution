@@ -17,6 +17,7 @@ module.exports = (sequelize) => {
     tanks_held: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     deposit_required: flag(),
     deposit_balance: money(),
+    tanks_stored: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     note: DataTypes.STRING(255),
     import_batch_id: DataTypes.INTEGER.UNSIGNED,
     is_active: flag(true),

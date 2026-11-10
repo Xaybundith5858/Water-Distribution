@@ -11,6 +11,7 @@ const company = require('../controllers/companyController');
 const stock = require('../controllers/stockController');
 const delivery = require('../controllers/deliveryController');
 const payroll = require('../controllers/payrollController');
+const tankStock = require('../controllers/tankStockController');
 
 const router = Router();
 
@@ -62,6 +63,12 @@ router.post('/production/batches', can('production.manage'), ops.createBatch);
 router.get('/production/batches/:id', can('production.view'), ops.getBatch);
 router.post('/production/batches/:id/void', can('production.manage'), ops.voidBatch);
 router.get('/production/reconcile', can('production.view'), ops.reconcile);
+// Tanks at the plant: agents' own tanks dropped off / stored, the plant's full tanks ready (count at the stock page)
+router.get('/tank-intakes', can('production.view'), tankStock.listIntakes);
+router.post('/tank-intakes', can('production.manage'), tankStock.createIntake);
+router.post('/tank-intakes/:id/void', can('production.manage'), tankStock.voidIntake);
+router.get('/tank-stock', can('dashboard.view'), tankStock.summary);
+router.post('/tank-stock/count', can('stock.manage'), tankStock.count);
 router.get('/production/wages', can('payroll.manage'), ops.wages);
 
 // Monthly pay (wash wages + salary + extra - advances) and advances
