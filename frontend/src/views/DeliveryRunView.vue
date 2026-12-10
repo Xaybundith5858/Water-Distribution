@@ -394,7 +394,7 @@ function onVoided(next) {
 .fig .of {
   font-size: var(--fs-sm);
   font-weight: 500;
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
 }
 .fig-sub {
   font-size: var(--fs-xs);

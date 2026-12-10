@@ -4,7 +4,8 @@
       <v-btn color="primary" :variant="tab === 'advances' ? 'flat' : 'outlined'" prepend-icon="mdi-cash-minus" @click="advOpen = true">{{ t('payroll.newAdvance') }}</v-btn>
     </PageHeader>
 
-    <div class="kpis">
+    <!-- The month's wage sheet; the wash tab has its own "still owed" total, so these cards show only with the month tab -->
+    <div v-if="tab === 'month'" class="kpis">
       <KpiCard :label="t('payroll.gross')" :value="kip(gross)" :unit="t('common.kip')" icon="mdi-account-cash-outline" :empty="!gross" />
       <KpiCard :label="t('payroll.advances')" :value="kip(data?.totals.advances)" :unit="t('common.kip')" icon="mdi-cash-minus" tone="warning" :empty="!data?.totals.advances" />
       <KpiCard :label="t('payroll.toPay')" :value="kip(toPay)" :unit="t('common.kip')" icon="mdi-cash-clock" tone="info" :empty="!toPay">

@@ -37,34 +37,21 @@ defineProps({
   gap: var(--sp-2);
   flex-wrap: wrap;
 }
-/* Phones: the main button keeps its words, the others shrink to their icon so all fit one row.
-   The words stay in the page for screen readers (visually hidden, not removed). */
+/* Phones: the main button takes the first row; the other buttons keep their words and wrap below it */
 @media (max-width: 599px) {
   .page-header {
     margin-bottom: var(--sp-4);
   }
   .ph-actions {
     width: 100%;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
-  .ph-actions :deep(.v-btn:not(.bg-primary)) {
-    min-width: 44px;
-    padding: 0 10px;
-  }
-  .ph-actions :deep(.v-btn:not(.bg-primary) .v-btn__prepend) {
-    margin: 0;
-  }
-  .ph-actions :deep(.v-btn:not(.bg-primary):has(.v-btn__prepend) .v-btn__content) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .ph-actions :deep(.v-btn) {
+    min-height: 44px;
   }
   .ph-actions :deep(.v-btn.bg-primary) {
-    order: 1;
-    margin-left: auto;
+    order: -1;
+    flex: 1 0 100%;
   }
 }
 </style>

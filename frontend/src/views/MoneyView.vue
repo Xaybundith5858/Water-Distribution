@@ -41,6 +41,11 @@
     <v-skeleton-loader v-else-if="!summaryError" type="card" />
 
     <v-card v-if="selected" class="mt-4">
+      <div class="card-head ledger-head">
+        <span class="acc-icon" :class="selected.type === 'CASH' ? 'cash' : 'bank'"><v-icon :icon="selected.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" /></span>
+        <h2>{{ selected.name }}</h2>
+        <span class="text-muted ledger-holder">{{ selected.holder?.nickname || t(`money.type.${selected.type}`) }}</span>
+      </div>
       <AppTabs v-model="tab" :label="selected.name" :items="[{ value: 'moves', title: t('money.movements') }, { value: 'transfers', title: t('money.transfers') }, { value: 'counts', title: t('money.counts'), show: selected.type === 'CASH' }]" />
       <v-divider />
 
@@ -51,8 +56,8 @@
         </div>
         <div v-if="moveSum" class="summary-strip" aria-live="polite">
           <span>{{ t('ux.countItems') }}<b>{{ moveSum.count.toLocaleString('en-US') }}</b></span>
-          <span>{{ t('ux.moneyIn') }}<b class="text-success">+{{ kip(moveSum.in) }}</b></span>
-          <span>{{ t('ux.moneyOut') }}<b class="text-error">−{{ kip(moveSum.out) }}</b></span>
+          <span>{{ t('ux.moneyIn') }}<b :class="moveSum.in ? 'text-success' : ''">{{ moveSum.in ? '+' : '' }}{{ kip(moveSum.in) }}</b></span>
+          <span>{{ t('ux.moneyOut') }}<b :class="moveSum.out ? 'text-error' : ''">{{ moveSum.out ? '−' : '' }}{{ kip(moveSum.out) }}</b></span>
           <span>{{ t('ux.balanceNow') }}<b>{{ kip(selected.balance) }}</b></span>
         </div>
       </template>
@@ -403,9 +408,20 @@ async function afterChange(message) {
 }
 .acc-name {
   font-weight: 500;
-  white-space: nowrap;
+  line-height: 1.4;
+  /* long names wrap to two lines instead of being cut */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+.ledger-head {
+  gap: var(--sp-3);
+  justify-content: flex-start;
+}
+.ledger-holder {
+  font-size: var(--fs-sm);
 }
 .acc-sub {
   font-size: var(--fs-xs);

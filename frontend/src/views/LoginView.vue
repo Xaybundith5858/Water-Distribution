@@ -9,7 +9,7 @@
         </div>
       </div>
       <div class="brand-copy">
-        <h2>{{ t('login.tagline') }}</h2>
+        <p class="tagline">{{ t('login.tagline') }}</p>
         <ul>
           <li v-for="k in ['sales', 'payments', 'production', 'money']" :key="k">
             <v-icon icon="mdi-check-circle-outline" size="18" />{{ t(`nav.${k}`) }}
@@ -117,7 +117,7 @@ async function submit() {
   padding: var(--sp-8) 48px 48px;
   color: #e3f4f7;
   background:
-    radial-gradient(120% 80% at 0% 0%, rgba(26, 163, 184, 0.35), transparent 60%),
+    radial-gradient(120% 80% at 0% 0%, rgba(26, 163, 184, 0.2), transparent 60%),
     linear-gradient(165deg, #0b6e85 0%, #084f60 55%, #063a47 100%);
 }
 .brand {
@@ -143,10 +143,10 @@ async function submit() {
 }
 .brand-sub {
   font-size: var(--fs-sm);
-  color: rgba(235, 248, 250, 0.92);
+  color: #fff;
   line-height: 1.4;
 }
-.brand-copy h2 {
+.brand-copy .tagline {
   font-size: 26px;
   font-weight: 600;
   line-height: 1.45;

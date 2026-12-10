@@ -148,10 +148,15 @@
         </div>
         <div v-if="prep.agents_stored.length" class="prep-agents">
           <span class="text-muted">{{ t('prep.agentsStored') }}</span>
-          <span v-for="a in prep.agents_stored" :key="a.id" class="prep-agent">
+          <span v-for="a in agentsShown" :key="a.id" class="prep-agent" :class="{ bad: a.stored < 0 }">
             {{ a.name }} <b class="num" :class="{ neg: a.stored < 0 }">{{ qty(a.stored) }}</b>
-            <span v-if="a.unwashed > 0" class="text-warning">({{ t('prep.toWash', { n: qty(a.unwashed) }) }})</span>
+            <span v-if="a.unwashed > 0" class="text-warning">· {{ t('prep.toWash', { n: qty(a.unwashed) }) }}</span>
           </span>
+          <v-btn v-if="prep.agents_stored.length > AGENTS_MAX" variant="text" size="small" :aria-expanded="agentsAll" @click="agentsAll = !agentsAll">{{ agentsAll ? t('common.showLess') : t('common.showAll', { n: prep.agents_stored.length }) }}</v-btn>
+          <div v-if="agentsNegative" class="prep-neg-note">
+            <v-icon icon="mdi-information-outline" size="16" />{{ t('prep.negativeMeans') }}
+            <router-link v-if="auth.can('production.view')" :to="{ name: 'production', query: { tab: 'intakes' } }">{{ t('intake.tab') }}</router-link>
+          </div>
         </div>
       </v-card>
 
@@ -318,6 +323,14 @@ const todoAll = ref(false);
 const TODO_MAX = 5;
 // Who holds the money: the largest balances first, the rest behind "show all"
 const holdersAll = ref(false);
+// Agents' tanks left with us: a negative first (taken more than was recorded as brought), then the most
+const agentsAll = ref(false);
+const AGENTS_MAX = 3;
+const agentsShown = computed(() => {
+  const list = [...(prep.value?.agents_stored || [])].sort((a, b) => ((a.stored < 0) !== (b.stored < 0) ? (a.stored < 0 ? -1 : 1) : b.stored - a.stored));
+  return agentsAll.value ? list : list.slice(0, AGENTS_MAX);
+});
+const agentsNegative = computed(() => (prep.value?.agents_stored || []).some((a) => a.stored < 0));
 const HOLDERS_MAX = 5;
 const holdersShown = computed(() => {
   const list = [...(holders.value?.accounts || [])].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
@@ -574,6 +587,10 @@ a.prep-sub,
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+}
+@media (max-width: 599px) {
+  a.head-note, a.prep-sub, .inline-link, .prep-neg-note a { min-height: 40px; }
+  .expense-today .kv { min-height: 40px; }
 }
 .pad {
   padding: var(--sp-4) var(--sp-5);
@@ -852,10 +869,35 @@ a.kv:hover b { text-decoration: underline; }
 .prep-sub {
   font-size: var(--fs-xs);
 }
+.prep-agent {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+}
+.prep-agent.bad {
+  background: var(--c-error-soft);
+  border-color: transparent;
+}
+.prep-neg-note {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+.prep-neg-note a {
+  margin-left: var(--sp-1);
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
 .prep-agents {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-4);
+  align-items: center;
+  gap: var(--sp-2) var(--sp-2);
   padding: var(--sp-2) var(--sp-4) var(--sp-3);
   border-top: 1px solid var(--c-border);
   font-size: var(--fs-sm);
@@ -921,7 +963,7 @@ a.kv:hover b { text-decoration: underline; }
   .chart-box { padding: var(--sp-3) var(--sp-2) 0; }
   .chart-hint, .pad { padding-left: var(--sp-4); padding-right: var(--sp-4); }
   .todo-row { padding: var(--sp-3) var(--sp-4); }
-  .todo-go { font-size: 0; }
+  .todo-title { white-space: normal; }
   .dl-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: var(--sp-3) var(--sp-4);

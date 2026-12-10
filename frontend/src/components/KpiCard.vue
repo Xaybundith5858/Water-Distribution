@@ -118,6 +118,9 @@ defineProps({
   color: var(--c-text-muted);
   cursor: help;
 }
+@media (max-width: 599px) {
+  .kpi-hint { padding: 13px; margin: -13px -13px -13px -11px; } /* 40px to tap on phones */
+}
 .kpi-sub {
   margin-top: var(--sp-1);
   font-size: var(--fs-xs);

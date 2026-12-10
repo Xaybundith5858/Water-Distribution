@@ -22,7 +22,9 @@
       @click:row="(_, { item }) => canWrite && edit(item)"
     >
       <template v-for="c in columns" :key="c.key" #[`item.${c.key}`]="{ item }">
-        <span v-if="(c.blankZero && !item[c.key]) || ((c.format ? c.format(item, t) : item[c.key]) ?? '') === ''" class="text-muted" :aria-label="t('ux.none')">—</span>
+        <!-- one rule for empty cells: a zero amount stays blank (blankZero), missing text shows a dash -->
+        <span v-if="c.blankZero && !item[c.key]" />
+        <span v-else-if="((c.format ? c.format(item, t) : item[c.key]) ?? '') === ''" class="text-muted" :aria-label="t('ux.none')">—</span>
         <span v-else-if="c.type === 'lak'" class="num">{{ kip(item[c.key]) }}</span>
         <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
         <!-- yes = green tick with a name for screen readers; no = a faint dash, so a blank cell is never ambiguous -->

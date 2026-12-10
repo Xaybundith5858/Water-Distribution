@@ -70,6 +70,7 @@
 </template>
 
 <script setup>
+import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -112,11 +113,13 @@ watch(() => props.modelValue, (open) => {
   mode.value = 'tanks';
   error.value = '';
   confirming.value = false;
-  form.money_account_id = accountItems.value[0]?.id ?? null;
+  form.money_account_id = accountForMethod(accountItems.value, form.method);
   check.reset();
   loadBills();
 });
-watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = list[0]?.id ?? null; });
+watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = accountForMethod(list, form.method); });
+// Cash goes to a cash account and a transfer to a bank account, unless the user already picked one that fits
+watch(() => form.method, (m) => { if (!fitsMethod(accountItems.value, form.money_account_id, m)) form.money_account_id = accountForMethod(accountItems.value, m); });
 watch(() => form.customer_id, loadBills);
 
 // Open bills come from the sales list (only the ones this user may see)

@@ -439,6 +439,12 @@ td .sub,
   color: var(--c-text-muted);
   margin: 0 0 var(--sp-3);
 }
+/* a later section starts with a thin line and room above, so its title never sits on the field before it */
+.form-section:not(:first-child) {
+  margin-top: var(--sp-5) !important;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-divider);
+}
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -477,8 +483,8 @@ tr:hover .row-act.v-btn,
 }
 .row-act-ghost {
   display: inline-block;
-  width: 36px;
-  height: 36px;
+  width: 40px; /* the same as a RowAction button, so every row's buttons line up */
+  height: 40px;
 }
 
 /* ---------- Report layout: filter card, KPI row, chart + table blocks ---------- */
@@ -650,10 +656,31 @@ tr:hover .row-act.v-btn,
 }
 .compact-cards tr.v-data-table__tr--mobile > td:empty,
 .compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value:empty),
+.compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value > span:only-child:empty),
 .compact-cards tr.v-data-table__tr--mobile > td:not(:has(.v-data-table__td-value *)):not(:has(.v-data-table__td-value:not(:empty))) {
   display: none;
 }
 .compact-cards tr.v-data-table__tr--mobile::after {
   grid-column: 1 / -1;
   padding: var(--sp-1) 0 0 !important;
+}
+
+/* Field hints and messages: Vuetify fades them with opacity (4.3:1); the muted colour at full strength is 5.5:1 */
+.v-input__details {
+  opacity: 1 !important;
+}
+.v-input:not(.v-input--error) .v-messages {
+  color: var(--c-text-muted);
+  opacity: 1;
+}
+/* Phones: small buttons (row "pay", "show all", range toggles) get a finger-size height */
+@media (max-width: 599px) {
+  .v-btn:not(.v-btn--size-x-small):not(.v-btn--icon) {
+    min-height: 40px;
+  }
+  .v-btn-toggle .v-btn,
+  .v-data-table-footer .v-btn--icon {
+    min-height: 40px;
+    min-width: 40px;
+  }
 }

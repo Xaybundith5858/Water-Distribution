@@ -136,6 +136,7 @@
 </template>
 
 <script setup>
+import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -233,10 +234,11 @@ watch(() => props.modelValue, (open) => {
 
 // Paying in full is the default each time; PayAmount keeps the amount equal to the bill total
 // (quantity, discount, tanks) so an old total is never saved by mistake as a part payment
+watch(() => pay.method, (m) => { if (pay.money_account_id && !fitsMethod(accountItems.value, pay.money_account_id, m)) pay.money_account_id = accountForMethod(accountItems.value, m); });
 watch(payNow, (on) => {
   if (on) {
     pay.part = false;
-    if (!pay.money_account_id) pay.money_account_id = accountItems.value[0]?.id ?? null;
+    if (!pay.money_account_id) pay.money_account_id = accountForMethod(accountItems.value, pay.method);
   }
 });
 

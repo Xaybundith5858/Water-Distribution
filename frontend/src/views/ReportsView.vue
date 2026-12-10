@@ -1,13 +1,16 @@
 <template>
   <div class="reports">
     <PageHeader :title="t('nav.reports')" :subtitle="t('reports.subtitle')">
-      <v-btn variant="outlined" :prepend-icon="ICON.excel" :loading="xlsxBusy" class="no-print" @click="exportXlsx">{{ t('common.exportExcel') }}</v-btn>
-      <v-btn variant="outlined" :prepend-icon="ICON.download" class="no-print" @click="exportCsv">{{ t('common.exportCsv') }}</v-btn>
-      <v-tooltip :text="t('common.pdfHint')" location="bottom">
-        <template #activator="{ props: tip }">
-          <v-btn v-bind="tip" variant="outlined" :prepend-icon="ICON.pdf" class="no-print" @click="print">{{ t('common.exportPdf') }}</v-btn>
+      <v-menu location="bottom end">
+        <template #activator="{ props: menu }">
+          <v-btn v-bind="menu" variant="outlined" :prepend-icon="ICON.download" append-icon="mdi-menu-down" :loading="xlsxBusy" class="no-print">{{ t('common.export') }}</v-btn>
         </template>
-      </v-tooltip>
+        <v-list density="comfortable" min-width="220">
+          <v-list-item :prepend-icon="ICON.excel" :title="t('common.exportExcel')" @click="exportXlsx" />
+          <v-list-item :prepend-icon="ICON.download" :title="t('common.exportCsv')" @click="exportCsv" />
+          <v-list-item :prepend-icon="ICON.pdf" :title="t('common.exportPdf')" :subtitle="t('common.pdfHint')" @click="print" />
+        </v-list>
+      </v-menu>
       <v-btn variant="outlined" :prepend-icon="ICON.print" class="no-print" @click="print">{{ t('common.print') }}</v-btn>
     </PageHeader>
 

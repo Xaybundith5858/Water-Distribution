@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('nav.stock')" :subtitle="t('stock.subtitle')">
-      <v-btn v-if="tab === 'purchases' && canBuy" color="primary" variant="flat" prepend-icon="mdi-plus" @click="purchases?.openForm()">{{ t('purchases.new') }}</v-btn>
+      <v-btn v-if="canBuy" color="primary" variant="flat" prepend-icon="mdi-plus" @click="purchases?.openForm()">{{ t('purchases.new') }}</v-btn>
     </PageHeader>
 
     <v-card>

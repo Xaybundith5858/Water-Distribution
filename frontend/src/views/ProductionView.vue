@@ -218,6 +218,7 @@ import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
@@ -253,7 +254,8 @@ const employees = useLookup('employees');
 const customers = useLookup('customers');
 
 const today = todayISO();
-const tab = ref('batches');
+const route = useRoute();
+const tab = ref(['batches', 'intakes', 'reconcile', 'wages'].includes(route.query.tab) ? route.query.tab : 'batches'); // ?tab=intakes from the dashboard
 const intakes = ref(null);
 const list = useList('/production/batches', { date_from: addDays(today, -6), date_to: today, status: null });
 
