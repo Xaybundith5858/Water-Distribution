@@ -56,6 +56,14 @@
           <DateField v-model="moves.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         </div>
         <ErrorState v-if="moves.error.value" :message="moves.error.value" class="ma-4" @retry="moves.load()" />
+        <div v-if="listSum" class="summary-strip" aria-live="polite">
+          <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+          <template v-if="moves.filters.product_id">
+            <span>{{ t('ux.qtyIn') }}<b class="text-success">+{{ qty(listSum.in) }}</b></span>
+            <span>{{ t('ux.qtyOut') }}<b class="text-error">−{{ qty(listSum.out) }}</b></span>
+          </template>
+          <span v-else class="text-muted">{{ t('ux.pickProduct') }}</span>
+        </div>
         <v-data-table-server
           v-model:page="moves.page.value"
           :items-per-page="moves.limit"
@@ -120,6 +128,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -159,6 +168,13 @@ async function loadOverview() {
 }
 
 const moves = useList('/stock/movements', { product_id: null, type: null, date_from: null, date_to: null });
+
+// Strip above the movements: count always; in / out only for one product (units differ between products)
+const listSum = useListSum(moves, '/stock/movements', (rows) => ({
+  count: rows.length,
+  in: rows.filter((r) => r.qty > 0).reduce((a, r) => a + Number(r.qty), 0),
+  out: rows.filter((r) => r.qty < 0).reduce((a, r) => a - Number(r.qty), 0),
+}));
 onMounted(() => {
   loadOverview();
   moves.load();

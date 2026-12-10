@@ -68,6 +68,11 @@
             <v-switch v-model="advList.filters.open" true-value="true" :false-value="null" :label="t('payroll.openOnly')" color="primary" density="compact" hide-details />
           </div>
           <ErrorState v-if="advList.error.value" :message="advList.error.value" class="ma-4" @retry="advList.load()" />
+          <div v-if="listSum" class="summary-strip" aria-live="polite">
+            <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+            <span>{{ t('ux.salesTotal') }}<b>{{ kip(listSum.total) }}</b></span>
+            <span v-if="listSum.voided" class="text-muted">{{ t('ux.voidedItems', { n: listSum.voided }) }}</span>
+          </div>
           <v-data-table-server
             v-model:page="advList.page.value"
             :items-per-page="advList.limit"
@@ -168,6 +173,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
@@ -239,6 +245,13 @@ const headers = computed(() => mobileKeep([
 ], ['nickname', 'net_amount', 'status']));
 
 const advList = useList('/payroll/advances', { employee_id: null, open: null });
+
+// Strip above the table: every advance the filters match (void ones not counted)
+const listSum = useListSum(advList, '/payroll/advances', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
+  return { count: live.length, voided: rows.length - live.length, total: add('amount') };
+});
 onMounted(advList.load);
 const advHeaders = computed(() => [
   { title: t('common.date'), key: 'advanced_at', sortable: false },

@@ -22,6 +22,12 @@
           <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
         </div>
         <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+        <div v-if="listSum" class="summary-strip" aria-live="polite">
+          <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+          <span>{{ t('production.qtyWashed') }}<b>{{ qty(listSum.washed) }}</b></span>
+          <span>{{ t('production.wageTotal') }}<b>{{ kip(listSum.wage) }}</b></span>
+          <span v-if="listSum.voided" class="text-muted">{{ t('ux.voidedItems', { n: listSum.voided }) }}</span>
+        </div>
         <v-data-table-server
           v-model:page="list.page.value"
           :items-per-page="list.limit"
@@ -216,6 +222,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
@@ -241,6 +248,13 @@ const today = todayISO();
 const tab = ref('batches');
 const intakes = ref(null);
 const list = useList('/production/batches', { date_from: addDays(today, -6), date_to: today, status: null });
+
+// Strip above the table: every wash record the filters match (void ones not counted)
+const listSum = useListSum(list, '/production/batches', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
+  return { count: live.length, voided: rows.length - live.length, washed: add('qty_washed'), wage: add('wage_total') };
+});
 onMounted(list.load);
 
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));

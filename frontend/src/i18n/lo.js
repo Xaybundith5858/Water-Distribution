@@ -30,7 +30,7 @@ export default {
     groupFinance: 'ການເງິນ',
     groupAdmin: 'ລະບົບ',
   },
-  ux: { countItems: 'ລາຍການ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
+  ux: { tanksTotal: 'ລວມຕຸກ', runs: 'ຖ້ຽວ', tanksLoaded: 'ຕຸກຂຶ້ນລົດ', qtyIn: 'ເຂົ້າ', qtyOut: 'ອອກ', pickProduct: 'ເລືອກສິນຄ້າ ເພື່ອເບິ່ງລວມເຂົ້າ-ອອກ', countItems: 'ລາຍການ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
   common: {
     exportExcel: 'ດາວໂຫຼດ Excel', exportPdf: 'ບັນທຶກ PDF', exporting: 'ກຳລັງກຽມໄຟລ໌...', nothingToExport: 'ບໍ່ມີຂໍ້ມູນໃຫ້ດາວໂຫຼດ', pdfHint: 'ໜ້າຕ່າງພິມຈະເປີດ: ເລືອກ Save as PDF ຫຼື Microsoft Print to PDF',
     logout: 'ອອກຈາກລະບົບ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',

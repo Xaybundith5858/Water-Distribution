@@ -30,7 +30,7 @@ export default {
     groupFinance: 'การเงิน',
     groupAdmin: 'ระบบ',
   },
-  ux: { countItems: 'รายการ', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
+  ux: { tanksTotal: 'รวมถัง', runs: 'เที่ยว', tanksLoaded: 'ถังขึ้นรถ', qtyIn: 'เข้า', qtyOut: 'ออก', pickProduct: 'เลือกสินค้าเพื่อดูรวมเข้า-ออก', countItems: 'รายการ', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
   common: {
     exportExcel: 'ดาวน์โหลด Excel', exportPdf: 'บันทึก PDF', exporting: 'กำลังเตรียมไฟล์...', nothingToExport: 'ไม่มีข้อมูลให้ดาวน์โหลด', pdfHint: 'หน้าต่างพิมพ์จะเปิด: เลือก Save as PDF หรือ Microsoft Print to PDF',
     logout: 'ออกจากระบบ', language: 'ภาษา', loading: 'กำลังโหลด...',

@@ -28,6 +28,11 @@
       <v-select v-model="list.filters.customer_id" :items="agents" :item-title="customerLabel" item-value="id" :label="t('customers.agent')" density="compact" hide-details clearable class="grow" />
     </div>
     <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+    <div v-if="listSum" class="summary-strip" aria-live="polite">
+      <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+      <span>{{ t('ux.tanksTotal') }}<b>{{ qty(listSum.qty) }}</b></span>
+      <span v-if="listSum.voided" class="text-muted">{{ t('ux.voidedItems', { n: listSum.voided }) }}</span>
+    </div>
     <v-data-table-server
       v-model:page="list.page.value"
       :items-per-page="list.limit"
@@ -111,6 +116,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
@@ -132,6 +138,13 @@ const agents = computed(() => customers.items.value.filter((c) => c.category ===
 
 const today = todayISO();
 const list = useList('/tank-intakes', { date_from: addDays(today, -6), date_to: today, customer_id: null });
+
+// Strip above the table: every drop-off the filters match (void ones not counted)
+const listSum = useListSum(list, '/tank-intakes', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
+  return { count: live.length, voided: rows.length - live.length, qty: add('qty') };
+});
 onMounted(list.load);
 const headers = computed(() => [
   { title: t('common.date'), key: 'intake_date', sortable: false },

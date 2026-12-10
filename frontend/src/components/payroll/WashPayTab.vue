@@ -31,6 +31,11 @@
     <v-divider />
     <div class="field-label px-4 pt-4 mb-0">{{ t('washPay.history') }}</div>
     <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+    <div v-if="listSum" class="summary-strip" aria-live="polite">
+      <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+      <span>{{ t('ux.salesTotal') }}<b>{{ kip(listSum.total) }}</b></span>
+      <span v-if="listSum.voided" class="text-muted">{{ t('ux.voidedItems', { n: listSum.voided }) }}</span>
+    </div>
     <v-data-table-server
       v-model:page="list.page.value"
       :items-per-page="list.limit"
@@ -96,6 +101,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
@@ -148,6 +154,13 @@ const headers = computed(() => mobileKeep([
 ], ['nickname', 'amount']));
 
 const list = useList('/wash-pay', {});
+
+// Strip above the table: every wash payment (void ones not counted)
+const listSum = useListSum(list, '/wash-pay', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
+  return { count: live.length, voided: rows.length - live.length, total: add('amount') };
+});
 onMounted(list.load);
 const histHeaders = computed(() => [
   { title: t('common.date'), key: 'paid_at', sortable: false },

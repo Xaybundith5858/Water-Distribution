@@ -15,6 +15,11 @@
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
       </div>
       <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+      <div v-if="listSum" class="summary-strip" aria-live="polite">
+        <span>{{ t('ux.runs') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+        <span>{{ t('ux.tanksLoaded') }}<b>{{ qty(listSum.loaded) }}</b></span>
+        <span v-if="listSum.voided" class="text-muted">{{ t('ux.voidedItems', { n: listSum.voided }) }}</span>
+      </div>
 
       <v-data-table-server
         v-model:page="list.page.value"
@@ -66,6 +71,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import PageHeader from '@/components/PageHeader.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
@@ -82,6 +88,13 @@ const formOpen = ref(false);
 const carryCount = ref(0);
 const today = todayISO();
 const list = useList('/delivery/runs', { date_from: addDays(today, -13), date_to: addDays(today, 7), status: null });
+
+// Strip above the table: every trip the filters match
+const listSum = useListSum(list, '/delivery/runs', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
+  return { count: live.length, voided: rows.length - live.length, loaded: add('qty_loaded') };
+});
 
 onMounted(async () => {
   list.load();

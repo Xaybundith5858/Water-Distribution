@@ -7,6 +7,11 @@
       <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
     </div>
     <v-alert v-if="list.error.value" type="error" density="compact" class="ma-4">{{ list.error.value }}</v-alert>
+    <div v-if="listSum" class="summary-strip" aria-live="polite">
+      <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
+      <span>{{ t('ux.salesTotal') }}<b>{{ kip(listSum.total) }}</b></span>
+      <span v-if="listSum.voided" class="text-muted">{{ t('ux.voidedItems', { n: listSum.voided }) }}</span>
+    </div>
     <v-data-table-server
       v-model:page="list.page.value"
       :items-per-page="list.limit"
@@ -131,6 +136,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
@@ -153,6 +159,13 @@ const accounts = useLookup('money-accounts');
 const products = useLookup('products');
 
 const list = useList('/purchases', { date_from: `${today.slice(0, 7)}-01`, date_to: today, supplier_id: null, status: null });
+
+// Strip above the table: every purchase the filters match (void ones not counted)
+const listSum = useListSum(list, '/purchases', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
+  return { count: live.length, voided: rows.length - live.length, total: add('total') };
+});
 onMounted(list.load);
 
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));

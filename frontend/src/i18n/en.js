@@ -30,7 +30,7 @@ export default {
     groupFinance: 'Finance',
     groupAdmin: 'System',
   },
-  ux: { countItems: 'Entries', voidedItems: '{n} void entries not counted', salesBills: 'Bills', salesTotal: 'Total', salesOwed: 'Owing', salesVoided: '{n} void bills not counted', recordedAt: 'Recorded at', more: 'Show more', actions: 'More', menu: 'Open menu' },
+  ux: { tanksTotal: 'Tanks', runs: 'Trips', tanksLoaded: 'Tanks loaded', qtyIn: 'In', qtyOut: 'Out', pickProduct: 'Pick a product to see in / out totals', countItems: 'Entries', voidedItems: '{n} void entries not counted', salesBills: 'Bills', salesTotal: 'Total', salesOwed: 'Owing', salesVoided: '{n} void bills not counted', recordedAt: 'Recorded at', more: 'Show more', actions: 'More', menu: 'Open menu' },
   common: {
     exportExcel: 'Download Excel', exportPdf: 'Save PDF', exporting: 'Preparing the file...', nothingToExport: 'Nothing to download', pdfHint: 'The print window opens: choose Save as PDF or Microsoft Print to PDF',
     logout: 'Sign out', language: 'Language', loading: 'Loading...',
