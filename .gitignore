@@ -12,3 +12,6 @@ uploads/
 
 # client source files (real business data)
 *.xlsx
+
+# server login notes (secrets, never commit)
+Zcom-server.txt
