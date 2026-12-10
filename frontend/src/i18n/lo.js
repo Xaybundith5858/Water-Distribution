@@ -30,6 +30,7 @@ export default {
     groupFinance: 'ການເງິນ',
     groupAdmin: 'ລະບົບ',
   },
+  ux: { countItems: 'ລາຍການ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
   common: {
     exportExcel: 'ດາວໂຫຼດ Excel', exportPdf: 'ບັນທຶກ PDF', exporting: 'ກຳລັງກຽມໄຟລ໌...', nothingToExport: 'ບໍ່ມີຂໍ້ມູນໃຫ້ດາວໂຫຼດ', pdfHint: 'ໜ້າຕ່າງພິມຈະເປີດ: ເລືອກ Save as PDF ຫຼື Microsoft Print to PDF',
     logout: 'ອອກຈາກລະບົບ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
@@ -363,7 +364,8 @@ export default {
     discount: 'ສ່ວນຫຼຸດ', grandTotal: 'ຍອດລວມ', paid: 'ຈ່າຍແລ້ວ', balance: 'ຄ້າງ', paymentStatus: 'ການຈ່າຍ',
     payNow: 'ຮັບເງິນທັນທີ', payments: 'ການຮັບເງິນ', saleNo: 'ເລກບິນ',
     reason: { BONUS: 'ແຖມປະຈຳເດືອນ', GIFT: 'ໃຫ້ຟຣີ' },
-    bonusInfo: 'ຕຸກແຖມເດືອນນີ້ {entitled} · ໃຊ້ແລ້ວ {used} · ບິນນີ້ {now} · ເຫຼືອ {left}',
+    bonusInfo: 'ຕຸກແຖມເດືອນນີ້ {entitled} · ໃຊ້ແລ້ວ {used} · ບິນນີ້ {now} · ເຫຼືອ {left}',
+
     saved: 'ບັນທຶກ {no} ແລ້ວ', void: 'ຍົກເລີກບິນ', voidTitle: 'ຍົກເລີກ {no}', voided: 'ຍົກເລີກບິນແລ້ວ',
     voidNeedsPaymentVoid: 'ຕ້ອງຍົກເລີກການຮັບເງິນຂອງບິນນີ້ກ່ອນ',
     emptyTitle: 'ບໍ່ມີການຂາຍໃນຊ່ວງນີ້', emptyBody: 'ບັນທຶກການຮັບນ້ຳຂອງສາຂາ ຫຼື ການຂາຍດ້ວຍປຸ່ມບັນທຶກການຂາຍ',
@@ -494,6 +496,7 @@ export default {
     empty: 'ຍັງບໍ່ມີຂໍ້ມູນ', emptyBody: 'ກົດເພີ່ມເພື່ອສ້າງລາຍການທຳອິດ',
   },
   settings: {
+    section: 'ໝວດການຕັ້ງຄ່າ', group: { shop: 'ຮ້ານ ແລະ ຜູ້ໃຊ້', master: 'ຂໍ້ມູນຫຼັກ', lists: 'ລາຍການເລືອກ' },
     subtitle: 'ພະນັກງານ, ບັນຊີເງິນ, ສິນຄ້າ ແລະ ລາຍການພື້ນຖານ',
     employees: 'ພະນັກງານ', moneyAccounts: 'ບັນຊີເງິນ', products: 'ສິນຄ້າ', vehicles: 'ລົດ',
     expenseCategories: 'ໝວດລາຍຈ່າຍ', suppliers: 'ຜູ້ສະໜອງ', users: 'ຜູ້ໃຊ້ລະບົບ', roles: 'ສິດຂອງບົດບາດ', company: 'ຂໍ້ມູນຮ້ານ',

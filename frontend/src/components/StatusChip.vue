@@ -36,9 +36,9 @@ const tone = computed(() => TONES[props.value] || 'muted');
   border-radius: 50%;
   background: currentColor;
 }
-.ok { background: var(--c-success-soft); color: var(--c-success); }
+.ok { background: var(--c-success-soft); color: var(--c-success-strong); }
 .info { background: var(--c-info-soft); color: var(--c-info); }
-.warn { background: var(--c-warning-soft); color: var(--c-warning); }
-.bad { background: var(--c-error-soft); color: var(--c-error); }
-.muted { background: #eef0f3; color: #6b7280; }
+.warn { background: var(--c-warning-soft); color: var(--c-warning-strong); }
+.bad { background: var(--c-error-soft); color: var(--c-error-strong); }
+.muted { background: var(--c-hover); color: var(--c-text-muted); }
 </style>

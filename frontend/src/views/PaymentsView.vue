@@ -14,6 +14,13 @@
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
       </div>
       <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+      <div v-if="sum" class="summary-strip" aria-live="polite">
+        <span>{{ t('ux.countItems') }}<b>{{ sum.count.toLocaleString('en-US') }}</b></span>
+        <span>{{ t('ux.salesTotal') }}<b>{{ kip(sum.total) }}</b></span>
+        <span>{{ t('method.CASH') }}<b>{{ kip(sum.cash) }}</b></span>
+        <span>{{ t('method.TRANSFER') }}<b>{{ kip(sum.transfer) }}</b></span>
+        <span v-if="sum.voided" class="text-muted">{{ t('ux.voidedItems', { n: sum.voided }) }}</span>
+      </div>
 
       <v-data-table-server
         v-model:page="list.page.value"
@@ -95,6 +102,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useRoute } from 'vue-router';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -103,6 +111,7 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
@@ -127,6 +136,13 @@ const today = todayISO();
 // Opened from a dashboard card: show that one day
 const linkDay = dayFromQuery(useRoute().query.date);
 const list = useList('/payments', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, customer_id: null, money_account_id: null, status: null });
+
+// Strip above the table: every payment the filters match, split cash / transfer (void ones not counted)
+const sum = useListSum(list, '/payments', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  const by = (m) => live.filter((r) => r.method === m).reduce((a, r) => a + Number(r.amount), 0);
+  return { count: live.length, total: live.reduce((a, r) => a + Number(r.amount), 0), cash: by('CASH'), transfer: by('TRANSFER'), voided: rows.length - live.length };
+});
 onMounted(list.load);
 
 const formOpen = ref(false);
@@ -147,14 +163,14 @@ const exportCols = computed(() => [
   { title: t('common.amount'), value: (r) => r.amount },
   { title: t('common.status'), value: (r) => t(`status.${r.status}`) },
 ]);
-const headers = computed(() => [
+const headers = computed(() => mobileKeep([
   { title: t('payments.paidAt'), key: 'paid_at', sortable: false },
   { title: t('sales.customer'), key: 'customer', sortable: false },
   { title: t('payments.account'), key: 'account', sortable: false },
   { title: t('common.tanks'), key: 'tank_count', align: 'end', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
-]);
+], ['paid_at', 'customer', 'amount', 'status']));
 
 watch(openId, async (id) => {
   detail.value = null;

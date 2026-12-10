@@ -18,7 +18,7 @@ html, body {
   font-size: var(--fs-xl);
   font-weight: 600;
   color: var(--c-navy);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   line-height: 1.35;
   margin: 0;
 }
@@ -28,6 +28,34 @@ html, body {
 }
 .text-faint {
   color: var(--c-text-faint);
+}
+
+/* Lao letters are never spaced. Vuetify adds letter-spacing to labels, list titles, tabs and its type classes;
+   only money figures (.kpi-val, .figure .big: digits) keep their slight negative spacing. */
+.v-label,
+.v-field-label,
+.v-field__input,
+.v-text-field__prefix,
+.v-text-field__suffix,
+.v-text-field__suffix__text,
+.v-select__selection-text,
+.v-list-item-title,
+.v-list-item-subtitle,
+.v-tab,
+.v-chip,
+.v-messages,
+.v-card-title,
+.v-card-subtitle,
+.v-toolbar-title,
+.v-data-table,
+.v-data-table-footer,
+[class*='text-h'],
+[class*='text-body'],
+[class*='text-subtitle'],
+.text-caption,
+.text-overline,
+.text-button {
+  letter-spacing: 0 !important;
 }
 
 /* ---------- Buttons ---------- */
@@ -406,7 +434,7 @@ td .sub,
 .form-section {
   font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   color: var(--c-text-muted);
   margin: 0 0 var(--sp-3);
 }
@@ -554,4 +582,27 @@ tr:hover .row-act.v-btn,
   padding-left: var(--sp-3);
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
+}
+
+/* ---------- Phone cards (utils/mobileCards.js) ---------- */
+.v-data-table tr.v-data-table__tr--mobile:not(.m-open) > td.m-more {
+  display: none;
+}
+.v-data-table tr.v-data-table__tr--mobile:has(> td.m-more) {
+  display: block;
+  cursor: pointer;
+  border-bottom: thin solid var(--c-border);
+}
+.v-data-table tr.v-data-table__tr--mobile:has(> td.m-more) > td {
+  border-bottom: 0 !important;
+}
+.v-data-table tr.v-data-table__tr--mobile:has(> td.m-more)::after {
+  content: var(--m-more-show, '');
+  display: block;
+  padding: 0 16px 10px;
+  font-size: var(--fs-xs);
+  color: var(--c-primary);
+}
+.v-data-table tr.v-data-table__tr--mobile:has(> td.m-more).m-open::after {
+  content: var(--m-more-hide, '');
 }

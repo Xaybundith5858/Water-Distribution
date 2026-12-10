@@ -212,7 +212,8 @@ watch([selectedId, tab], () => {
 });
 
 const moveHeaders = computed(() => [
-  { title: t('common.date'), key: 'moved_at', sortable: false },
+  // moved_at is when the entry was saved, not the document's date (a wash saved late shows today)
+  { title: t('ux.recordedAt'), key: 'moved_at', sortable: false },
   { title: t('money.sourceLabel'), key: 'source', sortable: false },
   { title: t('common.note'), key: 'note', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },

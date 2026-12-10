@@ -6,7 +6,7 @@
       <span class="text-muted sub grow">{{ t('washPay.hint') }}</span>
     </div>
     <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
-    <v-data-table :headers="headers" :items="data?.people || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
+    <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.people || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
       <template #item.nickname="{ item }">
         <div>{{ item.nickname }}</div>
         <div class="text-muted sub">{{ item.code }}</div>
@@ -90,6 +90,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -138,13 +139,13 @@ async function load() {
 }
 watch(upTo, load);
 onMounted(load);
-const headers = computed(() => [
+const headers = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'nickname', sortable: false },
   { title: t('washPay.days'), key: 'days', sortable: false },
   { title: t('washPay.tanks'), key: 'qty_x100', align: 'end', sortable: false },
   { title: t('washPay.amount'), key: 'amount', align: 'end', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-]);
+], ['nickname', 'amount']));
 
 const list = useList('/wash-pay', {});
 onMounted(list.load);

@@ -22,6 +22,12 @@
           <v-select v-model="list.filters.payment_status" :items="payStatusItems" :label="t('sales.paymentStatus')" density="compact" hide-details clearable />
         </div>
         <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
+        <div v-if="sum" class="summary-strip" aria-live="polite">
+          <span>{{ t('ux.salesBills') }}<b>{{ sum.bills.toLocaleString('en-US') }}</b></span>
+          <span>{{ t('ux.salesTotal') }}<b>{{ kip(sum.total) }}</b></span>
+          <span>{{ t('ux.salesOwed') }}<b :class="{ 'text-error': sum.owed > 0 }">{{ kip(sum.owed) }}</b></span>
+          <span v-if="sum.voided" class="text-muted">{{ t('ux.salesVoided', { n: sum.voided }) }}</span>
+        </div>
 
         <v-data-table-server
           v-model:page="list.page.value"
@@ -62,9 +68,11 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useRoute } from 'vue-router';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';
+import { useListSum } from '@/composables/useListSum';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
@@ -109,13 +117,24 @@ const exportCols = computed(() => [
   { title: t('sales.balance'), value: (r) => (r.status === 'VOID' ? 0 : r.balance_due) },
   { title: t('common.status'), value: (r) => t(`status.${r.status === 'VOID' ? 'VOID' : r.payment_status}`) },
 ]);
-const headers = computed(() => [
+const headers = computed(() => mobileKeep([
   { title: t('common.date'), key: 'sale_date', sortable: false },
   { title: t('sales.customer'), key: 'customer', sortable: false },
   { title: t('sales.grandTotal'), key: 'grand_total', align: 'end', sortable: false },
   { title: t('sales.balance'), key: 'balance_due', align: 'end', sortable: false },
   { title: t('common.status'), key: 'payment_status', sortable: false },
-]);
+], ['sale_date', 'customer', 'grand_total', 'payment_status']));
+
+// Strip above the table: every bill the filters match (void bills shown apart, not counted)
+const sum = useListSum(list, '/sales', (rows) => {
+  const live = rows.filter((r) => r.status !== 'VOID');
+  return {
+    bills: live.length,
+    total: live.reduce((a, r) => a + Number(r.grand_total), 0),
+    owed: live.reduce((a, r) => a + Number(r.balance_due), 0),
+    voided: rows.length - live.length,
+  };
+});
 
 function onSaved(sale) {
   notify.success(t('sales.saved', { no: sale.sale_no }));

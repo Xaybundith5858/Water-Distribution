@@ -1,35 +1,52 @@
 <template>
   <div>
     <PageHeader :title="t('nav.settings')" :subtitle="t('settings.subtitle')" />
-    <v-card>
-      <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows class="px-2">
-        <v-tab v-if="canCompany" value="company">{{ t('settings.company') }}</v-tab>
-        <v-tab v-for="s in sections" :key="s.entity" :value="s.entity">{{ t(s.title) }}</v-tab>
-        <v-tab v-if="canPlaces" value="places">{{ t('places.title') }}</v-tab>
-        <v-tab v-if="canUsers" value="users">{{ t('settings.users') }}</v-tab>
-        <v-tab v-if="canUsers" value="roles">{{ t('settings.roles') }}</v-tab>
-      </v-tabs>
-      <v-divider />
-      <CompanyPanel v-if="canCompany && tab === 'company'" />
-      <MasterCrud
-        v-for="s in sections"
-        v-show="tab === s.entity"
-        :key="s.entity"
-        :entity="s.entity"
-        :title="t(s.title)"
-        :icon="s.icon"
-        :write-permission="s.write"
-        :fields="s.fields"
-      />
-      <PlacesPanel v-if="canPlaces && tab === 'places'" />
-      <UsersPanel v-if="canUsers" v-show="tab === 'users'" />
-      <RolesPanel v-if="canUsers && tab === 'roles'" />
+    <v-card class="settings-card">
+      <!-- 11 sections do not fit one tab row on a tablet or phone: grouped list on desktop, a picker below 960px -->
+      <nav v-if="mdAndUp" class="settings-nav" :aria-label="t('nav.settings')">
+        <template v-for="g in groups" :key="g.key">
+          <div class="settings-group">{{ t(`settings.group.${g.key}`) }}</div>
+          <button
+            v-for="it in g.items"
+            :key="it.value"
+            type="button"
+            class="settings-item"
+            :class="{ active: tab === it.value }"
+            :aria-current="tab === it.value ? 'page' : undefined"
+            @click="tab = it.value"
+          >
+            <v-icon :icon="it.icon" size="18" />
+            <span>{{ it.title }}</span>
+          </button>
+        </template>
+      </nav>
+      <div class="settings-body">
+        <div v-if="!mdAndUp" class="settings-pick">
+          <v-select v-model="tab" :items="pickItems" :label="t('settings.section')" hide-details density="comfortable" />
+        </div>
+        <CompanyPanel v-if="canCompany && tab === 'company'" />
+        <MasterCrud
+          v-for="s in sections"
+          v-show="tab === s.entity"
+          :key="s.entity"
+          :entity="s.entity"
+          :title="t(s.title)"
+          :icon="s.icon"
+          :write-permission="s.write"
+          :fields="s.fields"
+        />
+        <PlacesPanel v-if="canPlaces && tab === 'places'" />
+        <UsersPanel v-if="canUsers" v-show="tab === 'users'" />
+        <RolesPanel v-if="canUsers && tab === 'roles'" />
+      </div>
     </v-card>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
 import { useLookup } from '@/composables/useLookups';
@@ -42,6 +59,9 @@ import PlacesPanel from '@/components/settings/PlacesPanel.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const { mdAndUp } = useDisplay();
+const route = useRoute();
+const router = useRouter();
 const employees = useLookup('employees');
 const positions = useLookup('list-items', '&list_key=POSITION');
 const LIST_KEYS = ['POSITION', 'SKIP_REASON'];
@@ -123,5 +143,91 @@ const sections = computed(() => ALL.filter((s) => auth.can(s.write)));
 const canUsers = computed(() => auth.can('users.manage'));
 const canCompany = computed(() => auth.can('settings.manage'));
 const canPlaces = computed(() => auth.can('customers.manage'));
-const tab = ref(canCompany.value ? 'company' : sections.value[0]?.entity ?? (canUsers.value ? 'users' : null));
+
+// Groups: the shop and who can use it; the people, money and things the daily work uses; the pick lists
+const GROUPS = [
+  { key: 'shop', items: ['company', 'users', 'roles'] },
+  { key: 'master', items: ['employees', 'money-accounts', 'products', 'vehicles', 'suppliers'] },
+  { key: 'lists', items: ['expense-categories', 'list-items', 'places'] },
+];
+const available = computed(() => {
+  const m = new Map(sections.value.map((x) => [x.entity, { value: x.entity, title: t(x.title), icon: x.icon }]));
+  if (canCompany.value) m.set('company', { value: 'company', title: t('settings.company'), icon: 'mdi-storefront-outline' });
+  if (canUsers.value) {
+    m.set('users', { value: 'users', title: t('settings.users'), icon: 'mdi-account-key-outline' });
+    m.set('roles', { value: 'roles', title: t('settings.roles'), icon: 'mdi-shield-account-outline' });
+  }
+  if (canPlaces.value) m.set('places', { value: 'places', title: t('places.title'), icon: 'mdi-map-marker-outline' });
+  return m;
+});
+const groups = computed(() =>
+  GROUPS.map((g) => ({ key: g.key, items: g.items.map((v) => available.value.get(v)).filter(Boolean) })).filter((g) => g.items.length),
+);
+const pickItems = computed(() => groups.value.flatMap((g) => g.items.map((it) => ({ value: it.value, title: `${t(`settings.group.${g.key}`)} · ${it.title}` }))));
+const first = () => groups.value[0]?.items[0]?.value ?? null;
+// The open section is kept in ?tab= so a refresh or a shared link opens the same one
+const tab = ref(available.value.has(route.query.tab) ? route.query.tab : first());
+watch(tab, (v) => { if (v && route.query.tab !== v) router.replace({ query: { ...route.query, tab: v } }); });
 </script>
+
+<style scoped>
+.settings-card {
+  display: flex;
+  align-items: stretch;
+  min-height: 480px;
+}
+.settings-nav {
+  flex: 0 0 220px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-5);
+  border-right: 1px solid var(--c-divider);
+  background: var(--c-surface-2);
+}
+.settings-group {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  padding: var(--sp-4) var(--sp-3) var(--sp-1);
+}
+.settings-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 38px;
+  padding: 6px var(--sp-3);
+  margin-bottom: 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  text-align: left;
+  line-height: var(--lh-lao);
+}
+.settings-item .v-icon {
+  color: var(--c-text-muted);
+}
+.settings-item:hover {
+  background: var(--c-hover);
+}
+.settings-item:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+.settings-item.active {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-hover);
+  font-weight: 500;
+}
+.settings-item.active .v-icon {
+  color: var(--c-primary);
+}
+.settings-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.settings-pick {
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+</style>

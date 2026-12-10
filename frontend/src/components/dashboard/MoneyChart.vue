@@ -109,8 +109,8 @@ svg {
   stroke: var(--c-border-strong);
 }
 .tick {
-  font-size: 11px;
-  fill: var(--c-text-faint);
+  font-size: var(--fs-xs);
+  fill: var(--c-text-muted);
 }
 .hl {
   fill: var(--c-hover);

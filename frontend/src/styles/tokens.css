@@ -41,10 +41,13 @@
   --c-text-muted: #5d6b82;
   --c-text-faint: #94a1b5;
   --c-success: #15803d;
+  --c-success-strong: #166534; /* small text on success-soft: 4.5:1 or more */
   --c-success-soft: #e8f5ec;
   --c-warning: #b45309;
+  --c-warning-strong: #92400e;
   --c-warning-soft: #fdf3e4;
   --c-error: #c0392b;
+  --c-error-strong: #a02f23;
   --c-error-soft: #fbeceb;
   --c-info: #1d4f91;
   --c-info-soft: #eaf1fb;

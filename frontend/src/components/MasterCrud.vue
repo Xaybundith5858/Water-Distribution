@@ -13,7 +13,7 @@
       v-model:page="list.page.value"
       :items-per-page="list.limit"
       :items-per-page-options="[list.limit]"
-      :headers="headers"
+      :headers="headers" v-mobile-more="canWrite ? [] : [t('ux.more'), t('common.showLess')]"
       :items="list.rows.value"
       :items-length="list.total.value"
       :loading="list.loading.value"
@@ -95,6 +95,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber, phoneNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -158,13 +159,14 @@ const activeItems = computed(() => [
   { value: 'false', title: t('master.inactiveOnly') },
   { value: 'all', title: t('master.all') },
 ]);
-const headers = computed(() => [
+// Phone cards keep the first two columns, the active mark and the buttons; tap shows the rest (or opens the edit form)
+const headers = computed(() => mobileKeep([
   ...columns.value.map((c) => ({ title: t(c.label), key: c.key, sortable: false, align: ['lak', 'int', 'bp'].includes(c.type) ? 'end' : 'start' })),
   { title: '', key: 'is_active', sortable: false },
   ...props.extraHeaders,
   // icon buttons sit at the row end; edit is always the last one
   ...(canWrite.value && !props.extraHeaders.some((h) => h.key === 'actions') ? [{ title: '', key: 'actions', align: 'end', sortable: false }] : []),
-]);
+], [...columns.value.slice(0, 2).map((c) => c.key), 'is_active']));
 
 const optionsOf = (f) => (typeof f.options === 'function' ? f.options(t) : f.options);
 const labelOf = (f, v) => optionsOf(f).find((o) => o.value === v)?.title ?? v;

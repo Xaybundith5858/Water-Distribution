@@ -57,7 +57,7 @@
         </div>
         <p class="text-muted hint">{{ t('production.reconcileHint') }}</p>
         <ErrorState v-if="rec.error" :message="rec.error" class="ma-4" @retry="loadRec()" />
-        <v-data-table :headers="recHeaders" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
+        <v-data-table :headers="recHeaders" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.date="{ value }">{{ shortDate(value) }}</template>
           <template #item.washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
           <template #item.tanks_out="{ value }"><span class="num">{{ qty(value) }}</span></template>
@@ -207,6 +207,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -263,14 +264,14 @@ const batchHeaders = computed(() => [
 
 // Reconcile
 const rec = reactive({ from: addDays(today, -6), to: today, days: [], totals: {}, loading: false, error: '' });
-const recHeaders = computed(() => [
+const recHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'date', sortable: false },
   { title: t('production.washed'), key: 'washed', align: 'end', sortable: false },
   { title: t('production.tanksOut'), key: 'tanks_out', align: 'end', sortable: false },
   { title: t('production.tanksWater'), key: 'tanks_water', align: 'end', sortable: false },
   { title: t('production.tanksFree'), key: 'tanks_free', align: 'end', sortable: false },
   { title: t('production.diff'), key: 'diff', align: 'end', sortable: false },
-]);
+], ['date', 'washed', 'diff']));
 async function loadRec() {
   if (!rec.from || !rec.to) return;
   rec.loading = true;

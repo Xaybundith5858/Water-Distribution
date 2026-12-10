@@ -30,6 +30,7 @@ export default {
     groupFinance: 'การเงิน',
     groupAdmin: 'ระบบ',
   },
+  ux: { countItems: 'รายการ', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
   common: {
     exportExcel: 'ดาวน์โหลด Excel', exportPdf: 'บันทึก PDF', exporting: 'กำลังเตรียมไฟล์...', nothingToExport: 'ไม่มีข้อมูลให้ดาวน์โหลด', pdfHint: 'หน้าต่างพิมพ์จะเปิด: เลือก Save as PDF หรือ Microsoft Print to PDF',
     logout: 'ออกจากระบบ', language: 'ภาษา', loading: 'กำลังโหลด...',
@@ -363,7 +364,8 @@ export default {
     discount: 'ส่วนลด', grandTotal: 'ยอดรวม', paid: 'จ่ายแล้ว', balance: 'ค้าง', paymentStatus: 'การจ่าย',
     payNow: 'รับเงินทันที', payments: 'การรับเงิน', saleNo: 'เลขบิล',
     reason: { BONUS: 'แถมรายเดือน', GIFT: 'ให้ฟรี' },
-    bonusInfo: 'ถังแถมเดือนนี้ {entitled} · ใช้แล้ว {used} · บิลนี้ {now} · เหลือ {left}',
+    bonusInfo: 'ถังแถมเดือนนี้ {entitled} · ใช้แล้ว {used} · บิลนี้ {now} · เหลือ {left}',
+
     saved: 'บันทึก {no} แล้ว', void: 'ยกเลิกบิล', voidTitle: 'ยกเลิก {no}', voided: 'ยกเลิกบิลแล้ว',
     voidNeedsPaymentVoid: 'ต้องยกเลิกการรับเงินของบิลนี้ก่อน',
     emptyTitle: 'ไม่มีการขายในช่วงนี้', emptyBody: 'บันทึกการรับน้ำของตัวแทนหรือการขายด้วยปุ่มบันทึกการขาย',
@@ -494,6 +496,7 @@ export default {
     empty: 'ยังไม่มีข้อมูล', emptyBody: 'กดเพิ่มเพื่อสร้างรายการแรก',
   },
   settings: {
+    section: 'หมวดการตั้งค่า', group: { shop: 'ร้านและผู้ใช้', master: 'ข้อมูลหลัก', lists: 'รายการตัวเลือก' },
     subtitle: 'พนักงาน บัญชีเงิน สินค้า และรายการพื้นฐาน',
     employees: 'พนักงาน', moneyAccounts: 'บัญชีเงิน', products: 'สินค้า', vehicles: 'รถ',
     expenseCategories: 'หมวดรายจ่าย', suppliers: 'ผู้ขาย', users: 'ผู้ใช้ระบบ', roles: 'สิทธิ์ของบทบาท', company: 'ข้อมูลร้าน',

@@ -60,7 +60,7 @@ const step = computed(() => Math.max(1, Math.ceil(props.items.length / 14)));
   opacity: 1;
 }
 .bar-val {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--c-text-muted);
   text-align: center;
   white-space: nowrap;
@@ -73,7 +73,7 @@ const step = computed(() => Math.max(1, Math.ceil(props.items.length / 14)));
   flex: 1 1 0;
   min-width: 0;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--c-text-muted);
   padding-top: var(--sp-1);
   white-space: nowrap;

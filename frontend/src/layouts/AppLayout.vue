@@ -27,7 +27,7 @@
   </v-navigation-drawer>
 
   <v-app-bar flat height="64" class="topbar">
-    <v-app-bar-nav-icon v-if="!mdAndUp" @click="drawer = !drawer" />
+    <v-app-bar-nav-icon v-if="!mdAndUp" :aria-label="t('ux.menu')" :aria-expanded="drawer" @click="drawer = !drawer" />
     <nav class="crumb" :aria-label="t('app.name')">
       <span class="d-none d-sm-inline">{{ groupTitle }}</span>
       <v-icon icon="mdi-chevron-right" size="16" class="d-none d-sm-inline" />
@@ -141,7 +141,7 @@ function logout() {
 }
 .nav-group {
   font-size: var(--fs-xs);
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
   padding: var(--sp-4) var(--sp-3) var(--sp-1);
 }
 .nav-item {
@@ -156,6 +156,11 @@ function logout() {
   text-decoration: none;
   font-size: var(--fs-md);
   line-height: 1.6;
+}
+@media (max-width: 959px) {
+  .nav-item {
+    min-height: 44px; /* touch drawer on phones and tablets */
+  }
 }
 .nav-item .v-icon {
   color: var(--c-text-faint);

@@ -110,7 +110,10 @@ defineProps({
   color: var(--c-error);
 }
 .kpi-hint {
-  margin-left: 2px;
+  /* 14px icon, 32px tap area: the padding is taken back by the negative margin so the line does not move */
+  box-sizing: content-box;
+  padding: 9px;
+  margin: -9px -9px -9px -7px;
   vertical-align: -2px;
   color: var(--c-text-muted);
   cursor: help;

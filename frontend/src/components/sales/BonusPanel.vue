@@ -14,7 +14,7 @@
     </v-alert>
     <p class="text-muted hint">{{ t('bonus.rule') }}</p>
 
-    <v-data-table :headers="headers" :items="rows" :loading="loading" :items-per-page="-1" hide-default-footer density="comfortable">
+    <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="rows" :loading="loading" :items-per-page="-1" hide-default-footer density="comfortable">
       <template #item.customer="{ item }">{{ item.customer.code }} · {{ item.customer.name }}</template>
       <template #item.bonus_bp="{ value }">{{ value / 100 }}%</template>
       <template #item.base_qty="{ value }"><span class="num">{{ qty(value) }}</span></template>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, reactive, ref, watch } from 'vue';
@@ -79,7 +80,7 @@ const error = ref('');
 const generating = ref(false);
 const skipped = ref([]);
 
-const headers = computed(() => [
+const headers = computed(() => mobileKeep([
   { title: t('sales.customer'), key: 'customer', sortable: false },
   { title: t('bonus.rate'), key: 'bonus_bp', align: 'end' },
   { title: t('bonus.base'), key: 'base_qty', align: 'end' },
@@ -87,7 +88,7 @@ const headers = computed(() => [
   { title: t('bonus.used'), key: 'used_qty', align: 'end' },
   { title: t('bonus.left'), key: 'left', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status' },
-]);
+], ['customer', 'left', 'status']));
 
 async function load() {
   loading.value = true;

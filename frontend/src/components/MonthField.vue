@@ -20,6 +20,7 @@
 // Month (YYYY-MM) shown by name, e.g. ພະຈິກ 2026, picked from a 12-month grid
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { formatMonth } from '@/utils/date';
 import { ICON } from '@/utils/icons';
 
 defineOptions({ inheritAttrs: false });
@@ -31,11 +32,11 @@ const year = ref(Number((model.value || '').slice(0, 4)) || new Date().getFullYe
 watch(open, (o) => { if (o && model.value) year.value = Number(model.value.slice(0, 4)); });
 
 const key = (i) => `${year.value}-${String(i + 1).padStart(2, '0')}`;
-const names = computed(() => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(locale.value, { month: 'short' }).format(new Date(2026, i, 1))));
+const names = computed(() => Array.from({ length: 12 }, (_, i) => formatMonth(2026, i + 1, locale.value, 'short')));
 const shown = computed(() => {
   if (!model.value) return '';
   const [y, m] = model.value.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale.value, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+  return formatMonth(y, m, locale.value);
 });
 const isOn = (i) => model.value === key(i);
 const isOff = (i) => (props.max && key(i) > props.max) || (props.min && key(i) < props.min);

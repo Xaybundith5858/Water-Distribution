@@ -242,7 +242,7 @@
         <v-card v-if="runs">
           <div class="card-head">
             <h3>{{ t('dashboard.deliveryTitle') }}</h3>
-            <router-link :to="{ name: 'delivery' }">{{ t('nav.delivery') }}</router-link>
+            <router-link :to="{ name: 'delivery' }" class="inline-link">{{ t('nav.delivery') }}</router-link>
           </div>
           <template v-if="runs.length">
             <div class="dl-stats">
@@ -555,6 +555,13 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 }
 .head-note {
   font-size: var(--fs-xs);
+}
+/* small text links: at least 24px tall to tap */
+a.head-note,
+.inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .pad {
   padding: var(--sp-4) var(--sp-5);

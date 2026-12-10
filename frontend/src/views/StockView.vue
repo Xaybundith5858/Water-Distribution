@@ -179,7 +179,8 @@ const onHandHeaders = computed(() => [
   { title: '', key: 'actions', align: 'end', sortable: false },
 ]);
 const moveHeaders = computed(() => [
-  { title: t('common.date'), key: 'moved_at', sortable: false },
+  // moved_at is when the entry was saved, not the document's date (a wash saved late shows today)
+  { title: t('ux.recordedAt'), key: 'moved_at', sortable: false },
   { title: t('sales.product'), key: 'product', sortable: false },
   { title: t('stock.type'), key: 'type', sortable: false },
   { title: t('sales.qty'), key: 'qty', align: 'end', sortable: false },

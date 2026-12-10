@@ -29,7 +29,7 @@
             <MonthField v-model="period" :label="t('payroll.period')" :max="thisMonth" density="compact" hide-details />
           </div>
           <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
-          <v-data-table :headers="headers" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
+          <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
             <template #item.nickname="{ item }">
               <div>{{ item.nickname }}</div>
               <div class="text-muted sub">{{ item.code }}</div>
@@ -160,6 +160,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -227,7 +228,7 @@ const gross = computed(() => rows.value.reduce((s, r) => s + r.wash_amount + r.m
 const toPay = computed(() => rows.value.filter((r) => !r.payroll && r.net_amount > 0).reduce((s, r) => s + r.net_amount, 0));
 const paidNet = computed(() => rows.value.filter((r) => r.payroll).reduce((s, r) => s + r.net_amount, 0));
 
-const headers = computed(() => [
+const headers = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'nickname', sortable: false },
   { title: t('payroll.wash'), key: 'wash_amount', align: 'end', sortable: false },
   { title: t('payroll.salary'), key: 'monthly_salary', align: 'end', sortable: false },
@@ -235,7 +236,7 @@ const headers = computed(() => [
   { title: t('payroll.net'), key: 'net_amount', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-]);
+], ['nickname', 'net_amount', 'status']));
 
 const advList = useList('/payroll/advances', { employee_id: null, open: null });
 onMounted(advList.load);

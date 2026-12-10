@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need } from '@/composables/useFormCheck';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -124,14 +125,14 @@ const activeItems = computed(() => [
   { value: 'false', title: t('master.inactiveOnly') },
   { value: 'all', title: t('master.all') },
 ]);
-const headers = computed(() => [
+const headers = computed(() => mobileKeep([
   { title: t('users.username'), key: 'username', sortable: false },
   { title: t('users.role'), key: 'role', sortable: false },
   { title: t('users.employee'), key: 'employee', sortable: false },
   { title: t('users.lastLogin'), key: 'last_login_at', sortable: false },
   { title: '', key: 'is_active', sortable: false },
   { title: '', key: 'actions', sortable: false, align: 'end' },
-]);
+], ['username', 'role', 'is_active']));
 
 const roleLabel = (r) => (r && te(`users.roles.${r.code}`) ? t(`users.roles.${r.code}`) : r?.name);
 const roleItems = computed(() => roles.value.map((r) => ({ value: r.id, title: roleLabel(r) })));
