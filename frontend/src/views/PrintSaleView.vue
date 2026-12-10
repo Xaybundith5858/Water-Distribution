@@ -10,7 +10,7 @@
     <!-- 80mm thermal paper: about 72mm printable, monospace-free so Lao renders with Phetsarath OT -->
     <article v-if="sale" class="slip">
       <header class="center">
-        <div class="shop">{{ company?.name }}</div>
+        <h1 class="shop">{{ company?.name }}</h1>
         <div v-if="company?.address">{{ company.address }}</div>
         <div v-if="company?.phone">{{ company.phone }}</div>
       </header>
@@ -31,6 +31,8 @@
       <div class="rule" />
 
       <div v-if="sale.discount" class="row"><span>{{ t('sales.discount') }}</span><span>-{{ kip(sale.discount) }}</span></div>
+      <!-- the grand total includes the tank deposit: shown apart so the customer sees what is a deposit -->
+      <div v-if="sale.deposit_amount" class="row"><span>{{ t('ux.slipDeposit') }}</span><span>{{ kip(sale.deposit_amount) }}</span></div>
       <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }}</span></div>
       <div class="row"><span>{{ t('sales.paid') }}</span><span>{{ kip(sale.paid_amount) }}</span></div>
       <div class="row"><span>{{ t('sales.balance') }}</span><span>{{ kip(sale.balance_due) }}</span></div>
@@ -113,8 +115,10 @@ onMounted(async () => {
   text-align: center;
 }
 .shop {
+  margin: 0;
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.6;
 }
 .strong {
   font-weight: 700;
@@ -145,7 +149,7 @@ onMounted(async () => {
   font-weight: 700;
 }
 .small {
-  font-size: 10px;
+  font-size: 12px; /* was 10px: too small to read on thermal paper */
 }
 footer {
   margin-top: 3mm;

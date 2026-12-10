@@ -152,6 +152,14 @@ describe('production and money', () => {
 
       const moves = await admin.get(`/money/accounts/${mother.id}/movements`);
       assert.deepEqual(moves.body.data.map((x) => x.amount).sort((a, b) => a - b), [-300000, 300000, 1000000]);
+      // newest first; each row carries the balance right after it, the top one equals the account balance
+      const rows = moves.body.data;
+      assert.equal(rows[0].balance_after, 1000000);
+      for (let i = 0; i < rows.length - 1; i += 1) assert.equal(rows[i].balance_after - rows[i].amount, rows[i + 1].balance_after);
+      assert.equal(rows[rows.length - 1].balance_after, rows[rows.length - 1].amount);
+      // a page further down still counts every older entry
+      const page2 = (await admin.get(`/money/accounts/${mother.id}/movements?limit=1&page=2`)).body.data[0];
+      assert.equal(page2.balance_after, rows[1].balance_after);
       const sum = await admin.get('/money/summary');
       const row = sum.body.accounts.find((a) => a.id === mother.id);
       assert.equal(row.balance, 1000000);

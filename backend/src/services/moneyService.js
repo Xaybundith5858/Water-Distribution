@@ -138,7 +138,23 @@ async function listMovements(accountId, query, { limit, offset }) {
   const to = v.date(query.date_to, 'date_to', { optional: true });
   if (from || to) where.moved_at = { ...(from && { [Op.gte]: `${from} 00:00:00` }), ...(to && { [Op.lte]: `${to} 23:59:59` }) };
   if (query.source) where.source = v.oneOf(query.source, 'source', ['PAYMENT', 'EXPENSE', 'TRANSFER', 'ADVANCE', 'PAYROLL', 'DEBT', 'OPENING', 'ADJUST']);
-  return MoneyMovement.findAndCountAll({ where, order: [['moved_at', 'DESC'], ['id', 'DESC']], limit, offset });
+  const result = await MoneyMovement.findAndCountAll({ where, order: [['moved_at', 'DESC'], ['id', 'DESC']], limit, offset });
+  // balance_after: the account's balance right after each entry = running sum of every entry of the account
+  // up to it, in the list's own order (the cached balance equals this sum: integrity check money_balance).
+  // Read-only; worked out over the whole account, so date or source filters do not change it.
+  if (result.rows.length) {
+    const ids = result.rows.map((r) => r.id);
+    const sums = await sequelize.query(
+      `SELECT id, balance_after FROM (
+         SELECT id, SUM(amount) OVER (ORDER BY moved_at, id ROWS UNBOUNDED PRECEDING) AS balance_after
+           FROM money_movements WHERE money_account_id = :acc
+       ) x WHERE id IN (:ids)`,
+      { replacements: { acc: where.money_account_id, ids }, type: sequelize.QueryTypes.SELECT },
+    );
+    const byId = new Map(sums.map((r) => [r.id, Number(r.balance_after)]));
+    result.rows = result.rows.map((r) => ({ ...r.toJSON(), balance_after: byId.get(r.id) }));
+  }
+  return result;
 }
 
 // Balance per holder, for the "who holds how much" screen

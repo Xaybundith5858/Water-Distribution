@@ -131,6 +131,21 @@ const print = () => window.print();
   outline: 2px solid var(--c-primary);
   outline-offset: -2px;
 }
+/* Phones: all five reports visible as a 2-column grid instead of a row that scrolls sideways */
+@media (max-width: 599px) {
+  .rnav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .rnav button {
+    min-height: 44px;
+    padding: var(--sp-2) var(--sp-3);
+    white-space: normal;
+    text-align: left;
+    line-height: 1.4;
+  }
+}
 .rdesc {
   margin: var(--sp-3) var(--sp-1) var(--sp-4);
   font-size: var(--fs-sm);

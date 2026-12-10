@@ -7,7 +7,8 @@
     </PageHeader>
 
     <v-card>
-      <v-tabs v-model="tab" color="primary" density="comfortable" class="px-2">
+      <PhoneTabs v-if="xs" v-model="tab" :items="tabItems" :label="t('nav.production')" />
+      <v-tabs v-else v-model="tab" color="primary" density="comfortable" class="px-2">
         <v-tab value="batches">{{ t('production.tabBatches') }}</v-tab>
         <v-tab value="intakes">{{ t('intake.tab') }}</v-tab>
         <v-tab value="reconcile">{{ t('production.tabReconcile') }}</v-tab>
@@ -104,11 +105,12 @@
     </v-card>
 
     <!-- New batch -->
-    <v-dialog v-model="formOpen" max-width="560" persistent>
+    <v-dialog v-model="formOpen" max-width="560" persistent :fullscreen="xs" scrollable>
       <v-card>
         <DialogHeader :title="t('production.new')" :subtitle="t('dlg.wash')" :icon="ICON.wash" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
+          <div class="form-section">{{ t('ux.washWhen') }}</div>
           <div class="grid-2">
             <DateField v-model="form.batch_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('batch_date')" />
             <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" clearable />
@@ -134,7 +136,8 @@
           />
           <!-- Whose tanks (the logo on the tank tells): agents' tanks become their full tanks waiting for pickup,
                plant tanks become the plant's full tanks ready to go. Counted per person: each washer's own rows. -->
-          <div v-if="countMode === 'together' || form.worker_ids.length" class="owner-box mt-3">
+          <div v-if="countMode === 'together' || form.worker_ids.length" class="form-section mt-5">{{ t('ux.washTanks') }}</div>
+          <div v-if="countMode === 'together' || form.worker_ids.length" class="owner-box">
             <span class="field-label">{{ t('production.whoseTanks') }}</span>
             <template v-for="grp in rowGroups" :key="grp.emp ?? 'all'">
               <div v-if="grp.emp" class="grp-name">{{ washers.find((w) => w.id === grp.emp)?.nickname }}</div>
@@ -155,10 +158,12 @@
             <div v-if="overEmpties" class="text-error text-caption">{{ overEmpties }}</div>
             <div v-for="w in overAgents" :key="w.id" :class="strict ? 'text-error' : 'text-warning'" class="text-caption">{{ t(strict ? 'production.overUnwashedStrict' : 'production.overUnwashed', { name: w.name, n: qty(w.unwashed), qty: qty(w.qty) }) }}</div>
           </div>
-          <div class="grid-2 mt-3">
+          <div class="form-section mt-5">{{ t('ux.washOther') }}</div>
+          <!-- caps and note share one row (the caps field used to sit alone in a half-empty row) -->
+          <div class="grid-2">
             <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
+            <v-text-field v-model="form.note" :label="t('common.note')" />
           </div>
-          <v-text-field v-model="form.note" :label="t('common.note')" class="mt-3" />
         </v-card-text>
         <v-card-actions>
           <span class="req-note">{{ t('check.requiredNote') }}</span>
@@ -213,6 +218,8 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
+import PhoneTabs from '@/components/PhoneTabs.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
@@ -239,6 +246,13 @@ import TankIntakesTab from '@/components/stock/TankIntakesTab.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const { xs } = useDisplay();
+const tabItems = computed(() => [
+  { value: 'batches', title: t('production.tabBatches') },
+  { value: 'intakes', title: t('intake.tab') },
+  { value: 'reconcile', title: t('production.tabReconcile') },
+  ...(auth.can('payroll.manage') ? [{ value: 'wages', title: t('production.tabWages') }] : []),
+]);
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const employees = useLookup('employees');

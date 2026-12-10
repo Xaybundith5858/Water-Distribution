@@ -15,7 +15,7 @@ export function useListSum(list, path, summarize) {
       for (let page = 1; ; page += 1) {
         const params = new URLSearchParams({ page, limit: 200 });
         for (const [k, v] of Object.entries(list.filters)) if (v !== null && v !== undefined && v !== '') params.set(k, v);
-        const res = await api(`${path}?${params}`);
+        const res = await api(`${typeof path === 'function' ? path() : path}?${params}`);
         rows.push(...res.data);
         if (!res.data.length || rows.length >= res.total) break;
         if (page >= 10) throw new Error('too many rows');

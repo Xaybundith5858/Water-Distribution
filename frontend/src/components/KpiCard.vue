@@ -101,7 +101,7 @@ defineProps({
   color: var(--c-text-muted);
 }
 .kpi-val.zero {
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
 }
 .alert {
   border-color: #f1d3cf;

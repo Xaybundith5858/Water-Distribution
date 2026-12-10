@@ -558,6 +558,7 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 }
 /* small text links: at least 24px tall to tap */
 a.head-note,
+a.prep-sub,
 .inline-link {
   display: inline-flex;
   align-items: center;

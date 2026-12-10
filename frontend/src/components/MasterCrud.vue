@@ -24,7 +24,9 @@
       <template v-for="c in columns" :key="c.key" #[`item.${c.key}`]="{ item }">
         <span v-if="c.type === 'lak'" class="num">{{ item[c.key] === undefined || (c.blankZero && !item[c.key]) ? '' : kip(item[c.key]) }}</span>
         <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
-        <v-icon v-else-if="c.type === 'bool'" :icon="item[c.key] ? 'mdi-check' : ''" size="18" color="success" />
+        <!-- yes = green tick with a name for screen readers; no = a faint dash, so a blank cell is never ambiguous -->
+        <v-icon v-else-if="c.type === 'bool' && item[c.key]" icon="mdi-check" size="18" color="success" :aria-label="t('ux.yes')" role="img" />
+        <span v-else-if="c.type === 'bool'" class="text-muted" :aria-label="t('ux.no')">–</span>
         <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
         <span v-else-if="c.format">{{ c.format(item, t) }}</span>
         <span v-else-if="c.type === 'int'" class="num">{{ c.blankZero && !item[c.key] ? '' : item[c.key] }}</span>

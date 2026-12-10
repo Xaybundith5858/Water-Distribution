@@ -44,6 +44,18 @@
       </v-tabs>
       <v-divider />
 
+      <template v-if="tab === 'moves'">
+        <div class="filter-bar">
+          <DateField v-model="moves.filters.date_from" :label="t('common.from')" density="compact" hide-details clearable />
+          <DateField v-model="moves.filters.date_to" :label="t('common.to')" density="compact" hide-details clearable />
+        </div>
+        <div v-if="moveSum" class="summary-strip" aria-live="polite">
+          <span>{{ t('ux.countItems') }}<b>{{ moveSum.count.toLocaleString('en-US') }}</b></span>
+          <span>{{ t('ux.moneyIn') }}<b class="text-success">+{{ kip(moveSum.in) }}</b></span>
+          <span>{{ t('ux.moneyOut') }}<b class="text-error">−{{ kip(moveSum.out) }}</b></span>
+          <span>{{ t('ux.balanceNow') }}<b>{{ kip(selected.balance) }}</b></span>
+        </div>
+      </template>
       <v-data-table-server
         v-if="tab === 'moves'"
         v-model:page="moves.page.value"
@@ -58,6 +70,7 @@
         <template #item.moved_at="{ value }">{{ shortDateTime(value) }}</template>
         <template #item.source="{ value }">{{ t(`money.source.${value}`) }}</template>
         <template #item.amount="{ value }"><span class="num" :class="value < 0 ? 'text-error' : 'text-success'">{{ value > 0 ? '+' : '' }}{{ kip(value) }}</span></template>
+        <template #item.balance_after="{ value }"><span class="num">{{ value == null ? '' : kip(value) }}</span></template>
         <template #no-data><EmptyState icon="mdi-swap-vertical" :title="t('money.noMoves')" /></template>
       </v-data-table-server>
 
@@ -151,6 +164,8 @@ import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
+import { useListSum } from '@/composables/useListSum';
+import DateField from '@/components/DateField.vue';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
@@ -189,7 +204,13 @@ async function loadSummary() {
 }
 onMounted(loadSummary);
 
-const moves = useList(() => `/money/accounts/${selectedId.value}/movements`);
+const moves = useList(() => `/money/accounts/${selectedId.value}/movements`, { date_from: null, date_to: null });
+// In / out for the dates picked (all dates when empty); the balance column comes from the API (balance_after)
+const moveSum = useListSum(moves, () => `/money/accounts/${selectedId.value}/movements`, (rows) => ({
+  count: rows.length,
+  in: rows.filter((r) => r.amount > 0).reduce((x, r) => x + Number(r.amount), 0),
+  out: rows.filter((r) => r.amount < 0).reduce((x, r) => x - Number(r.amount), 0),
+}));
 const transfers = useList('/money/transfers', { account_id: null });
 const counts = useList('/money/cash-counts', { money_account_id: null });
 
@@ -217,6 +238,7 @@ const moveHeaders = computed(() => [
   { title: t('money.sourceLabel'), key: 'source', sortable: false },
   { title: t('common.note'), key: 'note', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
+  { title: t('ux.balanceAfter'), key: 'balance_after', align: 'end', sortable: false },
 ]);
 const transferHeaders = computed(() => [
   { title: t('common.date'), key: 'transferred_at', sortable: false },
@@ -380,7 +402,7 @@ async function afterChange(message) {
   color: var(--c-navy);
 }
 .acc-bal.zero {
-  color: var(--c-text-faint);
+  color: var(--c-text-muted); /* quieter than a balance, still readable (4.5:1) */
   font-weight: 500;
 }
 .sub {
