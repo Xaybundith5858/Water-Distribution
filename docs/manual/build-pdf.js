@@ -13,7 +13,7 @@ const out = path.join(dir, 'User-Manual-LO.pdf');
 const url = (f) => 'file:///' + path.join(dir, f).replace(/\\/g, '/');
 
 const footer = `<div style="width:100%;font-family:'Lao UI','Phetsarath OT','Segoe UI';font-size:8px;color:#5d6b82;padding:0 15mm;display:flex;justify-content:space-between;">
-  <span>ຄູ່ມືການໃຊ້ງານ · ລະບົບບໍລິຫານໂຮງງານນ້ຳດື່ມ ຈະເລີນຊັບ · v1.0</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
+  <span>ຄູ່ມືການໃຊ້ງານ · ລະບົບບໍລິຫານໂຮງງານນ້ຳດື່ມ ຈະເລີນຊັບ · v1.1</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
 
 function python(code, ...args) {
   return execFileSync('python', ['-c', code, ...args], { encoding: 'utf8' });
@@ -82,7 +82,7 @@ from pypdf import PdfReader, PdfWriter
 w = PdfWriter()
 for f in sys.argv[1:3]:
     w.append(PdfReader(f))
-w.add_metadata({'/Title': 'User Manual - Water Plant Management System (Lao)', '/Author': 'Charoen Sap water plant', '/Subject': 'User manual v1.0'})
+w.add_metadata({'/Title': 'User Manual - Water Plant Management System (Lao)', '/Author': 'Charoen Sap water plant', '/Subject': 'User manual v1.1'})
 with open(sys.argv[3], 'wb') as fh:
     w.write(fh)
 print(json.dumps({'pages': len(w.pages)}))`, cover, body, out));
