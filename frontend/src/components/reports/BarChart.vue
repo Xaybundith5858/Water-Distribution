@@ -1,5 +1,5 @@
 <template>
-  <div class="bar-chart" role="img" :aria-label="label">
+  <div ref="root" class="bar-chart" role="img" :aria-label="label">
     <div class="bars" :style="{ minWidth: `${items.length * 22}px` }">
       <div v-for="it in items" :key="it.key" class="bar" :class="{ empty: !it.value }" :title="`${it.label}: ${it.text}`">
         <span v-if="showValues" class="bar-val num">{{ it.value ? it.text : '' }}</span>
@@ -14,16 +14,28 @@
 
 <script setup>
 // Plain CSS bars (no chart library), one per item; values are labelled when there is room
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
   items: { type: Array, required: true }, // [{ key, label, value, text }]
   label: { type: String, default: '' },
 });
 const max = computed(() => props.items.reduce((m, x) => Math.max(m, x.value), 0));
-const showValues = computed(() => props.items.length <= 14);
-// Thin out the date labels on long ranges so they never overlap
-const step = computed(() => Math.max(1, Math.ceil(props.items.length / 14)));
+// What fits depends on the width each bar gets (a phone shows 10 days in ~300px), so measure it
+const root = ref(null);
+const width = ref(0);
+let ro;
+onMounted(() => {
+  ro = new ResizeObserver(([e]) => { width.value = e.contentRect.width; });
+  ro.observe(root.value);
+});
+onBeforeUnmount(() => ro?.disconnect());
+const slot = computed(() => (props.items.length ? Math.max(width.value, props.items.length * 22) / props.items.length : 0));
+const widest = computed(() => props.items.reduce((m, x) => Math.max(m, (x.text || '').length), 0));
+// a value label needs about 7px per digit; hidden values stay in each bar's tooltip
+const showValues = computed(() => props.items.length <= 14 && slot.value >= widest.value * 7 + 6);
+// date labels (DD/MM, about 40px) are thinned out so they never overlap
+const step = computed(() => Math.max(1, Math.ceil(46 / (slot.value || 46)), Math.ceil(props.items.length / 14)));
 </script>
 
 <style scoped>

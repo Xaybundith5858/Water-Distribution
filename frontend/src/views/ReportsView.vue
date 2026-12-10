@@ -11,8 +11,8 @@
       <v-btn variant="outlined" :prepend-icon="ICON.print" class="no-print" @click="print">{{ t('common.print') }}</v-btn>
     </PageHeader>
 
-    <nav class="rnav no-print" role="tablist" :aria-label="t('nav.reports')">
-      <button v-for="x in tabs" :key="x.key" type="button" role="tab" :aria-selected="tab === x.key" :class="{ on: tab === x.key }" @click="tab = x.key">
+    <nav class="rnav no-print" role="tablist" :aria-label="t('nav.reports')" @keydown="onTabKeys">
+      <button v-for="x in tabs" :key="x.key" type="button" role="tab" :aria-selected="tab === x.key" :tabindex="tab === x.key ? 0 : -1" :class="{ on: tab === x.key }" @click="tab = x.key">
         <v-icon :icon="x.icon" size="18" />
         <span>{{ t(x.label) }}</span>
       </button>
@@ -33,6 +33,7 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
+import { onTabKeys } from '@/utils/tabKeys';
 import PageHeader from '@/components/PageHeader.vue';
 import SalesSummaryTab from '@/components/reports/SalesSummaryTab.vue';
 import ReceivablesTab from '@/components/reports/ReceivablesTab.vue';
@@ -130,6 +131,12 @@ const print = () => window.print();
 .rnav button:focus-visible {
   outline: 2px solid var(--c-primary);
   outline-offset: -2px;
+}
+/* Phones: export / print buttons get a full finger-size target */
+@media (max-width: 599px) {
+  :deep(.ph-actions .v-btn) {
+    min-height: 44px;
+  }
 }
 /* Phones: all five reports visible as a 2-column grid instead of a row that scrolls sideways */
 @media (max-width: 599px) {

@@ -1,12 +1,13 @@
 <template>
   <!-- Phones: every tab visible as a 2-column grid, instead of a tab row that scrolls sideways -->
-  <nav class="phone-tabs" role="tablist" :aria-label="label">
+  <nav class="phone-tabs" role="tablist" :aria-label="label" @keydown="onTabKeys">
     <button
       v-for="it in items"
       :key="it.value"
       type="button"
       role="tab"
       :aria-selected="model === it.value"
+      :tabindex="model === it.value ? 0 : -1"
       :class="{ on: model === it.value }"
       @click="model = it.value"
     >
@@ -16,6 +17,8 @@
 </template>
 
 <script setup>
+import { onTabKeys } from '@/utils/tabKeys';
+
 const model = defineModel({ type: [String, Number], default: null });
 defineProps({
   items: { type: Array, required: true }, // [{ value, title }]

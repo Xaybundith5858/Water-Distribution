@@ -51,7 +51,16 @@ function pick(key) {
   }
   .presets {
     width: 100%;
+    height: auto;
     overflow-x: auto;
+  }
+  /* finger-size targets: the four presets share the row, the reset button sits under them */
+  .presets :deep(.v-btn) {
+    flex: 1 0 auto;
+    min-height: 44px;
+  }
+  .range-bar > :deep(.v-btn) {
+    min-height: 44px;
   }
 }
 </style>

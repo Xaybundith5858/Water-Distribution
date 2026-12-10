@@ -19,6 +19,7 @@
         <v-alert v-else-if="overview.low_count" type="warning" variant="tonal" density="compact" class="ma-4">{{ t('stock.lowAlert', { n: overview.low_count }) }}</v-alert>
         <v-data-table
           :headers="onHandHeaders"
+          v-mobile-more="[t('ux.more'), t('common.showLess')]"
           :items="overview.rows"
           :loading="overview.loading"
           :items-per-page="-1"
@@ -32,9 +33,11 @@
           <template #item.stock_qty="{ item }">
             <span class="num strong" :class="{ 'text-error': item.low }">{{ qty(item.stock_qty) }}</span>
             <span class="text-muted sub"> {{ item.unit }}</span>
+            <!-- phones hide the low column, so the warning rides along with the quantity -->
+            <v-chip v-if="item.low" color="warning" size="small" variant="tonal" label class="ml-2 d-sm-none">{{ t('stock.low') }}</v-chip>
           </template>
           <template #item.min_stock="{ item }"><span class="num text-muted">{{ item.min_stock ? qty(item.min_stock) : '' }}</span></template>
-          <template #item.low="{ item }"><v-chip v-if="item.low" color="warning" size="small" variant="tonal" label>{{ t('stock.low') }}</v-chip></template>
+          <template #item.low="{ item }"><v-chip v-if="item.low" class="d-none d-sm-inline-flex" color="warning" size="small" variant="tonal" label>{{ t('stock.low') }}</v-chip></template>
           <template #item.actions="{ item }">
             <span class="row-acts">
               <RowAction :icon="ICON.history" :tip="t('stock.history')" @click="showMoves(item)" />
@@ -139,6 +142,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
+import { mobileKeep } from '@/utils/mobileCards';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -187,13 +191,13 @@ function showMoves(item) {
 
 const TYPES = ['OPENING', 'PURCHASE', 'SALE', 'PRODUCE_USE', 'ADJUST', 'DAMAGE', 'VOID'];
 const typeItems = computed(() => TYPES.map((v) => ({ value: v, title: t(`stock.types.${v}`) })));
-const onHandHeaders = computed(() => [
+const onHandHeaders = computed(() => mobileKeep([
   { title: t('sales.product'), key: 'name', sortable: false },
   { title: t('stock.onHand'), key: 'stock_qty', align: 'end', sortable: false },
   { title: t('settings.minStock'), key: 'min_stock', align: 'end', sortable: false },
   { title: '', key: 'low', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-]);
+], ['name', 'stock_qty']));
 const moveHeaders = computed(() => [
   // moved_at is when the entry was saved, not the document's date (a wash saved late shows today)
   { title: t('ux.recordedAt'), key: 'moved_at', sortable: false },

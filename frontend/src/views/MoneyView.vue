@@ -20,10 +20,10 @@
         <KpiCard :label="t('money.totalAll')" :value="kip(summary.totals.all)" :unit="t('common.kip')" icon="mdi-wallet-outline" tone="primary" />
       </div>
 
-      <section v-for="group in accountGroups" :key="group.type" class="acc-group">
-        <div class="group-label">{{ t(`money.type.${group.type}`) }} <span class="group-count">{{ group.items.length }}</span></div>
+      <section v-for="group in shownGroups" :key="group.type" class="acc-group">
+        <div class="group-label">{{ t(`money.type.${group.type}`) }} <span class="group-count">{{ group.count }}</span></div>
         <div class="accounts">
-          <button v-for="a in group.items" :key="a.id" type="button" class="account" :class="{ selected: a.id === selectedId }" @click="selectedId = a.id">
+          <button v-for="a in group.items" :key="a.id" type="button" class="account" :class="{ selected: a.id === selectedId }" :aria-pressed="a.id === selectedId" @click="pickAccount(a.id)">
             <span class="acc-icon" :class="a.type === 'CASH' ? 'cash' : 'bank'"><v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" /></span>
             <div class="acc-text">
               <div class="acc-name" :title="a.name">{{ a.name }}</div>
@@ -33,6 +33,10 @@
           </button>
         </div>
       </section>
+      <!-- Phones: only the chosen account shows, so its entries are near the top; the rest open on tap -->
+      <v-btn v-if="collapsible" variant="tonal" color="primary" block class="mt-3 acc-toggle" :append-icon="showAll ? 'mdi-chevron-up' : 'mdi-chevron-down'" :aria-expanded="showAll" @click="showAll = !showAll">
+        {{ showAll ? t('common.showLess') : t('ux.otherAccounts', { n: summary.accounts.length - 1 }) }}
+      </v-btn>
     </template>
     <v-skeleton-loader v-else-if="!summaryError" type="card" />
 
@@ -159,6 +163,7 @@
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -191,6 +196,17 @@ const selected = computed(() => summary.value?.accounts.find((a) => a.id === sel
 const accountGroups = computed(() => ['CASH', 'BANK']
   .map((type) => ({ type, items: (summary.value?.accounts || []).filter((a) => a.type === type) }))
   .filter((g) => g.items.length));
+// Phones list only the chosen account until "other accounts" is tapped (16 cards pushed the entries off screen)
+const { xs } = useDisplay();
+const showAll = ref(false);
+const collapsible = computed(() => xs.value && (summary.value?.accounts.length || 0) > 1);
+const shownGroups = computed(() => accountGroups.value
+  .map((g) => ({ ...g, count: g.items.length, items: collapsible.value && !showAll.value ? g.items.filter((a) => a.id === selectedId.value) : g.items }))
+  .filter((g) => g.items.length));
+function pickAccount(id) {
+  selectedId.value = id;
+  showAll.value = false;
+}
 const accountItems = computed(() => (summary.value?.accounts || []).map((a) => ({ ...a, label: `${a.name} (${kip(a.balance)})` })));
 
 async function loadSummary() {
@@ -417,8 +433,16 @@ async function afterChange(message) {
   font-size: var(--fs-sm);
 }
 @media (max-width: 600px) {
+  /* cash and bank side by side, the total under them */
   .totals {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+  .totals > :last-child {
+    grid-column: 1 / -1;
+  }
+  .acc-toggle {
+    min-height: 44px;
   }
 }
 </style>
