@@ -21,7 +21,7 @@
           <template v-if="lim.more.value" #actions>
             <v-btn variant="text" size="small" @click="lim.all.value = !lim.all.value">{{ lim.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
           </template>
-          <v-table density="comfortable">
+          <v-table v-card-table density="comfortable">
             <thead>
               <tr>
                 <th class="sortable" @click="s.by('name')">{{ t('sales.customer') }} <v-icon :icon="s.icon('name')" size="14" /></th>
@@ -35,7 +35,7 @@
             <tbody>
               <tr v-for="c in lim.shown.value" :key="c.customer_id">
                 <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
-                <td class="text-muted">{{ c.phone }}</td>
+                <td><a v-if="c.phone" :href="`tel:${c.phone}`" class="tel-link">{{ phoneText(c.phone) }}</a></td>
                 <td class="num">{{ qty(c.open_bills) }}</td>
                 <td>
                   {{ shortDate(c.oldest_bill) }}
@@ -79,7 +79,7 @@ import ReportSection from './ReportSection.vue';
 import ShareList from './ShareList.vue';
 import { useReport } from './useReport';
 import { useLimit, useSort } from './reportTools';
-import { kip, qty, shortDate } from '@/utils/format';
+import { kip, phoneText, qty, shortDate } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 
 defineEmits(['statement']);

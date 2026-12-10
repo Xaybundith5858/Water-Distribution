@@ -31,7 +31,7 @@
             </template>
             <template #item.wash_amount="{ item }">
               <span class="num">{{ item.wash_amount ? kip(item.wash_amount) : '—' }}</span>
-              <div v-if="item.wash_qty_x100" class="text-muted sub num">{{ share(item.wash_qty_x100) }} {{ t('common.tanks') }}</div>
+              <div v-if="item.wash_qty_x100" class="text-muted sub num">{{ shareTanks(item.wash_qty_x100) }} {{ t('common.tanks') }}</div>
             </template>
             <template #item.monthly_salary="{ item }">
               <span class="num">{{ item.monthly_salary ? kip(item.monthly_salary) : '—' }}</span>
@@ -108,7 +108,7 @@
         <v-card-text class="pt-4">
           <v-alert v-if="payError" type="error" density="compact" class="mb-3">{{ payError }}</v-alert>
           <div class="lines">
-            <div v-if="payRow.wash_amount" class="line"><span>{{ t('payroll.wash') }} <span v-if="payRow.wash_qty_x100" class="text-muted">({{ share(payRow.wash_qty_x100) }} {{ t('common.tanks') }})</span></span><span class="num">{{ kip(payRow.wash_amount) }}</span></div>
+            <div v-if="payRow.wash_amount" class="line"><span>{{ t('payroll.wash') }} <span v-if="payRow.wash_qty_x100" class="text-muted">({{ shareTanks(payRow.wash_qty_x100) }} {{ t('common.tanks') }})</span></span><span class="num">{{ kip(payRow.wash_amount) }}</span></div>
             <div v-if="payRow.monthly_salary" class="line"><span>{{ t('payroll.salary') }}</span><span class="num">{{ kip(payRow.monthly_salary) }}</span></div>
             <div v-if="payForm.extra_amount" class="line"><span>{{ t('payroll.extra') }}</span><span class="num">{{ kip(payForm.extra_amount || 0) }}</span></div>
             <div v-if="payRow.advances" class="line"><span>{{ t('payroll.advancesDeducted') }}</span><span class="num">− {{ kip(payRow.advances) }}</span></div>
@@ -177,7 +177,7 @@ import AppTabs from '@/components/AppTabs.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, share, shortDate, todayISO, monthISO, req } from '@/utils/format';
+import { kip, shareTanks, shortDate, todayISO, monthISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';

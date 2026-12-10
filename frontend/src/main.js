@@ -7,7 +7,7 @@ import { i18n } from './i18n';
 import { setUnauthorizedHandler } from './api/http';
 import { useAuthStore } from './stores/auth';
 import { installWholeInput } from './utils/wholeInput';
-import { vMobileMore } from './utils/mobileCards';
+import { vMobileMore, vCardTable } from './utils/mobileCards';
 import './styles/tokens.css';
 import './styles/app.css';
 
@@ -15,6 +15,7 @@ const app = createApp(App);
 const pinia = createPinia();
 app.use(pinia).use(router).use(vuetify).use(i18n);
 app.directive('mobile-more', vMobileMore);
+app.directive('card-table', vCardTable);
 
 // Expired session anywhere -> back to login, keeping where the user was
 setUnauthorizedHandler(() => {

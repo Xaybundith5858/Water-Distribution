@@ -24,7 +24,7 @@
         <template #actions>
           <v-text-field v-model="search" :placeholder="t('common.search')" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search no-print" />
         </template>
-        <v-table density="compact">
+        <v-table v-card-table density="compact">
           <thead>
             <tr>
               <th class="sortable" @click="srt.by('name')">{{ t('sales.customer') }} <v-icon :icon="srt.icon('name')" size="14" /></th>

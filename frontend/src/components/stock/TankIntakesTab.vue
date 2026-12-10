@@ -56,7 +56,7 @@
       </template>
       <template #item.customer="{ item }">{{ item.customer?.name }}</template>
       <template #item.qty="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ qty(item.qty) }}</span></template>
-      <template #item.status="{ value }"><StatusChip :value="value" /></template>
+      <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
       <template #no-data>
         <EmptyState icon="mdi-truck-delivery-outline" :title="t('intake.emptyTitle')" :body="t('intake.emptyBody')" />
       </template>

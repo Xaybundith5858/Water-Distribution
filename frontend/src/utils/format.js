@@ -8,6 +8,9 @@ export const qty = (n) => (n === null || n === undefined ? '' : num.format(n));
 
 // 13400 -> "134", 14867 -> "148.67" (shares are stored x100)
 export const share = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : (x100 / 100).toFixed(2));
+// For washers: a split count shows as whole tanks with "≈" (14867 -> "≈149"); the money is still worked out on the exact share
+export const shareTanks = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : `≈${num.format(Math.round(x100 / 100))}`);
+export const isSplit = (x100) => x100 % 100 !== 0;
 
 // How a customer reads in every select: code, name, village and phone, so two people with one name
 // in one village can still be told apart (typing a phone or village finds them too)
@@ -16,6 +19,9 @@ export const customerLabel = (c) => [`${c.code} · ${c.name}`, c.village, c.phon
 export function todayISO(date = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(date);
 }
+
+// Hour of the day in Laos (0-23)
+export const laoHour = (date = new Date()) => Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(date));
 
 export function monthISO(date = new Date()) {
   return todayISO(date).slice(0, 7);

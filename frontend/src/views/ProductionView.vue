@@ -42,7 +42,7 @@
           <template #item.workers="{ item }">{{ item.workers.map((w) => w.employee.nickname).join(', ') }}</template>
           <template #item.qty_washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
           <template #item.wage_total="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.wage_total) }}</span></template>
-          <template #item.status="{ value }"><StatusChip :value="value" /></template>
+          <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
           <template #no-data>
             <EmptyState icon="mdi-water-sync" :title="t('production.emptyTitle')" :body="t('production.emptyBody')" />
           </template>
@@ -64,7 +64,7 @@
           <template #item.tanks_out="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_water="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_free="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
-          <template #item.diff="{ value }"><span class="num" :class="value === 0 ? 'text-success' : 'text-warning'">{{ value > 0 ? '+' : '' }}{{ qty(value) }}</span></template>
+          <template #item.diff="{ value }"><span class="num" :class="diffTone(value)">{{ value > 0 ? '+' : '' }}{{ qty(value) }}</span></template>
           <template v-if="rec.days.length" #tfoot>
             <tfoot>
               <tr class="foot">
@@ -73,7 +73,7 @@
                 <td class="num">{{ rec.totals.tanks_out ? qty(rec.totals.tanks_out) : '' }}</td>
                 <td class="num">{{ rec.totals.tanks_water ? qty(rec.totals.tanks_water) : '' }}</td>
                 <td class="num">{{ recFree ? qty(recFree) : '' }}</td>
-                <td class="num">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</td>
+                <td class="num" :class="diffTone(rec.totals.diff)">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</td>
               </tr>
             </tfoot>
           </template>
@@ -232,7 +232,7 @@ import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { addDays, kip, monthISO, qty, share, shortDate, todayISO, req } from '@/utils/format';
+import { addDays, kip, laoHour, monthISO, qty, share, shortDate, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -290,6 +290,8 @@ const batchHeaders = computed(() => [
 
 // Reconcile
 const rec = reactive({ from: addDays(today, -6), to: today, days: [], totals: {}, loading: false, error: '' });
+// washed − sent: 0 matches, + washed more than went out (full tanks kept), − more went out than was washed
+const diffTone = (v) => (v === 0 ? 'text-success' : v > 0 ? 'text-info' : 'text-error');
 const recHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'date', sortable: false },
   { title: t('production.washed'), key: 'washed', align: 'end', sortable: false },
@@ -358,7 +360,7 @@ const PLANT = 0;
 const newRow = (emp, owner = PLANT, n = null) => ({ key: ++rowKey, emp, owner, qty: n });
 watch(formOpen, (open) => {
   if (!open) return;
-  Object.assign(form, { batch_date: today, shift: null, caps_used: 0, worker_ids: [], note: '' });
+  Object.assign(form, { batch_date: today, shift: laoHour() < 12 ? 'MORNING' : 'EVENING', caps_used: 0, worker_ids: [], note: '' });
   countMode.value = 'each';
   rows.splice(0);
   formError.value = '';

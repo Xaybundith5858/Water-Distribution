@@ -36,3 +36,27 @@ export const vMobileMore = {
     el.removeEventListener('click', el._mobileMore);
   },
 };
+
+// v-card-table on a plain v-table: below 600px each row becomes a card (styles/app.css .card-table).
+// The first cell is the card title; the others show their column name, copied here from the header row.
+function labelCells(el) {
+  const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+  el.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => {
+    let col = 0;
+    [...tr.children].forEach((td) => {
+      const label = heads[col] || '';
+      if (td.dataset.label !== label) td.dataset.label = label;
+      col += td.colSpan || 1;
+    });
+  });
+}
+
+export const vCardTable = {
+  mounted(el) {
+    el.classList.add('card-table');
+    labelCells(el);
+  },
+  updated(el) {
+    labelCells(el);
+  },
+};

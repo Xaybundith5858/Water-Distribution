@@ -34,7 +34,7 @@
         <span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.total) }}</span>
         <div v-if="item.currency !== 'LAK'" class="text-muted sub num">{{ item.foreign_amount }} {{ item.currency }}</div>
       </template>
-      <template #item.status="{ value }"><StatusChip :value="value" /></template>
+      <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
       <template #no-data>
         <EmptyState icon="mdi-cart-outline" :title="t('purchases.emptyTitle')" :body="t('purchases.emptyBody')" />
       </template>

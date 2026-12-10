@@ -3,7 +3,7 @@
     <!-- Wash wages not paid yet, per washer: paid whenever the owner pays (hired by the tank, not by the month) -->
     <div class="filter-bar">
       <div class="day-field"><DateField v-model="upTo" :label="t('washPay.upTo')" :max="today" density="compact" hide-details /></div>
-      <span class="text-muted sub grow">{{ t('washPay.hint') }}</span>
+      <span class="text-muted sub grow">{{ t('washPay.hint') }}<template v-if="anySplit"> · {{ t('washPay.splitNote') }}</template></span>
     </div>
     <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
     <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.people || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
@@ -45,6 +45,8 @@
       :items-length="list.total.value"
       :loading="list.loading.value"
       density="comfortable"
+      class="compact-cards"
+      v-mobile-more="[t('ux.more'), t('common.showLess')]"
     >
       <template #item.paid_at="{ item }">
         <div>{{ shortDate(item.paid_at) }}</div>
@@ -56,7 +58,7 @@
       </template>
       <template #item.account="{ item }">{{ item.account?.name }}</template>
       <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
-      <template #item.status="{ value }"><StatusChip :value="value" /></template>
+      <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
       <template #item.actions="{ item }">
         <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
       </template>
@@ -114,7 +116,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
 import { ICON } from '@/utils/icons';
-import { kip, req, share, shortDate, todayISO } from '@/utils/format';
+import { isSplit, kip, req, shareTanks as share, shortDate, todayISO } from '@/utils/format';
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
@@ -145,6 +147,7 @@ async function load() {
 }
 watch(upTo, load);
 onMounted(load);
+const anySplit = computed(() => (data.value?.people || []).some((p) => isSplit(p.qty_x100)));
 const headers = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'nickname', sortable: false },
   { title: t('washPay.days'), key: 'days', sortable: false },
@@ -162,14 +165,14 @@ const listSum = useListSum(list, '/wash-pay', (rows) => {
   return { count: live.length, voided: rows.length - live.length, total: add('amount') };
 });
 onMounted(list.load);
-const histHeaders = computed(() => [
+const histHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'paid_at', sortable: false },
   { title: t('payroll.employee'), key: 'employee', sortable: false },
   { title: t('expenses.paidFrom'), key: 'account', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-]);
+], ['paid_at', 'employee', 'amount']));
 
 // Pay: everything unpaid up to the chosen day; the amount shown is sent back so a wash added meanwhile is not paid blind
 const payOpen = ref(false);

@@ -25,7 +25,7 @@
 
       <div v-if="data.categories.length" class="r-two">
         <ReportSection :title="t('reports.expensesByCategory')">
-          <v-table density="compact">
+          <v-table v-card-table density="compact">
             <thead><tr><th>{{ t('expenses.category') }}</th><th class="num">{{ t('reports.items') }}</th><th class="num">{{ t('common.amount') }}</th></tr></thead>
             <tbody>
               <tr v-for="c in data.categories" :key="c.category_id">

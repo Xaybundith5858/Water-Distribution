@@ -96,7 +96,7 @@
         </template>
         <template #item.route="{ item }">{{ item.fromAccount.name }} → {{ item.toAccount.name }}</template>
         <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
-        <template #item.status="{ value }"><StatusChip :value="value" /></template>
+        <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
         <template #item.actions="{ item }">
           <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && auth.can('money.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
         </template>
@@ -180,7 +180,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, shortDateTime, req } from '@/utils/format';
+import { kip, monthISO, shortDateTime, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
@@ -222,7 +222,7 @@ async function loadSummary() {
 }
 onMounted(loadSummary);
 
-const moves = useList(() => `/money/accounts/${selectedId.value}/movements`, { date_from: null, date_to: null });
+const moves = useList(() => `/money/accounts/${selectedId.value}/movements`, { date_from: `${monthISO()}-01`, date_to: todayISO() }); // this month by default; clear the dates to see everything
 // In / out for the dates picked (all dates when empty); the balance column comes from the API (balance_after)
 const moveSum = useListSum(moves, () => `/money/accounts/${selectedId.value}/movements`, (rows) => ({
   count: rows.length,

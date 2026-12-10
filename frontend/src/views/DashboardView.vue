@@ -231,18 +231,18 @@
           <div class="card-head"><h2>{{ t('dashboard.agentsToday') }}</h2></div>
           <v-table v-if="data.agents.length">
             <thead>
-              <tr><th>{{ t('sales.customer') }}</th><th>{{ t('sales.shift') }}</th><th class="num">{{ t('common.tanks') }}</th><th class="num">{{ t('dashboard.bonus') }}</th></tr>
+              <tr><th>{{ t('sales.customer') }}</th><th>{{ t('sales.shift') }}</th><th class="num">{{ t('common.tanks') }}</th><th v-if="agentBonus" class="num">{{ t('dashboard.bonus') }}</th></tr>
             </thead>
             <tbody>
               <tr v-for="a in data.agents" :key="`${a.customer_id}-${a.shift}`">
                 <td>{{ a.name }}<span class="cell-sub">{{ a.code }}</span></td>
                 <td>{{ t(`shift.${a.shift}`) }}</td>
                 <td class="num">{{ qty(a.tanks) }}</td>
-                <td class="num">{{ a.bonus ? qty(a.bonus) : '' }}</td>
+                <td v-if="agentBonus" class="num">{{ a.bonus ? qty(a.bonus) : '' }}</td>
               </tr>
             </tbody>
             <tfoot v-if="data.agents.length > 1">
-              <tr><td colspan="2">{{ t('common.total') }}</td><td class="num">{{ qty(agentTanks) }}</td><td class="num">{{ agentBonus ? qty(agentBonus) : '' }}</td></tr>
+              <tr><td colspan="2">{{ t('common.total') }}</td><td class="num">{{ qty(agentTanks) }}</td><td v-if="agentBonus" class="num">{{ qty(agentBonus) }}</td></tr>
             </tfoot>
           </v-table>
         </v-card>

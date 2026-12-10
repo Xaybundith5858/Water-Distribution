@@ -33,7 +33,7 @@
       <div v-if="sale.discount" class="row"><span>{{ t('sales.discount') }}</span><span>-{{ kip(sale.discount) }}</span></div>
       <!-- the grand total includes the tank deposit: shown apart so the customer sees what is a deposit -->
       <div v-if="sale.deposit_amount" class="row"><span>{{ t('ux.slipDeposit') }}</span><span>{{ kip(sale.deposit_amount) }}</span></div>
-      <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }}</span></div>
+      <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }} {{ t('common.kip') }}</span></div>
       <div class="row"><span>{{ t('sales.paid') }}</span><span>{{ kip(sale.paid_amount) }}</span></div>
       <div class="row"><span>{{ t('sales.balance') }}</span><span>{{ kip(sale.balance_due) }}</span></div>
       <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter') }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>

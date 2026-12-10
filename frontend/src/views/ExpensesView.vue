@@ -43,7 +43,7 @@
           <span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span>
           <div v-if="item.currency !== 'LAK'" class="text-muted sub num">{{ item.foreign_amount }} {{ item.currency }}</div>
         </template>
-        <template #item.status="{ value }"><StatusChip :value="value" /></template>
+        <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
         <template #item.actions="{ item }">
           <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
         </template>
@@ -64,10 +64,12 @@
           </div>
           <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" autofocus />
           <div class="grid-2">
-            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
-            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
+          </div>
+          <div class="grid-2">
+            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
+            <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
           </div>
           <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable />
         </v-card-text>

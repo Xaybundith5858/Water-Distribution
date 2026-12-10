@@ -9,7 +9,7 @@
         <v-text-field v-model="form.name" :label="`${t('company.name')} *`" class="mb-2" :error-messages="check.msg('name')" />
         <div class="grid-2">
           <v-text-field v-model="form.phone" :label="t('master.phone')" />
-          <v-text-field v-model="form.address" :label="t('customers.address')" />
+          <v-textarea v-model="form.address" :label="t('customers.address')" rows="1" auto-grow />
         </div>
         <v-text-field v-model="form.receipt_footer" :label="t('company.footer')" :hint="t('company.footerHint')" persistent-hint class="mb-4" />
 

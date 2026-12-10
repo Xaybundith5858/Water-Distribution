@@ -45,7 +45,7 @@
         </template>
         <template #item.tank_count="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
         <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
-        <template #item.status="{ value }"><StatusChip :value="value" /></template>
+        <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
         <template #no-data>
           <EmptyState icon="mdi-cash-check" :title="t('payments.emptyTitle')" :body="t('payments.emptyBody')" />
         </template>

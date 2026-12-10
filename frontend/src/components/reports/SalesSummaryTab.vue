@@ -34,7 +34,7 @@
         <template v-if="cust.more.value" #actions>
           <v-btn variant="text" size="small" @click="cust.all.value = !cust.all.value">{{ cust.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
         </template>
-        <v-table density="compact">
+        <v-table v-card-table density="compact">
           <thead>
             <tr>
               <th class="sortable" @click="cs.by('name')">{{ t('sales.customer') }} <v-icon :icon="cs.icon('name')" size="14" /></th>
@@ -75,7 +75,7 @@
         <template v-if="days.more.value" #actions>
           <v-btn variant="text" size="small" @click="days.all.value = !days.all.value">{{ days.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.days.length) }) }}</v-btn>
         </template>
-        <v-table density="compact">
+        <v-table v-card-table density="compact">
           <thead>
             <tr><th>{{ t('common.date') }}</th><th class="num">{{ t('reports.bills') }}</th><th class="num">{{ t('reports.fillOut') }}</th><th class="num">{{ t('reports.bonus') }}</th><th class="num">{{ t('reports.gift') }}</th><th class="num">{{ t('reports.revenue') }}</th><th class="num">{{ t('reports.owing') }}</th></tr>
           </thead>

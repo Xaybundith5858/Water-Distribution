@@ -10,7 +10,7 @@
         <StatusChip :value="run.status" class="mr-1" />
         <template v-if="isOpen && canManage">
           <v-btn variant="outlined" prepend-icon="mdi-account-plus-outline" @click="openAdd">{{ t('delivery.addStop') }}</v-btn>
-          <v-btn color="primary" variant="flat" prepend-icon="mdi-flag-checkered" @click="openClose">{{ t('delivery.closeRun') }}</v-btn>
+          <v-btn color="primary" :variant="s.pending ? 'outlined' : 'flat'" prepend-icon="mdi-flag-checkered" @click="openClose">{{ t('delivery.closeRun') }}</v-btn>
         </template>
         <v-menu v-if="canManage && run.status !== 'VOID'">
           <template #activator="{ props: menu }">

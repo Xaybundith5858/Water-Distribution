@@ -25,7 +25,7 @@
         </p>
 
         <ReportSection v-if="data.lines.length" :title="t('reports.statementTitle', { name: data.customer.name, period: periodLabel })">
-        <v-table density="compact" class="statement">
+        <v-table v-card-table density="compact" class="statement">
           <thead>
             <tr>
               <th>{{ t('common.date') }}</th><th>{{ t('reports.doc') }}</th>

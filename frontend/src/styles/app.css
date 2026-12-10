@@ -602,11 +602,24 @@ tr:hover .row-act.v-btn,
 }
 
 /* ---------- Phone cards (utils/mobileCards.js) ---------- */
+/* rows turned into blocks need a block body, or a table row in the same body (a total line) squeezes them to one column's width */
+.v-data-table tbody:has(> tr.v-data-table__tr--mobile > td.m-more),
+.compact-cards tbody:has(> tr.v-data-table__tr--mobile) {
+  display: block;
+}
+.v-data-table tbody:has(> tr.v-data-table__tr--mobile > td.m-more) > tr:not(.v-data-table__tr--mobile) {
+  display: flex;
+  justify-content: space-between;
+}
+.v-data-table tbody:has(> tr.v-data-table__tr--mobile > td.m-more) > tr:not(.v-data-table__tr--mobile) > td:empty {
+  display: none;
+}
 .v-data-table tr.v-data-table__tr--mobile:not(.m-open) > td.m-more {
   display: none;
 }
 .v-data-table tr.v-data-table__tr--mobile:has(> td.m-more) {
   display: block;
+  width: 100%;
   cursor: pointer;
   border-bottom: thin solid var(--c-border);
 }
@@ -627,6 +640,7 @@ tr:hover .row-act.v-btn,
 /* Compact phone cards (MasterCrud): first column bold, the others as small "label value" lines, buttons on the right */
 .compact-cards tr.v-data-table__tr--mobile {
   display: grid !important;
+  width: 100%;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
@@ -662,6 +676,16 @@ tr:hover .row-act.v-btn,
   text-decoration: none;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* On touch screens the call link gets a finger-sized target so a near miss does not open the edit form */
+@media (pointer: coarse), (max-width: 599.98px) {
+  .tel-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 4px;
+    margin-block: -10px;
+  }
 }
 .tel-link:hover,
 .tel-link:focus-visible {
@@ -747,4 +771,64 @@ tr:hover .row-act.v-btn,
 }
 #main-content:focus {
   outline: none;
+}
+
+/* Report tables on phones (v-card-table, utils/mobileCards.js): one card per row, the first cell as the title,
+   the others as "column  value" lines; empty cells are left out. Wider screens keep the table. */
+@media (max-width: 599.98px) {
+  .card-table > .v-table__wrapper { overflow: visible; }
+  .card-table table,
+  .card-table tbody,
+  .card-table tfoot { display: block; width: 100%; }
+  .card-table thead { display: none; }
+  .card-table tbody > tr,
+  .card-table tfoot > tr {
+    display: block;
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: thin solid var(--c-border);
+  }
+  .card-table tfoot > tr { background: var(--c-surface-2, #f6f8fb); }
+  .card-table tr > td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--sp-3);
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 2px 0 !important;
+    border: 0 !important;
+    text-align: end;
+    font-size: var(--fs-sm);
+    white-space: normal;
+  }
+  .card-table tr > td::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 55%;
+    text-align: start;
+    color: var(--c-text-muted);
+    font-weight: 400;
+  }
+  .card-table tr > td:first-child {
+    display: block;
+    text-align: start;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    padding-bottom: 4px !important;
+    word-break: keep-all;
+  }
+  .card-table tr > td:first-child::before,
+  .card-table tr > td[data-label=""]::before { content: none; }
+  .card-table tr > td[data-label=""] { justify-content: flex-end; }
+  .card-table tr > td:empty { display: none; }
+  .card-table tr > td:first-child .code { margin-inline-start: var(--sp-2); font-weight: 400; }
+}
+
+/* Phones: a field's clear (×) button is finger-sized, like the other icon buttons */
+@media (max-width: 599.98px) {
+  .v-field__clearable > .v-icon {
+    width: 40px;
+    height: 40px;
+    margin-inline: -8px;
+  }
 }
