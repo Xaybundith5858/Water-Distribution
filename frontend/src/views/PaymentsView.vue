@@ -44,8 +44,8 @@
           <div class="text-muted sub">{{ t(`method.${item.method}`) }}</div>
         </template>
         <template #item.tank_count="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
-        <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
-        <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
+        <!-- Only a void payment has a status worth showing: it sits beside the struck-out amount, no column of its own -->
+        <template #item.amount="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
         <template #no-data>
           <EmptyState icon="mdi-cash-check" :title="t('payments.emptyTitle')" :body="t('payments.emptyBody')" />
         </template>
@@ -169,8 +169,7 @@ const headers = computed(() => mobileKeep([
   { title: t('payments.account'), key: 'account', sortable: false },
   { title: t('common.tanks'), key: 'tank_count', align: 'end', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
-  { title: t('common.status'), key: 'status', sortable: false },
-], ['paid_at', 'customer', 'amount', 'status']));
+], ['paid_at', 'customer', 'amount']));
 
 watch(openId, async (id) => {
   detail.value = null;

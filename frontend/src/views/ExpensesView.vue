@@ -35,17 +35,20 @@
           <div class="text-muted sub">{{ item.expense_no }}</div>
         </template>
         <template #item.description="{ item }">
-          <div>{{ item.description }}</div>
+          <div>{{ readableDates(item.description) }}</div>
           <div class="text-muted sub">{{ item.category.name }}</div>
         </template>
         <template #item.account="{ item }">{{ item.account.name }}</template>
         <template #item.amount="{ item }">
-          <span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span>
+          <StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span>
           <div v-if="item.currency !== 'LAK'" class="text-muted sub num">{{ item.foreign_amount }} {{ item.currency }}</div>
         </template>
-        <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
         <template #item.actions="{ item }">
-          <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
+          <span class="row-acts">
+            <!-- An expense made by a payslip, wash payment or purchase is voided there (the server refuses it here) -->
+            <RowAction v-if="item.status === 'ACTIVE' && sourceOf(item)" icon="mdi-open-in-new" :tip="t('expenses.voidAtSource', { doc: t(sourceOf(item).label) })" @click="router.push(sourceOf(item).to)" />
+            <RowAction v-else-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" />
+          </span>
         </template>
         <template #no-data>
           <EmptyState icon="mdi-receipt-text-outline" :title="t('expenses.emptyTitle')" :body="t('expenses.emptyBody')" />
@@ -66,8 +69,6 @@
           <div class="grid-2">
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
-          </div>
-          <div class="grid-2">
             <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
           </div>
@@ -88,7 +89,7 @@
 
 <script setup>
 import { mobileKeep } from '@/utils/mobileCards';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -106,7 +107,7 @@ import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, shortDate, todayISO, req, dayFromQuery } from '@/utils/format';
+import { addDays, kip, readableDates, shortDate, todayISO, req, dayFromQuery } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -123,7 +124,15 @@ const vehicles = useLookup('vehicles');
 const today = todayISO();
 // Opened from a dashboard card: show that one day
 const linkDay = dayFromQuery(useRoute().query.date);
-const list = useList('/expenses', { date_from: linkDay || `${today.slice(0, 7)}-01`, date_to: linkDay || today, category_id: null, money_account_id: null, status: null });
+const router = useRouter();
+// Where an expense that another document made is voided
+function sourceOf(e) {
+  if (e.wash_payment_id) return { label: 'washPay.tab', to: { name: 'payroll', query: { tab: 'wash' } } };
+  if (e.payroll_id) return { label: 'payroll.tabMonth', to: { name: 'payroll', query: { tab: 'month' } } };
+  if (e.purchase_id) return { label: 'stock.tabPurchases', to: { name: 'stock', query: { tab: 'purchases' } } };
+  return null;
+}
+const list = useList('/expenses', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, category_id: null, money_account_id: null, status: null });
 
 // Strip above the table: every expense the filters match (void ones not counted)
 const sum = useListSum(list, '/expenses', (rows) => {
@@ -147,9 +156,8 @@ const headers = computed(() => mobileKeep([
   { title: t('expenses.description'), key: 'description', sortable: false },
   { title: t('expenses.paidFrom'), key: 'account', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
-  { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-], ['expense_date', 'description', 'amount', 'status']));
+], ['expense_date', 'description', 'amount']));
 
 const formOpen = ref(false);
 const saving = ref(false);

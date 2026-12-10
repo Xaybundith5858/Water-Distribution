@@ -99,7 +99,7 @@ async function pay(body, ctx) {
     const advances = await openAdvances(emp.id, period, t);
     const advanceTotal = advances.reduce((s, a) => s + a.amount, 0);
     const gross = wash.amount + salary + extra;
-    if (!gross) throw AppError.badRequest('Nothing to pay for this month');
+    if (!gross) throw AppError.badRequest('Nothing to pay for this month', { code: 'NOTHING_TO_PAY' });
     if (advanceTotal > gross) throw AppError.conflict('Advances are more than the pay of this month', { code: 'ADVANCE_EXCEEDS', advances: advanceTotal, gross });
     const net = gross - advanceTotal;
     if (net > 0 && !accountId) throw AppError.badRequest('money_account_id: the pay comes out of an account', { field: 'money_account_id' });
@@ -138,7 +138,7 @@ async function voidPayroll(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const p = await Payroll.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!p) throw AppError.notFound();
-    if (p.status !== 'PAID') throw AppError.conflict('Payslip is not paid');
+    if (p.status !== 'PAID') throw AppError.conflict('Payslip is not paid', { code: 'ALREADY_VOID' });
     const before = p.get({ plain: true });
     const expenses = await Expense.findAll({ where: { payroll_id: p.id, status: 'ACTIVE' }, transaction: t, lock: t.LOCK.UPDATE });
     for (const exp of expenses) {
@@ -192,7 +192,7 @@ async function voidAdvance(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const adv = await SalaryAdvance.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!adv) throw AppError.notFound();
-    if (adv.status === 'VOID') throw AppError.conflict('Advance is already void');
+    if (adv.status === 'VOID') throw AppError.conflict('Advance is already void', { code: 'ALREADY_VOID' });
     if (adv.payroll_id) throw AppError.conflict('Already deducted from a payslip: void the payslip first', { code: 'ADVANCE_DEDUCTED' });
     const before = adv.get({ plain: true });
     await ledger.moveMoney(t, ctx, { accountId: adv.money_account_id, amount: adv.amount, source: 'ADVANCE', refTable: 'salary_advances', refId: adv.id, note: `void: ${reason}`.slice(0, 255) });

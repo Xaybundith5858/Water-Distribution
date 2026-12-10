@@ -49,7 +49,7 @@
             <template #item.actions="{ item }">
               <span v-if="item.payroll" class="row-acts"><RowAction :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
               <span v-else-if="item.net_amount < 0" class="text-warning sub">{{ t('payroll.overAdvanced') }}</span>
-              <v-btn v-else size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
+              <v-btn v-else size="small" variant="outlined" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
             </template>
             <template #no-data>
               <EmptyState icon="mdi-account-cash-outline" :title="t('payroll.emptyTitle')" :body="t('payroll.emptyBody')" />
@@ -174,6 +174,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
 import AppTabs from '@/components/AppTabs.vue';
+import { useRoute } from 'vue-router';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
@@ -198,7 +199,8 @@ const empTitle = (e) => (e ? `${e.nickname} (${e.code})` : '');
 const today = todayISO();
 const thisMonth = monthISO();
 // Washers are paid by the tank whenever the owner pays, so that tab comes first; the month is for salaried staff
-const tab = ref('wash');
+// ?tab= opens a tab (links from expenses)
+const tab = ref(['wash', 'month', 'advances'].includes(useRoute().query.tab) ? useRoute().query.tab : 'wash');
 const washTab = ref(null);
 const period = ref(thisMonth);
 const shownPeriod = computed(() => `${period.value.slice(5)}/${period.value.slice(0, 4)}`);

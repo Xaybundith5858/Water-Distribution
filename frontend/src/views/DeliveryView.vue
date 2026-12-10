@@ -87,7 +87,8 @@ const notify = useNotifyStore();
 const formOpen = ref(false);
 const carryCount = ref(0);
 const today = todayISO();
-const list = useList('/delivery/runs', { date_from: addDays(today, -13), date_to: addDays(today, 7), status: null });
+// last 7 days like every list, plus runs planned ahead
+const list = useList('/delivery/runs', { date_from: addDays(today, -6), date_to: addDays(today, 7), status: null });
 
 // Strip above the table: every trip the filters match
 const listSum = useListSum(list, '/delivery/runs', (rows) => {

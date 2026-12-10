@@ -131,10 +131,11 @@ import { useListSum } from '@/composables/useListSum';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
 import AppTabs from '@/components/AppTabs.vue';
+import { useRoute } from 'vue-router';
 import EmptyState from '@/components/EmptyState.vue';
 import PurchasesTab from '@/components/stock/PurchasesTab.vue';
 import FullTanksCard from '@/components/stock/FullTanksCard.vue';
-import { qty, shortDate, todayISO } from '@/utils/format';
+import { addDays, qty, shortDate, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -149,7 +150,8 @@ const today = todayISO();
 
 const canAdjust = computed(() => auth.can('stock.manage'));
 const canBuy = computed(() => auth.can('purchases.manage'));
-const tab = ref('onhand');
+// ?tab= opens a tab (links from expenses)
+const tab = ref(['onhand', 'movements', 'purchases'].includes(useRoute().query.tab) ? useRoute().query.tab : 'onhand');
 const purchases = ref(null);
 const fullTanks = ref(null); // empties at the plant change with the TANK20 count
 
@@ -168,7 +170,7 @@ async function loadOverview() {
   }
 }
 
-const moves = useList('/stock/movements', { product_id: null, type: null, date_from: null, date_to: null });
+const moves = useList('/stock/movements', { product_id: null, type: null, date_from: addDays(todayISO(), -6), date_to: todayISO() });
 
 // Strip above the movements: count always; in / out only for one product (units differ between products)
 const listSum = useListSum(moves, '/stock/movements', (rows) => ({

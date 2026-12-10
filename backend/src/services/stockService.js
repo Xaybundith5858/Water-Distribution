@@ -52,7 +52,7 @@ async function adjust(body, ctx) {
   const productId = v.id(b.product_id, 'product_id');
   const qty = v.int(b.qty, 'qty', { min: mode === 'DAMAGE' ? 1 : 0, max: 10000000 });
   const date = v.date(b.date, 'date', { optional: true }) || todayVientiane();
-  if (date > todayVientiane()) throw AppError.badRequest('date: cannot be in the future', { field: 'date' });
+  if (date > todayVientiane()) throw AppError.badRequest('date: cannot be in the future', { code: 'FUTURE_DATE', field: 'date' });
   const note = v.str(b.note, 'note', { optional: mode !== 'DAMAGE', max: 255 });
 
   return sequelize.transaction(async (t) => {
@@ -127,7 +127,7 @@ function purchaseInput(b) {
       unit_cost: v.lak(it?.unit_cost, `items[${i}].unit_cost`, { max: 1000000000 }),
     })),
   };
-  if (input.purchased_at > todayVientiane()) throw AppError.badRequest('purchased_at: cannot be in the future', { field: 'purchased_at' });
+  if (input.purchased_at > todayVientiane()) throw AppError.badRequest('purchased_at: cannot be in the future', { code: 'FUTURE_DATE', field: 'purchased_at' });
   if (new Set(input.items.map((it) => it.product_id)).size !== input.items.length) throw AppError.badRequest('items: each product once');
   if (input.currency !== 'LAK' && !input.foreign_amount) throw AppError.badRequest('foreign_amount: required when paid in THB or USD', { field: 'foreign_amount' });
   if (input.currency === 'LAK') input.foreign_amount = null;
@@ -186,7 +186,7 @@ async function voidPurchase(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const purchase = await Purchase.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!purchase) throw AppError.notFound();
-    if (purchase.status === 'VOID') throw AppError.conflict('Purchase is already void');
+    if (purchase.status === 'VOID') throw AppError.conflict('Purchase is already void', { code: 'ALREADY_VOID' });
     const items = await PurchaseItem.findAll({ where: { purchase_id: purchase.id }, include: [{ model: Product, as: 'product', attributes: ['kind'] }], transaction: t });
     const tanksBack = items.filter((it) => it.product?.kind === 'TANK').reduce((s, it) => s + it.qty, 0);
     await tankStock.needEmpties(t, tanksBack, 'voiding the tanks bought');

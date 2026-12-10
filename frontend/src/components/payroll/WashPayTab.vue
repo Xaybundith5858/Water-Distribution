@@ -18,7 +18,7 @@
       <template #item.qty_x100="{ item }"><span class="num">{{ share(item.qty_x100) }}</span></template>
       <template #item.amount="{ item }"><strong class="num">{{ kip(item.amount) }}</strong></template>
       <template #item.actions="{ item }">
-        <v-btn size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>
+        <v-btn size="small" variant="outlined" color="primary" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>
       </template>
       <template #no-data>
         <EmptyState icon="mdi-water-check-outline" :title="t('washPay.emptyTitle')" :body="t('washPay.emptyBody')" />

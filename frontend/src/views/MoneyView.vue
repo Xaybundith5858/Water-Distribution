@@ -180,7 +180,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, monthISO, shortDateTime, todayISO, req } from '@/utils/format';
+import { addDays, kip, shortDateTime, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
@@ -222,7 +222,7 @@ async function loadSummary() {
 }
 onMounted(loadSummary);
 
-const moves = useList(() => `/money/accounts/${selectedId.value}/movements`, { date_from: `${monthISO()}-01`, date_to: todayISO() }); // this month by default; clear the dates to see everything
+const moves = useList(() => `/money/accounts/${selectedId.value}/movements`, { date_from: addDays(todayISO(), -6), date_to: todayISO() }); // last 7 days like every list; clear the dates to see everything
 // In / out for the dates picked (all dates when empty); the balance column comes from the API (balance_after)
 const moveSum = useListSum(moves, () => `/money/accounts/${selectedId.value}/movements`, (rows) => ({
   count: rows.length,

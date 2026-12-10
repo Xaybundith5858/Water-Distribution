@@ -33,7 +33,7 @@ function parseInput(body) {
 // Agents pay "for N tanks": the amount is N x their current FILL price
 async function amountForTanks(customerId, tankCount, onDate, t) {
   const fill = await Product.findOne({ where: { kind: 'FILL', is_active: true, is_sellable: true }, order: [['id', 'ASC']], transaction: t });
-  if (!fill) throw AppError.conflict('No active FILL product to price the tanks');
+  if (!fill) throw AppError.conflict('No active FILL product to price the tanks', { code: 'SETUP_MISSING' });
   const price = await priceFor(customerId, fill, onDate, t);
   if (price === 0) throw AppError.conflict(`No price set for "${fill.name}" for this customer`, { code: 'PRICE_NOT_SET' });
   return tankCount * price;
@@ -121,7 +121,7 @@ async function voidPayment(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const payment = await Payment.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE, include: [{ model: PaymentAllocation, as: 'allocations' }] });
     if (!payment) throw AppError.notFound();
-    if (payment.status === 'VOID') throw AppError.conflict('Payment is already void');
+    if (payment.status === 'VOID') throw AppError.conflict('Payment is already void', { code: 'ALREADY_VOID' });
     const before = payment.get({ plain: true });
 
     for (const alloc of payment.allocations) {

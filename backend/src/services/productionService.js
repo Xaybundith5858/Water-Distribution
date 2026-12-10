@@ -135,7 +135,7 @@ async function create(body, ctx) {
     }
     if (input.caps_used > 0) {
       const cap = await capProduct(t);
-      if (!cap) throw AppError.conflict('No tracked CAP product to take caps from');
+      if (!cap) throw AppError.conflict('No tracked CAP product to take caps from', { code: 'SETUP_MISSING' });
       await ledger.moveStock(t, ctx, { productId: cap.id, qty: -input.caps_used, type: 'PRODUCE_USE', refTable: 'production_batches', refId: batch.id, note: batchNo });
     }
     await audit.log(ctx, { action: 'CREATE', table: 'production_batches', recordId: batch.id, after: { ...batch.get({ plain: true }), lines: input.lines, workers: ordered.map((e, i) => ({ employee_id: e.id, share_qty_x100: shares[i], wage_amount: wages[i] })) } }, t);
@@ -149,7 +149,7 @@ async function voidBatch(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const batch = await ProductionBatch.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!batch) throw AppError.notFound();
-    if (batch.status === 'VOID') throw AppError.conflict('Batch is already void');
+    if (batch.status === 'VOID') throw AppError.conflict('Batch is already void', { code: 'ALREADY_VOID' });
     // Wages already paid out through a payroll cannot be pulled back by voiding the batch
     const workers = await ProductionWorker.findAll({ where: { batch_id: batch.id }, transaction: t });
     if (workers.some((w) => w.wash_payment_id)) throw AppError.conflict('Wash wages of this record are already paid: void the wash payment first', { code: 'WASH_PAID' });
@@ -202,7 +202,7 @@ async function list(query, { limit, offset }) {
 async function reconcile(query) {
   const from = v.date(query.date_from, 'date_from');
   const to = v.date(query.date_to, 'date_to');
-  if (to < from) throw AppError.badRequest('date_to: must not be before date_from');
+  if (to < from) throw AppError.badRequest('date_to: must not be before date_from', { code: 'DATE_ORDER', field: 'date_to' });
   const rows = await sequelize.query(
     `SELECT d.day,
             COALESCE(w.washed, 0) AS washed,

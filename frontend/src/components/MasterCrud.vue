@@ -47,7 +47,10 @@
         </span>
       </template>
       <template #no-data>
-        <EmptyState :icon="icon" :title="t('master.empty')" :body="canWrite ? t('master.emptyBody') : ''" />
+        <EmptyState v-if="filtered" icon="mdi-magnify" :title="list.filters.q ? t('master.noMatchQ', { q: list.filters.q }) : t('master.noMatch')" :body="t('master.noMatchBody')">
+          <v-btn variant="tonal" color="primary" class="mt-2" @click="clearFilters">{{ t('master.clearSearch') }}</v-btn>
+        </EmptyState>
+        <EmptyState v-else :icon="icon" :title="t('master.empty')" :body="canWrite ? t('master.emptyBody') : ''" />
       </template>
     </v-data-table-server>
 
@@ -155,6 +158,14 @@ const formKey = ref(0);
 const list = useList(`/master/${props.entity}`, { q: '', active: 'true', ...Object.fromEntries(props.fields.filter((f) => f.filter).map((f) => [f.key, null])) });
 onMounted(list.load);
 
+// A search or filter that finds nothing is not "no data yet"
+const filterKeys = props.fields.filter((f) => f.filter).map((f) => f.key);
+const filtered = computed(() => !!list.filters.q || filterKeys.some((k) => list.filters[k] != null && list.filters[k] !== ''));
+function clearFilters() {
+  search.value = '';
+  list.filters.q = '';
+  filterKeys.forEach((k) => { list.filters[k] = null; });
+}
 // Debounce typing in the search box
 const search = ref('');
 let timer = null;

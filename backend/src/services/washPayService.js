@@ -104,7 +104,7 @@ async function voidPayment(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const p = await WashPayment.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!p) throw AppError.notFound();
-    if (p.status === 'VOID') throw AppError.conflict('Wash payment is already void');
+    if (p.status === 'VOID') throw AppError.conflict('Wash payment is already void', { code: 'ALREADY_VOID' });
     // Wages of a month settled by a payslip since then could never be paid again: void that payslip first
     const [{ settled }] = await sequelize.query(
       `SELECT COUNT(*) AS settled FROM production_workers w JOIN production_batches b ON b.id = w.batch_id

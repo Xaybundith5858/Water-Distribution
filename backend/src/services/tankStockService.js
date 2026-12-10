@@ -182,7 +182,7 @@ async function voidIntake(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const intake = await TankIntake.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!intake) throw AppError.notFound();
-    if (intake.status === 'VOID') throw AppError.conflict('Intake is already void');
+    if (intake.status === 'VOID') throw AppError.conflict('Intake is already void', { code: 'ALREADY_VOID' });
     const before = intake.get({ plain: true });
     await reverse(t, ctx, 'tank_intakes', intake.id, `void ${intake.intake_no}`);
     await intake.update({ status: 'VOID', void_reason: reason, voided_at: new Date(), voided_by: ctx.user.id }, { transaction: t });

@@ -143,7 +143,7 @@ import { useFunds } from '@/composables/useFunds';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { kip, qty, shortDate, todayISO, req } from '@/utils/format';
+import { addDays, kip, qty, shortDate, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -158,7 +158,7 @@ const categories = useLookup('expense-categories');
 const accounts = useLookup('money-accounts');
 const products = useLookup('products');
 
-const list = useList('/purchases', { date_from: `${today.slice(0, 7)}-01`, date_to: today, supplier_id: null, status: null });
+const list = useList('/purchases', { date_from: addDays(today, -6), date_to: today, supplier_id: null, status: null });
 
 // Strip above the table: every purchase the filters match (void ones not counted)
 const listSum = useListSum(list, '/purchases', (rows) => {

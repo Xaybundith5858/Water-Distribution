@@ -23,6 +23,12 @@ export function useFormCheck(rules) {
     if (now && note && notify.show && notify.text === note) notify.show = false;
     if (now) note = '';
   });
+  // ...and counts down while the user fills them in ("3 fields" -> "1 field"), so it never shows a stale number
+  watch(() => (tried.value && note ? problems.value.length : -1), (n, before) => {
+    if (n <= 0 || n === before || !notify.show || notify.text !== note) return;
+    note = t('check.summary', { n });
+    notify.text = note;
+  });
 
   const text = (v) => {
     if (typeof v === 'string') return t(v.includes('.') ? v : `check.${v}`);

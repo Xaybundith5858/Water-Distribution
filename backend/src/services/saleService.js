@@ -74,7 +74,7 @@ async function buildLines(input, t, { lock, ctx }) {
   }
 
   const subtotal = lines.reduce((s, l) => s + l.line_total, 0);
-  if (input.discount > subtotal) throw AppError.badRequest('discount: cannot exceed the subtotal');
+  if (input.discount > subtotal) throw AppError.badRequest('discount: cannot exceed the subtotal', { code: 'DISCOUNT_OVER', field: 'discount' });
   const total = subtotal - input.discount;
   const tanks = await tankSwap(customer, lines, input.tanks_returned, t);
   // Agents: their own tanks left at the plant before and after this pickup (below zero = a drop-off not recorded)
@@ -232,7 +232,7 @@ async function voidSale(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const sale = await Sale.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE, include: [{ model: SaleItem, as: 'items' }] });
     if (!sale) throw AppError.notFound();
-    if (sale.status === 'VOID') throw AppError.conflict('Sale is already void');
+    if (sale.status === 'VOID') throw AppError.conflict('Sale is already void', { code: 'ALREADY_VOID' });
     if (sale.paid_amount > 0) throw AppError.conflict('Void the payments on this sale first', { code: 'HAS_PAYMENTS' });
     const before = sale.get({ plain: true });
     // Voiding gives back what the bill moved; refused when those tanks were used since (e.g. its empties washed)

@@ -97,7 +97,7 @@ async function setManual(body, ctx) {
     const agent = await Customer.findByPk(data.customer_id, { transaction: t });
     if (!agent || agent.category !== 'AGENT') throw AppError.badRequest('customer_id: not an agent');
     const existing = await BonusPeriod.findOne({ where: { customer_id: data.customer_id, period: data.period }, transaction: t, lock: t.LOCK.UPDATE });
-    if (existing && existing.used_qty > data.entitled_qty) throw AppError.conflict(`Already used ${existing.used_qty} free tanks this month`);
+    if (existing && existing.used_qty > data.entitled_qty) throw AppError.conflict(`Already used ${existing.used_qty} free tanks this month`, { code: 'BONUS_USED', qty: existing.used_qty });
     const before = existing ? existing.get({ plain: true }) : null;
     const fields = { entitled_qty: data.entitled_qty, base_qty: data.base_qty, bonus_bp: agent.bonus_bp, status: 'OPEN' };
     const row = existing ? await existing.update(fields, { transaction: t }) : await BonusPeriod.create({ customer_id: data.customer_id, period: data.period, ...fields }, { transaction: t });

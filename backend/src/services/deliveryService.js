@@ -205,7 +205,7 @@ async function createRun(body, ctx) {
       if (!from) throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
       const owed = from.status === 'DELIVERED' && from.qty_owed > 0;
       const taken = await DeliveryStop.count({ where: { carried_from_id: from.id }, transaction: t });
-      if (taken) throw AppError.conflict(`carry_ids: stop ${carryId} is already on another run`);
+      if (taken) throw AppError.conflict(`carry_ids: stop ${carryId} is already on another run`, { code: 'STOP_TAKEN' });
       // Same rule as the carry-over list: still waiting and the customer's latest stop
       const waiting = await DeliveryStop.count({ where: { ...WAITING(), id: { ...WAITING().id, [Op.eq]: from.id } }, transaction: t });
       if (!waiting) throw AppError.badRequest(`carry_ids: stop ${carryId} is not waiting to be carried`);
@@ -395,7 +395,7 @@ async function voidRun(runId, body, ctx) {
   const reason = v.str((body || {}).reason, 'reason');
   await sequelize.transaction(async (t) => {
     const run = await lockRun(t, runId, { open: false });
-    if (run.status === 'VOID') throw AppError.conflict('Run is already void');
+    if (run.status === 'VOID') throw AppError.conflict('Run is already void', { code: 'ALREADY_VOID' });
     const delivered = await DeliveryStop.count({ where: { run_id: run.id, status: 'DELIVERED' }, transaction: t });
     if (delivered) throw AppError.conflict('Void the bills of this run first', { code: 'HAS_SALES' });
     const before = run.get({ plain: true });

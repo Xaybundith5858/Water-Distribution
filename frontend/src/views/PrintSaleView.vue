@@ -36,7 +36,7 @@
       <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }} {{ t('common.kip') }}</span></div>
       <div class="row"><span>{{ t('sales.paid') }}</span><span>{{ kip(sale.paid_amount) }}</span></div>
       <div class="row"><span>{{ t('sales.balance') }}</span><span>{{ kip(sale.balance_due) }}</span></div>
-      <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter') }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
+      <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter', { date: shortDate(todayISO()) }) }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
       <div class="rule" />
 
       <div class="row small"><span>{{ t('print.cashier') }}</span><span>{{ sale.creator?.username }} · {{ shortDateTime(sale.createdAt) }}</span></div>
@@ -53,7 +53,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useApiError } from '@/composables/useApiError';
-import { kip, phoneText, qty, shortDate, shortDateTime } from '@/utils/format';
+import { kip, phoneText, qty, shortDate, shortDateTime, todayISO } from '@/utils/format';
 
 const { t } = useI18n();
 const route = useRoute();

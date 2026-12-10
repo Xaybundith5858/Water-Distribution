@@ -7,7 +7,10 @@ class AppError extends Error {
     this.details = details;
   }
 
-  static badRequest(message, details) { return new AppError(400, 'BAD_REQUEST', message, details); }
+  static badRequest(message, details) {
+    const { code = 'BAD_REQUEST', ...rest } = details || {};
+    return new AppError(400, code, message, Object.keys(rest).length ? rest : undefined);
+  }
   static unauthorized(message = 'Login required') { return new AppError(401, 'UNAUTHORIZED', message); }
   static forbidden(message = 'No permission') { return new AppError(403, 'FORBIDDEN', message); }
   static notFound(message = 'Not found') { return new AppError(404, 'NOT_FOUND', message); }

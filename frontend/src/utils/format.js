@@ -20,6 +20,12 @@ export function todayISO(date = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(date);
 }
 
+// Text the system wrote (expense descriptions): ISO dates read as DD/MM/YYYY, "a..b" as "a – b", 2026-11 as 11/2026
+export const readableDates = (s) => (s || '')
+  .replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1')
+  .replace(/\b(\d{4})-(\d{2})\b/g, '$2/$1')
+  .replace(/(\d{2}\/\d{2}\/\d{4})\.\.(\d{2}\/\d{2}\/\d{4})/g, '$1 – $2');
+
 // Hour of the day in Laos (0-23)
 export const laoHour = (date = new Date()) => Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(date));
 

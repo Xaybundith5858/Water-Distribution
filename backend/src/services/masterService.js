@@ -74,7 +74,7 @@ const ENTITIES = {
     async beforeUpdate(row, data, t) {
       if (data.category && data.category !== row.category) {
         const used = await m.Sale.count({ where: { customer_id: row.id }, transaction: t });
-        if (used) throw AppError.conflict('Cannot change category of a customer that already has sales');
+        if (used) throw AppError.conflict('Cannot change category of a customer that already has sales', { code: 'CUSTOMER_HAS_SALES' });
       }
     },
   },
@@ -97,11 +97,11 @@ const ENTITIES = {
     }),
     async beforeUpdate(row, data, t) {
       if (data.track_stock === false && row.track_stock && row.stock_qty !== 0) {
-        throw AppError.conflict('Stock must be 0 before turning off stock tracking');
+        throw AppError.conflict('Stock must be 0 before turning off stock tracking', { code: 'STOCK_NOT_ZERO' });
       }
       if (data.kind && data.kind !== row.kind) {
         const used = await m.SaleItem.count({ where: { product_id: row.id }, transaction: t });
-        if (used) throw AppError.conflict('Cannot change kind of a product that has been sold');
+        if (used) throw AppError.conflict('Cannot change kind of a product that has been sold', { code: 'PRODUCT_SOLD' });
       }
     },
   },
@@ -140,7 +140,7 @@ const ENTITIES = {
       is_active: v.bool(b.is_active, 'is_active', { optional: true }),
     }),
     async beforeUpdate(row, data) {
-      if (row.is_system && data.code && data.code !== row.code) throw AppError.conflict('System category codes cannot change');
+      if (row.is_system && data.code && data.code !== row.code) throw AppError.conflict('System category codes cannot change', { code: 'SYSTEM_CODE_LOCKED' });
     },
   },
   'money-accounts': {
@@ -159,8 +159,8 @@ const ENTITIES = {
       is_active: v.bool(b.is_active, 'is_active', { optional: true }),
     }),
     async beforeUpdate(row, data) {
-      if (data.type && data.type !== row.type && row.balance !== 0) throw AppError.conflict('Balance must be 0 before changing account type');
-      if (data.is_active === false && row.balance !== 0) throw AppError.conflict('Move the balance out before deactivating this account');
+      if (data.type && data.type !== row.type && row.balance !== 0) throw AppError.conflict('Balance must be 0 before changing account type', { code: 'BALANCE_NOT_ZERO' });
+      if (data.is_active === false && row.balance !== 0) throw AppError.conflict('Move the balance out before deactivating this account', { code: 'BALANCE_NOT_ZERO' });
     },
   },
   // Province > district > village. Who manages customers may add the places they need.

@@ -12,8 +12,8 @@ const todayVientiane = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/
 function range(query, { maxDays = 1100 } = {}) {
   const from = v.date(query.date_from, 'date_from');
   const to = v.date(query.date_to, 'date_to');
-  if (to < from) throw AppError.badRequest('date_to: must not be before date_from');
-  if ((new Date(to) - new Date(from)) / 86400000 > maxDays) throw AppError.badRequest(`date range: at most ${maxDays} days`);
+  if (to < from) throw AppError.badRequest('date_to: must not be before date_from', { code: 'DATE_ORDER', field: 'date_to' });
+  if ((new Date(to) - new Date(from)) / 86400000 > maxDays) throw AppError.badRequest(`date range: at most ${maxDays} days`, { code: 'RANGE_TOO_LONG', max: maxDays });
   return { from, to };
 }
 

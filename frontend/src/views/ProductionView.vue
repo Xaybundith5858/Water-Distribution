@@ -89,7 +89,7 @@
         </div>
         <ErrorState v-if="wages.error" :message="wages.error" class="ma-4" @retry="loadWages()" />
         <v-data-table :headers="wageHeaders" :items="wages.rows" :loading="wages.loading" :items-per-page="-1" hide-default-footer density="comfortable">
-          <template #item.share_qty_x100="{ value }"><span class="num">{{ share(value) }}</span></template>
+          <template #item.share_qty_x100="{ value }"><span class="num">{{ shareTanks(value) }}</span></template>
           <template #item.wage_amount="{ value }"><span class="num">{{ kip(value) }}</span></template>
           <template #no-data>
             <EmptyState icon="mdi-account-cash-outline" :title="t('production.wagesEmpty')" :body="t('production.wagesEmptyBody')" />
@@ -196,7 +196,7 @@
             <tbody>
               <tr v-for="w in openBatch.workers" :key="w.id">
                 <td>{{ w.employee.nickname }}</td>
-                <td class="num">{{ share(w.share_qty_x100) }}</td>
+                <td class="num">{{ shareTanks(w.share_qty_x100) }}</td>
                 <td class="num">{{ kip(w.wage_amount) }}</td>
               </tr>
             </tbody>
@@ -232,7 +232,7 @@ import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { addDays, kip, laoHour, monthISO, qty, share, shortDate, todayISO, req } from '@/utils/format';
+import { addDays, kip, laoHour, monthISO, qty, shareTanks, shortDate, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -447,7 +447,7 @@ const overEmpties = computed(() => {
   return strict.value && n > plantEmpty.value ? t('production.overEmpties', { n: qty(Math.max(0, plantEmpty.value)), qty: qty(n) }) : '';
 });
 const splitHint = computed(() => (countMode.value === 'together' && form.worker_ids.length > 1 && rowTotal.value
-  ? t('production.splitHint', { n: form.worker_ids.length, each: share(Math.floor((rowTotal.value * 100) / form.worker_ids.length)) })
+  ? t('production.splitHint', { n: form.worker_ids.length, each: shareTanks(Math.floor((rowTotal.value * 100) / form.worker_ids.length)) })
   : ''));
 
 // Caps come out of the first tracked CAP product (same rule as the API); only shown to roles that see stock

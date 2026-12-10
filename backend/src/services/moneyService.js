@@ -66,7 +66,7 @@ async function voidTransfer(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const tr = await MoneyTransfer.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!tr) throw AppError.notFound();
-    if (tr.status === 'VOID') throw AppError.conflict('Transfer is already void');
+    if (tr.status === 'VOID') throw AppError.conflict('Transfer is already void', { code: 'ALREADY_VOID' });
     const before = tr.get({ plain: true });
     const legs = [{ accountId: tr.from_account_id, amount: tr.amount }, { accountId: tr.to_account_id, amount: -tr.amount }].sort((a, c) => a.accountId - c.accountId);
     for (const leg of legs) {
@@ -201,8 +201,8 @@ async function voidExpense(id, body, ctx) {
   await sequelize.transaction(async (t) => {
     const exp = await Expense.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!exp) throw AppError.notFound();
-    if (exp.status === 'VOID') throw AppError.conflict('Expense is already void');
-    if (exp.payroll_id || exp.wash_payment_id || exp.purchase_id || exp.debt_transaction_id) throw AppError.conflict('Void the payroll, wash payment, purchase or debt payment this expense came from');
+    if (exp.status === 'VOID') throw AppError.conflict('Expense is already void', { code: 'ALREADY_VOID' });
+    if (exp.payroll_id || exp.wash_payment_id || exp.purchase_id || exp.debt_transaction_id) throw AppError.conflict('Void the payroll, wash payment, purchase or debt payment this expense came from', { code: 'VOID_AT_SOURCE' });
     const before = exp.get({ plain: true });
     await ledger.moveMoney(t, ctx, { accountId: exp.money_account_id, amount: exp.amount, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: `void ${exp.expense_no}` });
     await exp.update({ status: 'VOID', void_reason: reason }, { transaction: t });

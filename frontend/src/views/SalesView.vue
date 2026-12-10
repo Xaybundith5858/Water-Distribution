@@ -34,7 +34,7 @@
           :items="list.rows.value"
           :items-length="list.total.value"
           :loading="list.loading.value"
-          class="row-click"
+          class="row-click compact-cards"
           density="comfortable"
           @click:row="(_, { item }) => (openId = item.id)"
         >

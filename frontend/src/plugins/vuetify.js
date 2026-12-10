@@ -54,6 +54,7 @@ export default createVuetify({
     VCard: { rounded: 'lg', elevation: 0, border: true },
     VTextField: { variant: 'outlined', density: 'compact', color: 'primary' },
     VSelect: { variant: 'outlined', density: 'compact', color: 'primary' },
+    VTextarea: { variant: 'outlined', density: 'compact', color: 'primary' },
     VAutocomplete: { variant: 'outlined', density: 'compact', color: 'primary' },
     VDataTable: { mobileBreakpoint: 'sm' },
     VDataTableServer: { mobileBreakpoint: 'sm' },
