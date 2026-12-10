@@ -11,7 +11,7 @@
           <template v-if="revChange !== null"> · <span :class="revChange >= 0 ? 'up' : 'down'">{{ revChange >= 0 ? '▲' : '▼' }} {{ Math.abs(revChange) }}%</span> {{ t('reports.vsPrev', { range: rangeText(prev) }) }}</template>
         </KpiCard>
         <KpiCard :label="t('reports.fillOut')" :value="qty(data.totals.fill_out)" :unit="t('common.tanks')" :icon="ICON.wash" tone="info" :empty="!data.totals.fill_out">
-          {{ t('reports.fillSplit', { charged: qty(data.totals.fill_charged), bonus: qty(data.totals.fill_bonus) }) }}
+          {{ t('reports.fillSplit', { charged: qty(data.totals.fill_charged), bonus: qty(data.totals.fill_bonus), gift: qty(fillGift) }) }}
         </KpiCard>
         <KpiCard :label="t('reports.owingInRange')" :value="kip(data.totals.owing)" :unit="t('common.kip')" :icon="ICON.receivables" tone="error" :alert="data.totals.owing > 0" :empty="!data.totals.owing">
           {{ t('reports.customersN', { n: qty(owingCustomers) }) }}
@@ -41,6 +41,7 @@
               <th class="num sortable" @click="cs.by('bills')">{{ t('reports.bills') }} <v-icon :icon="cs.icon('bills')" size="14" /></th>
               <th class="num sortable" @click="cs.by('fill_out')">{{ t('reports.fillOut') }} <v-icon :icon="cs.icon('fill_out')" size="14" /></th>
               <th class="num">{{ t('reports.bonus') }}</th>
+              <th class="num">{{ t('reports.gift') }}</th>
               <th class="num sortable" @click="cs.by('revenue')">{{ t('reports.revenue') }} <v-icon :icon="cs.icon('revenue')" size="14" /></th>
               <th class="num sortable" @click="cs.by('owing')">{{ t('reports.owing') }} <v-icon :icon="cs.icon('owing')" size="14" /></th>
             </tr>
@@ -51,6 +52,7 @@
               <td class="num">{{ qty(c.bills) }}</td>
               <td class="num">{{ c.fill_out ? qty(c.fill_out) : '' }}</td>
               <td class="num">{{ c.fill_bonus ? qty(c.fill_bonus) : '' }}</td>
+              <td class="num">{{ c.gift ? qty(c.gift) : '' }}</td>
               <td class="num">{{ kip(c.revenue) }}</td>
               <td class="num" :class="{ 'text-error': c.owing > 0 }">{{ c.owing ? kip(c.owing) : '' }}</td>
             </tr>
@@ -61,6 +63,7 @@
               <td class="num">{{ qty(data.totals.bills) }}</td>
               <td class="num">{{ qty(data.totals.fill_out) }}</td>
               <td class="num">{{ data.totals.fill_bonus ? qty(data.totals.fill_bonus) : '' }}</td>
+              <td class="num">{{ data.totals.gift ? qty(data.totals.gift) : '' }}</td>
               <td class="num">{{ kip(data.totals.revenue) }}</td>
               <td class="num">{{ data.totals.owing ? kip(data.totals.owing) : '' }}</td>
             </tr>
@@ -129,6 +132,8 @@ const prev = computed(() => (range.from && range.to ? previousRange(range) : { f
 const { data: before } = useReport(() => url(prev.value));
 const revChange = computed(() => (data.value && before.value ? change(data.value.totals.revenue, before.value.totals.revenue) : null));
 
+// Fill tanks given free (not bonus): out = charged + bonus + gift
+const fillGift = computed(() => Math.max(0, data.value.totals.fill_out - data.value.totals.fill_charged - data.value.totals.fill_bonus));
 const owingCustomers = computed(() => data.value.customers.filter((c) => c.owing > 0).length);
 // Display only: whole kip, rounded
 const avgBill = computed(() => (data.value.totals.bills ? Math.round(data.value.totals.revenue / data.value.totals.bills) : 0));
@@ -153,8 +158,8 @@ defineExpose({
   csv: () => ({
     name: `sales-${range.from}_${range.to}`,
     rows: [
-      [t('sales.customer'), t('reports.bills'), t('reports.fillOut'), t('reports.bonus'), t('reports.revenue'), t('reports.owing')],
-      ...(data.value?.customers || []).map((c) => [`${c.name} (${c.code})`, c.bills, c.fill_out, c.fill_bonus, c.revenue, c.owing]),
+      [t('sales.customer'), t('reports.bills'), t('reports.fillOut'), t('reports.bonus'), t('reports.gift'), t('reports.revenue'), t('reports.owing')],
+      ...(data.value?.customers || []).map((c) => [`${c.name} (${c.code})`, c.bills, c.fill_out, c.fill_bonus, c.gift, c.revenue, c.owing]),
     ],
   }),
 });

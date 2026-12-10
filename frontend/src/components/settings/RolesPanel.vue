@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div :class="{ 'has-save-bar': dirty }">
     <div class="filter-bar">
       <p class="text-muted hint">{{ t('roles.hint') }}</p>
       <v-spacer />
@@ -43,17 +43,26 @@
         </tbody>
       </table>
     </div>
+    <!-- With unsaved ticks the save buttons stay fixed at the bottom of the screen, right of the sidebar (the table is long) -->
+    <div v-if="dirty" class="sticky-save" :style="{ left: mdAndUp ? '244px' : '0' }">
+      <span class="text-muted">{{ t('roles.unsaved', { n: changedIds.length }) }}</span>
+      <v-spacer />
+      <v-btn variant="text" :disabled="saving" @click="reset">{{ t('roles.undo') }}</v-btn>
+      <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :loading="saving" @click="save">{{ t('common.save') }}</v-btn>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
 
 const { t, te } = useI18n();
+const { mdAndUp } = useDisplay();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 
@@ -134,6 +143,24 @@ async function save() {
 </script>
 
 <style scoped>
+.has-save-bar {
+  padding-bottom: 72px;
+}
+.sticky-save {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  box-shadow: 0 -4px 12px rgb(15 27 45 / 0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+  font-size: var(--fs-sm);
+}
 .hint {
   font-size: var(--fs-sm);
   margin: 0;

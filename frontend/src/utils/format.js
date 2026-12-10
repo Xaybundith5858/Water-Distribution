@@ -54,3 +54,14 @@ export const req = (label) => `${label} *`;
 
 // A ?date=YYYY-MM-DD from a link (the dashboard cards), or null
 export const dayFromQuery = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+// Display only: Lao numbers in groups (020 5555 1234, 021 123 456, +856 20 5555 1234); anything else as typed
+export function phoneText(v) {
+  if (!v) return '';
+  const d = String(v).replace(/\D/g, '');
+  if (/^85620\d{8}$/.test(d)) return `+856 20 ${d.slice(5, 9)} ${d.slice(9)}`;
+  if (/^020\d{8}$/.test(d)) return `020 ${d.slice(3, 7)} ${d.slice(7)}`;
+  if (/^20\d{8}$/.test(d)) return `020 ${d.slice(2, 6)} ${d.slice(6)}`;
+  if (/^0\d{8}$/.test(d)) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  return String(v);
+}

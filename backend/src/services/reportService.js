@@ -182,6 +182,7 @@ async function salesSummary(query) {
             COUNT(DISTINCT s.id) AS bills,
             SUM(CASE WHEN p.kind = 'FILL' THEN si.qty_total ELSE 0 END) AS fill_out,
             SUM(CASE WHEN p.kind = 'FILL' AND si.free_reason = 'BONUS' THEN si.qty_free ELSE 0 END) AS fill_bonus,
+            SUM(CASE WHEN si.free_reason = 'GIFT' THEN si.qty_free ELSE 0 END) AS gift,
             SUM(si.qty_total) AS qty_all
        FROM sales s JOIN customers c ON c.id = s.customer_id
        JOIN sale_items si ON si.sale_id = s.id JOIN products p ON p.id = si.product_id
@@ -206,7 +207,7 @@ async function salesSummary(query) {
     date_to: to,
     days,
     customers: byCustomer
-      .map((c) => ({ customer_id: c.id, code: c.code, name: c.name, category: c.category, bills: n(c.bills), fill_out: n(c.fill_out), fill_bonus: n(c.fill_bonus), qty_all: n(c.qty_all), revenue: n(cm.get(c.id)?.revenue), owing: n(cm.get(c.id)?.owing) }))
+      .map((c) => ({ customer_id: c.id, code: c.code, name: c.name, category: c.category, bills: n(c.bills), fill_out: n(c.fill_out), fill_bonus: n(c.fill_bonus), gift: n(c.gift), qty_all: n(c.qty_all), revenue: n(cm.get(c.id)?.revenue), owing: n(cm.get(c.id)?.owing) }))
       .sort((a, b) => b.revenue - a.revenue),
     channels: byChannel.map((c) => ({ channel: c.channel, bills: n(c.bills), revenue: n(c.revenue) })),
     received: await receivedByMethod(from, to),

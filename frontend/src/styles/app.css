@@ -398,6 +398,16 @@ td .sub,
   padding-top: 7px !important;
   padding-bottom: 7px !important;
 }
+/* Tablets: tighter side padding so a 7–8 column table fits 768px without hiding the row buttons */
+@media (min-width: 600px) and (max-width: 1024px) {
+  .v-data-table .v-data-table__td,
+  .v-data-table .v-data-table__th,
+  .v-table td,
+  .v-table th {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
 
 /* Floating labels: Lao letters shrunk to 75% are hard to read, so labels shrink less and stay dark enough */
 .v-field {
@@ -636,6 +646,26 @@ tr:hover .row-act.v-btn,
 }
 .compact-cards tr.v-data-table__tr--mobile > td .v-data-table__td-title {
   font-weight: 400;
+  flex: none;
+  white-space: nowrap;
+}
+.compact-cards tr.v-data-table__tr--mobile > td .v-data-table__td-value {
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value > .cell-none) {
+  display: none;
+}
+.tel-link {
+  color: var(--c-primary);
+  text-decoration: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tel-link:hover,
+.tel-link:focus-visible {
+  text-decoration: underline;
 }
 .compact-cards tr.v-data-table__tr--mobile > td .v-data-table__td-title:not(:empty)::after {
   content: ':';
@@ -683,4 +713,38 @@ tr:hover .row-act.v-btn,
     min-height: 40px;
     min-width: 40px;
   }
+}
+
+/* Password eye: a 40px button inside the field (was a 24px icon) */
+.v-btn.pw-eye {
+  width: 40px !important;
+  max-width: none;
+  height: 40px !important;
+  margin-inline-end: -8px;
+  color: var(--c-text-muted);
+}
+.v-field__append-inner:has(> .pw-eye) {
+  width: auto !important;
+  flex: none;
+}
+
+/* Skip link: hidden until focused with the keyboard */
+.skip-link {
+  position: fixed;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 3000;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-primary);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+#main-content:focus {
+  outline: none;
 }

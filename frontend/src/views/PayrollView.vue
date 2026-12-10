@@ -4,15 +4,6 @@
       <v-btn color="primary" :variant="tab === 'advances' ? 'flat' : 'outlined'" prepend-icon="mdi-cash-minus" @click="advOpen = true">{{ t('payroll.newAdvance') }}</v-btn>
     </PageHeader>
 
-    <!-- The month's wage sheet; the wash tab has its own "still owed" total, so these cards show only with the month tab -->
-    <div v-if="tab === 'month'" class="kpis">
-      <KpiCard :label="t('payroll.gross')" :value="kip(gross)" :unit="t('common.kip')" icon="mdi-account-cash-outline" :empty="!gross" />
-      <KpiCard :label="t('payroll.advances')" :value="kip(data?.totals.advances)" :unit="t('common.kip')" icon="mdi-cash-minus" tone="warning" :empty="!data?.totals.advances" />
-      <KpiCard :label="t('payroll.toPay')" :value="kip(toPay)" :unit="t('common.kip')" icon="mdi-cash-clock" tone="info" :empty="!toPay">
-        <template v-if="paidNet">{{ t('payroll.paidSum', { n: kip(paidNet) }) }}</template>
-      </KpiCard>
-    </div>
-
     <v-card>
       <AppTabs v-model="tab" :label="t('nav.payroll')" :items="[{ value: 'wash', title: t('washPay.tab') }, { value: 'month', title: t('payroll.tabMonth') }, { value: 'advances', title: t('payroll.tabAdvances') }]" />
       <v-divider />
@@ -24,6 +15,13 @@
         <v-window-item value="month">
           <div class="filter-bar">
             <MonthField v-model="period" :label="t('payroll.period')" :max="thisMonth" density="compact" hide-details />
+          </div>
+          <!-- The month's totals live inside the month tab, so switching tabs never moves the tab bar -->
+          <div v-if="data" class="summary-strip" aria-live="polite">
+            <span>{{ t('payroll.gross') }}<b>{{ kip(gross) }}</b></span>
+            <span>{{ t('payroll.advances') }}<b>{{ data.totals.advances ? `− ${kip(data.totals.advances)}` : kip(0) }}</b></span>
+            <span>{{ t('payroll.toPay') }}<b>{{ kip(toPay) }}</b></span>
+            <span v-if="paidNet" class="text-muted">{{ t('payroll.paidSum', { n: kip(paidNet) }) }}</span>
           </div>
           <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
           <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
@@ -176,7 +174,6 @@ import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
 import AppTabs from '@/components/AppTabs.vue';
-import KpiCard from '@/components/KpiCard.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
@@ -355,12 +352,6 @@ function onChanged() {
 </script>
 
 <style scoped>
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-4);
-}
 .sub {
   font-size: var(--fs-xs);
   line-height: 1.4;
@@ -396,9 +387,6 @@ function onChanged() {
   color: rgb(var(--v-theme-error));
 }
 @media (max-width: 600px) {
-  .kpis {
-    grid-template-columns: 1fr;
-  }
   .grid-2 {
     grid-template-columns: 1fr;
   }

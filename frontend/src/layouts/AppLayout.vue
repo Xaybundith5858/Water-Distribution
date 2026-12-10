@@ -1,4 +1,6 @@
 <template>
+  <!-- keyboard users jump past the menu straight to the page -->
+  <a href="#main-content" class="skip-link">{{ t('ux.skipToContent') }}</a>
   <v-navigation-drawer v-model="drawer" :permanent="mdAndUp" width="244" class="sidebar">
     <div class="sidebar-brand">
       <div class="brand-mark"><v-icon icon="mdi-water" size="20" /></div>
@@ -58,7 +60,7 @@
   </v-app-bar>
 
   <v-main class="main">
-    <div class="page">
+    <div id="main-content" class="page" tabindex="-1">
       <router-view />
     </div>
   </v-main>

@@ -24,8 +24,10 @@
       <template v-for="c in columns" :key="c.key" #[`item.${c.key}`]="{ item }">
         <!-- one rule for empty cells: a zero amount stays blank (blankZero), missing text shows a dash -->
         <span v-if="c.blankZero && !item[c.key]" />
-        <span v-else-if="((c.format ? c.format(item, t) : item[c.key]) ?? '') === ''" class="text-muted" :aria-label="t('ux.none')">—</span>
+        <span v-else-if="((c.format ? c.format(item, t) : item[c.key]) ?? '') === ''" class="text-muted cell-none" :aria-label="t('ux.none')">—</span>
         <span v-else-if="c.type === 'lak'" class="num">{{ kip(item[c.key]) }}</span>
+        <!-- a phone number is a call link (drivers call from the list); the tap does not open the edit form -->
+        <a v-else-if="c.type === 'phone'" :href="`tel:${item[c.key]}`" class="tel-link" @click.stop>{{ phoneText(item[c.key]) }}</a>
         <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
         <!-- yes = green tick with a name for screen readers; no = a faint dash, so a blank cell is never ambiguous -->
         <v-icon v-else-if="c.type === 'bool' && item[c.key]" icon="mdi-check" size="18" color="success" :aria-label="t('ux.yes')" role="img" />
@@ -112,7 +114,7 @@ import { useList } from '@/composables/useList';
 import { useApiError } from '@/composables/useApiError';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
-import { kip } from '@/utils/format';
+import { kip, phoneText } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';

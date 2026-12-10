@@ -16,6 +16,8 @@ export function useApiError() {
       });
     }
     if (err.status === 403) return t('errors.FORBIDDEN');
+    // A server fault never shows its raw English text
+    if (err.status >= 500) return t('errors.SERVER_ERROR');
     return err.message || t('errors.UNKNOWN');
   };
 }

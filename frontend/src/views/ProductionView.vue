@@ -60,8 +60,8 @@
         <ErrorState v-if="rec.error" :message="rec.error" class="ma-4" @retry="loadRec()" />
         <v-data-table :headers="recHeaders" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.date="{ value }">{{ shortDate(value) }}</template>
-          <template #item.washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
-          <template #item.tanks_out="{ value }"><span class="num">{{ qty(value) }}</span></template>
+          <template #item.washed="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
+          <template #item.tanks_out="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_water="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_free="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.diff="{ value }"><span class="num" :class="value === 0 ? 'text-success' : 'text-warning'">{{ value > 0 ? '+' : '' }}{{ qty(value) }}</span></template>
@@ -69,10 +69,10 @@
             <tfoot>
               <tr class="foot">
                 <td>{{ t('common.total') }}</td>
-                <td class="num">{{ qty(rec.totals.washed) }}</td>
-                <td class="num">{{ qty(rec.totals.tanks_out) }}</td>
+                <td class="num">{{ rec.totals.washed ? qty(rec.totals.washed) : '' }}</td>
+                <td class="num">{{ rec.totals.tanks_out ? qty(rec.totals.tanks_out) : '' }}</td>
                 <td class="num">{{ rec.totals.tanks_water ? qty(rec.totals.tanks_water) : '' }}</td>
-                <td />
+                <td class="num">{{ recFree ? qty(recFree) : '' }}</td>
                 <td class="num">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</td>
               </tr>
             </tfoot>
@@ -92,7 +92,7 @@
           <template #item.share_qty_x100="{ value }"><span class="num">{{ share(value) }}</span></template>
           <template #item.wage_amount="{ value }"><span class="num">{{ kip(value) }}</span></template>
           <template #no-data>
-            <EmptyState icon="mdi-account-cash-outline" :title="t('production.wagesEmpty')" />
+            <EmptyState icon="mdi-account-cash-outline" :title="t('production.wagesEmpty')" :body="t('production.wagesEmptyBody')" />
           </template>
         </v-data-table>
       </template>
@@ -255,6 +255,8 @@ const customers = useLookup('customers');
 
 const today = todayISO();
 const route = useRoute();
+// Free tanks over the range (the API totals leave this column out)
+const recFree = computed(() => rec.days.reduce((n, d) => n + (d.tanks_free || 0), 0));
 const tab = ref(['batches', 'intakes', 'reconcile', 'wages'].includes(route.query.tab) ? route.query.tab : 'batches'); // ?tab=intakes from the dashboard
 const intakes = ref(null);
 const list = useList('/production/batches', { date_from: addDays(today, -6), date_to: today, status: null });

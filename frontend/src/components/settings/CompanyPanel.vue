@@ -15,9 +15,9 @@
 
         <h2 class="section-title">{{ t('company.rules') }}</h2>
         <div class="grid-2">
-          <v-text-field v-model="form.wash_rate" type="number" min="0" :label="`${t('company.washRate')} *`" :suffix="t('common.kip')" :hint="t('company.washRateHint')" persistent-hint :error-messages="check.msg('wash_rate')" />
+          <KipField v-model="form.wash_rate" :label="`${t('company.washRate')} *`" :suffix="t('common.kip')" :hint="t('company.washRateHint')" persistent-hint :error-messages="check.msg('wash_rate')" />
           <v-text-field v-model="form.debt_alert_days" type="number" min="1" :label="`${t('company.alertDays')} *`" :suffix="t('company.days')" :hint="t('company.alertDaysHint')" persistent-hint :error-messages="check.msg('debt_alert_days')" />
-          <v-text-field v-model="form.tank_deposit_amount" type="number" min="0" :label="`${t('company.tankDeposit')} *`" :suffix="t('common.kip')" :hint="t('company.tankDepositHint')" persistent-hint class="mt-4" :error-messages="check.msg('tank_deposit_amount')" />
+          <KipField v-model="form.tank_deposit_amount" :label="`${t('company.tankDeposit')} *`" :suffix="t('common.kip')" :hint="t('company.tankDepositHint')" persistent-hint class="mt-4" :error-messages="check.msg('tank_deposit_amount')" />
         </div>
         <v-alert v-if="rateChanged" type="info" variant="tonal" density="compact" class="mt-4">
           {{ t('company.rateChange', { from: kip(saved.wash_rate), to: kip(Number(form.wash_rate) || 0) }) }}
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';

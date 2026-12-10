@@ -58,10 +58,10 @@ const labelStep = computed(() => Math.max(1, Math.ceil(props.days.length / Math.
 const scale = computed(() => {
   const hi = Math.max(0, ...props.days.flatMap((d) => [d.revenue, d.expenses, d.profit]));
   const lo = Math.min(0, ...props.days.map((d) => d.profit));
-  const span = hi - lo || 1;
-  const raw = span / 4;
+  const span = hi - lo || 6000; // no money at all: a plain 0–1K grid instead of fractions of a kip
+  const raw = span / 6; // about 6 grid steps with the finer units below, so the top and bottom lines sit close to the bars
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const unit = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((u) => u >= raw);
+  const unit = [1, 1.5, 2, 2.5, 3, 5, 10].map((m) => m * mag).find((u) => u >= raw);
   return { top: Math.ceil(hi / unit) * unit || unit, bottom: Math.floor(lo / unit) * unit, unit };
 });
 const ticks = computed(() => {
@@ -76,8 +76,9 @@ const y = (v) => {
 
 const compact = (v) => {
   const a = Math.abs(v);
-  if (a >= 1e6) return `${+(v / 1e6).toFixed(1)}M`;
-  if (a >= 1e3) return `${+(v / 1e3).toFixed(0)}K`;
+  // two decimals at most, trimmed: steps of 250K read 0, 250K, 500K, 750K, 1M, 1.25M (never two ticks with the same label)
+  if (a >= 1e6) return `${+(v / 1e6).toFixed(2)}M`;
+  if (a >= 1e3) return `${+(v / 1e3).toFixed(2)}K`;
   return String(v);
 };
 
@@ -110,7 +111,8 @@ svg {
 }
 .tick {
   font-size: var(--fs-xs);
-  fill: var(--c-text-muted);
+  /* a shade darker than muted text: thin anti-aliased SVG digits read lighter than HTML text */
+  fill: #4b5870;
 }
 .hl {
   fill: var(--c-hover);

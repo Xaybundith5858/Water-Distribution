@@ -6,8 +6,8 @@
       <div class="day-field"><DateField v-model="day" :label="t('common.date')" density="compact" hide-details /></div>
     </div>
     <ErrorState v-if="sum.error" :message="sum.error" class="ma-4" @retry="loadSummary()" />
-    <div v-else-if="sum.agents.length" class="stored-grid">
-      <div v-for="a in sum.agents" :key="a.id" class="stored-card">
+    <div v-else-if="sum.agents.length && agentsShown.length" class="stored-grid">
+      <div v-for="a in agentsShown" :key="a.id" class="stored-card">
         <div class="stored-name">{{ a.name }}</div>
         <div class="stored-qty num" :class="{ 'text-error': a.stored < 0 }">{{ qty(a.stored) }} <span class="unit">{{ t('intake.tanks') }}</span></div>
         <div class="split">
@@ -19,7 +19,12 @@
         <div v-if="a.stored < 0" class="text-error stored-sub">{{ t('intake.negative', { n: qty(-a.stored) }) }}</div>
       </div>
     </div>
-    <p v-else-if="!sum.loading" class="text-muted pa-4 mb-0">{{ t('intake.noAgents') }}</p>
+    <!-- Agents with nothing at the plant and nothing today fold into one line, so the ones that need work stay on top -->
+    <p v-if="!sum.error && idleAgents.length" class="idle-line text-muted">
+      {{ t('intake.idleN', { n: idleAgents.length }) }}<template v-if="!idleOpen">: {{ idleAgents.map((a) => a.name).join(', ') }}</template>
+      <v-btn variant="text" size="small" color="primary" @click="idleOpen = !idleOpen">{{ idleOpen ? t('common.showLess') : t('intake.showIdle') }}</v-btn>
+    </p>
+    <p v-if="!sum.error && !sum.loading && !sum.agents.length" class="text-muted pa-4 mb-0">{{ t('intake.noAgents') }}</p>
     <v-divider class="mt-2" />
 
     <div class="filter-bar">
@@ -156,6 +161,13 @@ const headers = computed(() => [
 // Stored per agent on the chosen day
 const day = ref(today);
 const sum = reactive({ agents: [], loading: false, error: '' });
+// An agent is idle when every figure is 0; the rest sort by what needs doing: missing drop-offs, then tanks waiting to wash, then most stored
+const isIdle = (a) => ['stored', 'ready', 'unwashed', 'brought', 'washed', 'taken'].every((k) => !Number(a[k]));
+const busyAgents = computed(() => sum.agents.filter((a) => !isIdle(a))
+  .sort((x, y) => (Number(x.stored < 0) !== Number(y.stored < 0) ? (x.stored < 0 ? -1 : 1) : y.unwashed - x.unwashed || y.stored - x.stored)));
+const idleAgents = computed(() => sum.agents.filter(isIdle));
+const idleOpen = ref(false);
+const agentsShown = computed(() => (idleOpen.value ? [...busyAgents.value, ...idleAgents.value] : busyAgents.value));
 async function loadSummary() {
   if (!day.value) return;
   sum.loading = true;
@@ -276,5 +288,14 @@ defineExpose({ openForm });
 .struck {
   text-decoration: line-through;
   color: var(--c-text-muted);
+}
+.idle-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-sm);
 }
 </style>

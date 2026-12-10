@@ -12,7 +12,7 @@
       <header class="center">
         <h1 class="shop">{{ company?.name }}</h1>
         <div v-if="company?.address">{{ company.address }}</div>
-        <div v-if="company?.phone">{{ company.phone }}</div>
+        <div v-if="company?.phone">{{ phoneText(company.phone) }}</div>
       </header>
       <div class="rule" />
       <div class="center strong">{{ t('print.receipt') }} {{ sale.sale_no }}</div>
@@ -53,7 +53,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useApiError } from '@/composables/useApiError';
-import { kip, qty, shortDate, shortDateTime } from '@/utils/format';
+import { kip, phoneText, qty, shortDate, shortDateTime } from '@/utils/format';
 
 const { t } = useI18n();
 const route = useRoute();

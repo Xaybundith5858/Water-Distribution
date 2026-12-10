@@ -3,13 +3,16 @@
     :model-value="modelValue"
     :label="label"
     :type="show ? 'text' : 'password'"
-    :append-inner-icon="show ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
     :hint="t('users.passwordHint')"
     persistent-hint
     autocomplete="new-password"
-    @click:append-inner="show = !show"
     @update:model-value="(v) => emit('update:modelValue', v ?? '')"
-  />
+  >
+    <!-- a real button: 40px to tap, named for screen readers -->
+    <template #append-inner>
+      <v-btn :icon="show ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" variant="text" size="small" class="pw-eye" :aria-label="t(show ? 'ux.hidePassword' : 'ux.showPassword')" :aria-pressed="show" @click="show = !show" />
+    </template>
+  </v-text-field>
 </template>
 
 <script setup>

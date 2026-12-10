@@ -61,7 +61,7 @@
         <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
       </template>
       <template #no-data>
-        <EmptyState icon="mdi-history" :title="t('washPay.histEmpty')" />
+        <EmptyState icon="mdi-history" :title="t('washPay.histEmpty')" :body="t('washPay.histEmptyBody')" />
       </template>
     </v-data-table-server>
 

@@ -590,6 +590,7 @@ a.prep-sub,
 }
 @media (max-width: 599px) {
   a.head-note, a.prep-sub, .inline-link, .prep-neg-note a { min-height: 40px; }
+  .inline-link { min-width: 40px; justify-content: center; padding-inline: var(--sp-2); }
   .expense-today .kv { min-height: 40px; }
 }
 .pad {
@@ -656,6 +657,7 @@ a.prep-sub,
   font-size: var(--fs-sm);
 }
 .chart-hint {
+  text-wrap: pretty;
   font-size: var(--fs-xs);
   padding: var(--sp-1) var(--sp-5) var(--sp-4);
   margin: 0;

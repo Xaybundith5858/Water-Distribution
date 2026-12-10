@@ -53,9 +53,12 @@
             autocomplete="current-password"
             :rules="[required]"
             prepend-inner-icon="mdi-lock-outline"
-            :append-inner-icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
-            @click:append-inner="showPassword = !showPassword"
-          />
+          >
+            <!-- a real button: 40px to tap, named for screen readers -->
+            <template #append-inner>
+              <v-btn :icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" variant="text" size="small" class="pw-eye" :aria-label="t(showPassword ? 'ux.hidePassword' : 'ux.showPassword')" :aria-pressed="showPassword" @click="showPassword = !showPassword" />
+            </template>
+          </v-text-field>
           <v-btn type="submit" color="primary" variant="flat" size="large" block :loading="loading" class="mt-2">
             {{ t('login.submit') }}
           </v-btn>
@@ -147,6 +150,7 @@ async function submit() {
   line-height: 1.4;
 }
 .brand-copy .tagline {
+  text-wrap: pretty;
   font-size: 26px;
   font-weight: 600;
   line-height: 1.45;
