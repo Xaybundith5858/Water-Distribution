@@ -7,10 +7,7 @@
     </PageHeader>
 
     <v-card>
-      <v-tabs v-model="tab" color="primary" density="comfortable" class="tabs">
-        <v-tab value="list">{{ t('sales.tabList') }}</v-tab>
-        <v-tab value="bonus">{{ t('sales.tabBonus') }}</v-tab>
-      </v-tabs>
+      <AppTabs v-model="tab" :label="t('nav.sales')" :items="[{ value: 'list', title: t('sales.tabList') }, { value: 'bonus', title: t('sales.tabBonus') }]" />
       <v-divider />
 
       <template v-if="tab === 'list'">
@@ -79,6 +76,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useList } from '@/composables/useList';
 import { useLookup } from '@/composables/useLookups';
 import PageHeader from '@/components/PageHeader.vue';
+import AppTabs from '@/components/AppTabs.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
@@ -143,9 +141,6 @@ function onSaved(sale) {
 </script>
 
 <style scoped>
-.tabs {
-  padding: 0 var(--sp-2);
-}
 .sub {
   font-size: var(--fs-xs);
   line-height: 1.4;

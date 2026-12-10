@@ -4,7 +4,7 @@
     <v-skeleton-loader v-else-if="!form" type="article" />
     <div v-else class="layout">
       <section>
-        <h3 class="section-title">{{ t('company.shop') }}</h3>
+        <h2 class="section-title">{{ t('company.shop') }}</h2>
         <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
         <v-text-field v-model="form.name" :label="`${t('company.name')} *`" class="mb-2" :error-messages="check.msg('name')" />
         <div class="grid-2">
@@ -13,7 +13,7 @@
         </div>
         <v-text-field v-model="form.receipt_footer" :label="t('company.footer')" :hint="t('company.footerHint')" persistent-hint class="mb-4" />
 
-        <h3 class="section-title">{{ t('company.rules') }}</h3>
+        <h2 class="section-title">{{ t('company.rules') }}</h2>
         <div class="grid-2">
           <v-text-field v-model="form.wash_rate" type="number" min="0" :label="`${t('company.washRate')} *`" :suffix="t('common.kip')" :hint="t('company.washRateHint')" persistent-hint :error-messages="check.msg('wash_rate')" />
           <v-text-field v-model="form.debt_alert_days" type="number" min="1" :label="`${t('company.alertDays')} *`" :suffix="t('company.days')" :hint="t('company.alertDaysHint')" persistent-hint :error-messages="check.msg('debt_alert_days')" />
@@ -31,7 +31,7 @@
 
       <!-- How the top and bottom of the 80mm slip will read -->
       <aside>
-        <h3 class="section-title">{{ t('company.preview') }}</h3>
+        <h2 class="section-title">{{ t('company.preview') }}</h2>
         <div class="slip">
           <div class="shop">{{ form.name || '—' }}</div>
           <div v-if="form.address">{{ form.address }}</div>

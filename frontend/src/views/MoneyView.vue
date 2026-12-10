@@ -41,11 +41,7 @@
     <v-skeleton-loader v-else-if="!summaryError" type="card" />
 
     <v-card v-if="selected" class="mt-4">
-      <v-tabs v-model="tab" color="primary" density="comfortable" class="px-2">
-        <v-tab value="moves">{{ t('money.movements') }}</v-tab>
-        <v-tab value="transfers">{{ t('money.transfers') }}</v-tab>
-        <v-tab v-if="selected.type === 'CASH'" value="counts">{{ t('money.counts') }}</v-tab>
-      </v-tabs>
+      <AppTabs v-model="tab" :label="selected.name" :items="[{ value: 'moves', title: t('money.movements') }, { value: 'transfers', title: t('money.transfers') }, { value: 'counts', title: t('money.counts'), show: selected.type === 'CASH' }]" />
       <v-divider />
 
       <template v-if="tab === 'moves'">
@@ -174,6 +170,7 @@ import DateField from '@/components/DateField.vue';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
+import AppTabs from '@/components/AppTabs.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';

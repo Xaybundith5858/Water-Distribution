@@ -5,11 +5,7 @@
     </PageHeader>
 
     <v-card>
-      <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows class="px-2">
-        <v-tab value="onhand">{{ t('stock.tabOnHand') }}</v-tab>
-        <v-tab value="movements">{{ t('stock.tabMovements') }}</v-tab>
-        <v-tab v-if="canBuy" value="purchases">{{ t('stock.tabPurchases') }}</v-tab>
-      </v-tabs>
+      <AppTabs v-model="tab" :label="t('nav.stock')" :items="[{ value: 'onhand', title: t('stock.tabOnHand') }, { value: 'movements', title: t('stock.tabMovements') }, { value: 'purchases', title: t('stock.tabPurchases'), show: canBuy }]" />
       <v-divider />
 
       <!-- On hand -->
@@ -134,6 +130,7 @@ import { useList } from '@/composables/useList';
 import { useListSum } from '@/composables/useListSum';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
+import AppTabs from '@/components/AppTabs.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PurchasesTab from '@/components/stock/PurchasesTab.vue';
 import FullTanksCard from '@/components/stock/FullTanksCard.vue';

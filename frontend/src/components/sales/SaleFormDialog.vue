@@ -21,6 +21,10 @@
           <DateField v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
         </div>
+        <div v-if="customer && (customer.balance_due > 0 || customer.tanks_held > 0)" class="cust-now">
+          <span v-if="customer.balance_due > 0" class="text-warning">{{ t('sales.owingNow', { n: kip(customer.balance_due) }) }}</span>
+          <span v-if="customer.tanks_held > 0" class="text-muted">{{ t('sales.tanksHeldNow', { n: qty(customer.tanks_held) }) }}</span>
+        </div>
 
         <div v-if="customer && customer.category !== 'AGENT'" class="mb-2">
           <span class="field-label">{{ t('sales.channel') }}</span>
@@ -167,7 +171,9 @@ const customerItems = computed(() =>
     .sort((a, b) => (a.category === b.category ? a.code.localeCompare(b.code) : a.category === 'AGENT' ? -1 : 1))
     .map((c) => ({ ...c, label: customerLabel(c) })),
 );
-const productItems = computed(() => products.items.value.filter((p) => p.is_sellable));
+// Water first, then refills, then caps and the rest, so the list opens on what is sold most
+const KIND_ORDER = { WATER: 0, FILL: 1 };
+const productItems = computed(() => products.items.value.filter((p) => p.is_sellable).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)));
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
 const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
 
@@ -222,6 +228,7 @@ watch(() => props.modelValue, (open) => {
   error.value = '';
   quoteError.value = '';
   check.reset();
+  form.items[0].product_id = defaultProduct('RETAIL');
 });
 
 // Paying in full is the default each time; PayAmount keeps the amount equal to the bill total
@@ -360,6 +367,14 @@ function close() {
 }
 .span-2 {
   grid-column: span 2;
+}
+/* What the picked customer already owes and holds, before anything is typed */
+.cust-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+  font-size: var(--fs-sm);
 }
 @media (max-width: 700px) {
   .form-grid {

@@ -30,7 +30,7 @@ export default {
     groupFinance: 'Finance',
     groupAdmin: 'System',
   },
-  ux: { otherAccounts: 'Other accounts ({n})', slipDeposit: 'Tank deposit', yes: 'Yes', no: 'No', washWhen: 'Date and washers', washTanks: 'Tanks washed', washOther: 'Caps and note', moneyIn: 'In', moneyOut: 'Out', balanceNow: 'Balance now', balanceAfter: 'Balance', tanksTotal: 'Tanks', runs: 'Trips', tanksLoaded: 'Tanks loaded', qtyIn: 'In', qtyOut: 'Out', pickProduct: 'Pick a product to see in / out totals', countItems: 'Entries', voidedItems: '{n} void entries not counted', salesBills: 'Bills', salesTotal: 'Total', salesOwed: 'Owing', salesVoided: '{n} void bills not counted', recordedAt: 'Recorded at', more: 'Show more', actions: 'More', menu: 'Open menu' },
+  ux: { otherAccounts: 'Other accounts ({n})', none: 'None', slipDeposit: 'Tank deposit', yes: 'Yes', no: 'No', washWhen: 'Date and washers', washTanks: 'Tanks washed', washOther: 'Caps and note', moneyIn: 'In', moneyOut: 'Out', balanceNow: 'Balance now', balanceAfter: 'Balance', tanksTotal: 'Tanks', runs: 'Trips', tanksLoaded: 'Tanks loaded', qtyIn: 'In', qtyOut: 'Out', pickProduct: 'Pick a product to see in / out totals', countItems: 'Entries', voidedItems: '{n} void entries not counted', salesBills: 'Bills', salesTotal: 'Total', salesOwed: 'Owing', salesVoided: '{n} void bills not counted', recordedAt: 'Recorded at', more: 'Show more', actions: 'More', menu: 'Open menu' },
   common: {
     exportExcel: 'Download Excel', exportPdf: 'Save PDF', exporting: 'Preparing the file...', nothingToExport: 'Nothing to download', pdfHint: 'The print window opens: choose Save as PDF or Microsoft Print to PDF',
     logout: 'Sign out', language: 'Language', loading: 'Loading...',
@@ -72,7 +72,7 @@ export default {
   dashboard: {
     receivedSplit: 'Cash {cash} · transfer {transfer}', billsBy: '{list} bills', ch: { AGENT: 'agents {n}', WEEKEND: 'delivery {n}', VILLAGE: 'village {n}' }, depositToday: '+ tank deposits {n} (not income)', receivedFor: 'today bills {today} · old debts {old}', hintSales: 'Bills sold today, without tank deposits and opening debts · sales + deposits = paid on today bills + still owing from today · click to see the bills', hintReceived: 'All money received today, including old debts and tank deposits · click to see the payments', hintOwingToday: 'The unpaid part of the bills sold today', hintOwing: 'Unpaid bills of every customer, up to now · click to see each customer', expenseToday: 'Expenses today', emptiesBack: 'Empties back {n}', skippedWhy: 'Skipped: {list}', owingToday: 'Unpaid from today', allPaid: 'All bills paid',
     chartTitle: 'Income, expense and profit', income: 'Income', expense: 'Expense', profit: 'Profit', vsPrev: 'vs previous period',
-    noMoney: 'No income or expense in this period', chartHint: 'Income = sales (opening debts and deposits left out). Expenses count on the day they are paid, such as wages at month end, so read the period totals first',
+    noMoney: 'No income or expense in this period', chartHint: 'Income = sales (opening debts and deposits left out). Expenses count on the day they are paid, such as wages at month end, so read the period totals first', profitPartial: 'Month not over; wages are paid at month end',
     range: { 7: '7 days', 30: '30 days', month: 'This month' },
     methodTitle: 'Money received: cash or transfer', cash: 'Cash', transfer: 'Transfer / QR', total: 'Total', noReceivedRange: 'No money received in this period',
     tanksTitle: "The plant's tanks", tanksAll: '{n} in all', atPlant: 'At the plant', atCustomers: 'With customers', onTrucks: 'On trucks',
@@ -358,7 +358,7 @@ export default {
   void: { hint: 'The document stays on record marked void. Please give a reason.', reason: 'Reason', confirm: 'Void' },
   sales: { quoting: 'Working out the price, wait a moment and save again',
     quoteHint: 'Pick a customer and a product to see prices and the total here', subtitle: 'Agent pickups, weekend delivery and village sales',
-    new: 'New sale', tabList: 'Sales', tabBonus: 'Free tanks',
+    new: 'New sale', tabList: 'Sales', tabBonus: 'Free tanks', owingNow: 'Owes {n} kip now', tanksHeldNow: 'Holds {n} plant tanks',
     customer: 'Customer', shift: 'Shift', channel: 'Channel', items: 'Items', product: 'Product',
     qty: 'Qty', gift: 'Gift', free: 'Free', unitPrice: 'Price', addItem: 'Add item',
     discount: 'Discount', grandTotal: 'Total', paid: 'Paid', balance: 'Owing', paymentStatus: 'Payment',

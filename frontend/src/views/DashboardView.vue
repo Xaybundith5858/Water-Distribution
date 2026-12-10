@@ -63,7 +63,7 @@
       <div class="grid" :class="{ single: !canProfit }">
         <v-card v-if="canProfit">
           <div class="card-head wrap">
-            <h3>{{ t('dashboard.chartTitle') }}</h3>
+            <h2>{{ t('dashboard.chartTitle') }}</h2>
             <RangeToggle v-model="range" />
           </div>
           <div class="totals">
@@ -80,7 +80,8 @@
             </div>
             <div>
               <span class="tot-lbl"><span class="sw pro" />{{ t('dashboard.profit') }}</span>
-              <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0, pos: (profit?.profit ?? 0) > 0 }">{{ kip(profit?.profit ?? 0) }}</span>
+              <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0 && !monthOpen, soft: (profit?.profit ?? 0) < 0 && monthOpen, pos: (profit?.profit ?? 0) > 0 }">{{ kip(profit?.profit ?? 0) }}</span>
+              <span v-if="(profit?.profit ?? 0) < 0 && monthOpen" class="tot-sub">{{ t('dashboard.profitPartial') }}</span>
             </div>
           </div>
           <div class="chart-box">
@@ -93,7 +94,7 @@
 
         <v-card>
           <div class="card-head">
-            <h3>{{ t('dashboard.todo') }}</h3>
+            <h2>{{ t('dashboard.todo') }}</h2>
             <span v-if="todo.length" class="count-pill">{{ todo.length }}</span>
           </div>
           <ul v-if="todo.length" class="todo">
@@ -118,7 +119,7 @@
       <!-- Getting ready: full tanks, empties, stops still waiting, what runs usually take, agents' tanks left with us -->
       <v-card v-if="prep" class="prep">
         <div class="card-head wrap">
-          <h3>{{ t('prep.title') }}</h3>
+          <h2>{{ t('prep.title') }}</h2>
           <span class="prep-verdict" :class="`tone-${verdict.tone}`"><v-icon :icon="verdict.icon" size="18" />{{ verdict.text }}</span>
         </div>
         <div class="prep-grid">
@@ -158,7 +159,7 @@
       <div class="trio">
         <v-card v-if="canReports">
           <div class="card-head wrap">
-            <h3>{{ t('dashboard.methodTitle') }}</h3>
+            <h2>{{ t('dashboard.methodTitle') }}</h2>
             <RangeToggle v-if="!canProfit" v-model="range" />
             <span v-else class="text-muted head-note">{{ rangeLabel }}</span>
           </div>
@@ -176,7 +177,7 @@
 
         <v-card>
           <div class="card-head">
-            <h3>{{ t('dashboard.tanksTitle') }}</h3>
+            <h2>{{ t('dashboard.tanksTitle') }}</h2>
             <span v-if="pool" class="text-muted head-note">{{ t('dashboard.tanksAll', { n: qty(pool.owned) }) }}</span>
           </div>
           <div class="pad">
@@ -198,13 +199,16 @@
 
         <v-card v-if="holders">
           <div class="card-head">
-            <h3>{{ t('dashboard.holdersTitle') }}</h3>
+            <h2>{{ t('dashboard.holdersTitle') }}</h2>
             <router-link :to="{ name: 'money' }" class="head-note">{{ t('dashboard.holdersTotal', { n: kip(holders.totals.all) }) }}</router-link>
           </div>
           <div v-if="holders.accounts.length" class="pad">
-            <div v-for="a in holders.accounts" :key="a.id" class="kv">
+            <div v-for="a in holdersShown" :key="a.id" class="kv">
               <span class="acc"><v-icon :icon="a.type === 'CASH' ? 'mdi-cash' : 'mdi-bank-outline'" size="18" :class="a.type === 'CASH' ? 'cash' : 'bank'" />{{ a.name }}</span>
               <b class="num" :class="{ neg: a.balance < 0 }">{{ kip(a.balance) }}</b>
+            </div>
+            <div v-if="holders.accounts.length > HOLDERS_MAX" class="todo-more">
+              <v-btn variant="text" size="small" :aria-expanded="holdersAll" @click="holdersAll = !holdersAll">{{ holdersAll ? t('common.showLess') : t('common.showAll', { n: holders.accounts.length }) }}</v-btn>
             </div>
           </div>
           <div v-if="money" class="pad expense-today">
@@ -217,9 +221,9 @@
       </div>
 
       <!-- 4. Agents today · delivery today -->
-      <div class="grid even" :class="{ single: !runs }">
-        <v-card>
-          <div class="card-head"><h3>{{ t('dashboard.agentsToday') }}</h3></div>
+      <div v-if="data.agents.length || runs?.length" class="grid even" :class="{ single: !data.agents.length || !runs?.length }">
+        <v-card v-if="data.agents.length">
+          <div class="card-head"><h2>{{ t('dashboard.agentsToday') }}</h2></div>
           <v-table v-if="data.agents.length">
             <thead>
               <tr><th>{{ t('sales.customer') }}</th><th>{{ t('sales.shift') }}</th><th class="num">{{ t('common.tanks') }}</th><th class="num">{{ t('dashboard.bonus') }}</th></tr>
@@ -236,12 +240,11 @@
               <tr><td colspan="2">{{ t('common.total') }}</td><td class="num">{{ qty(agentTanks) }}</td><td class="num">{{ agentBonus ? qty(agentBonus) : '' }}</td></tr>
             </tfoot>
           </v-table>
-          <EmptyState v-else compact icon="mdi-truck-outline" :title="t('dashboard.noAgents')" />
         </v-card>
 
-        <v-card v-if="runs">
+        <v-card v-if="runs?.length">
           <div class="card-head">
-            <h3>{{ t('dashboard.deliveryTitle') }}</h3>
+            <h2>{{ t('dashboard.deliveryTitle') }}</h2>
             <router-link :to="{ name: 'delivery' }" class="inline-link">{{ t('nav.delivery') }}</router-link>
           </div>
           <template v-if="runs.length">
@@ -266,7 +269,6 @@
               </tbody>
             </v-table>
           </template>
-          <EmptyState v-else compact icon="mdi-map-marker-path" :title="t('dashboard.noRuns')" />
         </v-card>
       </div>
     </template>
@@ -314,6 +316,15 @@ const range = ref('month'); // owners read money by the month
 const rangeLoading = ref(false);
 const todoAll = ref(false);
 const TODO_MAX = 5;
+// Who holds the money: the largest balances first, the rest behind "show all"
+const holdersAll = ref(false);
+const HOLDERS_MAX = 5;
+const holdersShown = computed(() => {
+  const list = [...(holders.value?.accounts || [])].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
+  return holdersAll.value ? list : list.slice(0, HOLDERS_MAX);
+});
+// This month is not over yet: wages and other month-end costs make the profit so far look worse than it will be
+const monthOpen = computed(() => range.value === 'month' && addDays(day.value, 1).slice(5, 7) === day.value.slice(5, 7));
 const error = ref('');
 
 const canProfit = computed(() => auth.can('reports.profit'));
@@ -635,6 +646,7 @@ a.prep-sub,
 .up { color: var(--c-success); }
 .down { color: var(--c-error); }
 .neg { color: var(--c-error); }
+.soft { color: var(--c-warning-strong); }
 .pos { color: var(--c-success); }
 .warn { color: var(--c-warning); }
 

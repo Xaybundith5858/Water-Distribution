@@ -7,13 +7,7 @@
     </PageHeader>
 
     <v-card>
-      <PhoneTabs v-if="xs" v-model="tab" :items="tabItems" :label="t('nav.production')" />
-      <v-tabs v-else v-model="tab" color="primary" density="comfortable" class="px-2">
-        <v-tab value="batches">{{ t('production.tabBatches') }}</v-tab>
-        <v-tab value="intakes">{{ t('intake.tab') }}</v-tab>
-        <v-tab value="reconcile">{{ t('production.tabReconcile') }}</v-tab>
-        <v-tab v-if="auth.can('payroll.manage')" value="wages">{{ t('production.tabWages') }}</v-tab>
-      </v-tabs>
+      <AppTabs v-model="tab" :items="tabItems" :label="t('nav.production')" />
       <v-divider />
 
       <template v-if="tab === 'batches'">
@@ -219,7 +213,6 @@
 
 <script setup>
 import { useDisplay } from 'vuetify';
-import PhoneTabs from '@/components/PhoneTabs.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
@@ -233,6 +226,7 @@ import { useListSum } from '@/composables/useListSum';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import PageHeader from '@/components/PageHeader.vue';
+import AppTabs from '@/components/AppTabs.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';

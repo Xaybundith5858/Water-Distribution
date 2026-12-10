@@ -1,12 +1,12 @@
 <template>
-  <span class="status" :class="tone">{{ t(`status.${value}`) }}</span>
+  <span class="status" :class="tone">{{ text || t(`status.${value}`) }}</span>
 </template>
 
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps({ value: { type: String, required: true } });
+const props = defineProps({ value: { type: String, required: true }, text: { type: String, default: '' } }); // text: a page's own word for the same tone
 const { t } = useI18n();
 
 const TONES = {

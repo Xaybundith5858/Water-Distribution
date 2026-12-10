@@ -4,7 +4,11 @@
 // The desktop table is unchanged.
 export function mobileKeep(headers, keys) {
   const keep = new Set([...keys, 'actions', 'data-table-expand']);
-  return headers.map((h) => (keep.has(h.key) ? h : { ...h, cellProps: { ...(h.cellProps || {}), class: 'm-more' } }));
+  const first = keys[0];
+  return headers.map((h) => {
+    const cls = keep.has(h.key) ? (h.key === first ? 'm-keep m-first' : 'm-keep') : 'm-more';
+    return { ...h, cellProps: { ...(h.cellProps || {}), class: cls } };
+  });
 }
 
 // v-mobile-more="[showText, hideText]" on a v-data-table: tapping a phone card shows or hides its other lines.

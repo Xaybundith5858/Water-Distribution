@@ -1,7 +1,7 @@
 <template>
   <section class="rsec">
     <header v-if="title || $slots.actions" class="rsec-head">
-      <h3>{{ title }}<span v-if="sub" class="rsec-sub">{{ sub }}</span></h3>
+      <h2>{{ title }}<span v-if="sub" class="rsec-sub">{{ sub }}</span></h2>
       <div class="rsec-actions"><slot name="actions" /></div>
     </header>
     <div :class="{ 'rsec-pad': pad }"><slot /></div>
@@ -34,7 +34,7 @@ defineProps({
   border-bottom: 1px solid var(--c-border);
   min-height: 52px;
 }
-.rsec-head h3 {
+.rsec-head h2 {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;

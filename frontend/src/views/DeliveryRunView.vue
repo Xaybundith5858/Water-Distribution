@@ -54,7 +54,7 @@
 
       <v-card>
         <div class="card-head stops-head">
-          <h3>{{ t('delivery.stops') }}</h3>
+          <h2>{{ t('delivery.stops') }}</h2>
           <v-btn-toggle v-model="view" mandatory density="compact" variant="outlined" divided color="primary">
             <v-btn value="todo">{{ t('delivery.filterTodo') }} <span class="tcount">{{ s.pending }}</span></v-btn>
             <v-btn value="done">{{ t('delivery.filterDone') }}</v-btn>

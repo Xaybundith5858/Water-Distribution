@@ -30,7 +30,7 @@ export default {
     groupFinance: 'การเงิน',
     groupAdmin: 'ระบบ',
   },
-  ux: { otherAccounts: 'บัญชีอื่น ({n})', slipDeposit: 'มัดจำถัง', yes: 'ใช่', no: 'ไม่', washWhen: 'วันที่และคนล้าง', washTanks: 'ถังที่ล้าง', washOther: 'ฝาและหมายเหตุ', moneyIn: 'เงินเข้า', moneyOut: 'เงินออก', balanceNow: 'คงเหลือตอนนี้', balanceAfter: 'คงเหลือ', tanksTotal: 'รวมถัง', runs: 'เที่ยว', tanksLoaded: 'ถังขึ้นรถ', qtyIn: 'เข้า', qtyOut: 'ออก', pickProduct: 'เลือกสินค้าเพื่อดูรวมเข้า-ออก', countItems: 'รายการ', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
+  ux: { otherAccounts: 'บัญชีอื่น ({n})', none: 'ไม่มี', slipDeposit: 'มัดจำถัง', yes: 'ใช่', no: 'ไม่', washWhen: 'วันที่และคนล้าง', washTanks: 'ถังที่ล้าง', washOther: 'ฝาและหมายเหตุ', moneyIn: 'เงินเข้า', moneyOut: 'เงินออก', balanceNow: 'คงเหลือตอนนี้', balanceAfter: 'คงเหลือ', tanksTotal: 'รวมถัง', runs: 'เที่ยว', tanksLoaded: 'ถังขึ้นรถ', qtyIn: 'เข้า', qtyOut: 'ออก', pickProduct: 'เลือกสินค้าเพื่อดูรวมเข้า-ออก', countItems: 'รายการ', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
   common: {
     exportExcel: 'ดาวน์โหลด Excel', exportPdf: 'บันทึก PDF', exporting: 'กำลังเตรียมไฟล์...', nothingToExport: 'ไม่มีข้อมูลให้ดาวน์โหลด', pdfHint: 'หน้าต่างพิมพ์จะเปิด: เลือก Save as PDF หรือ Microsoft Print to PDF',
     logout: 'ออกจากระบบ', language: 'ภาษา', loading: 'กำลังโหลด...',
@@ -72,7 +72,7 @@ export default {
   dashboard: {
     receivedSplit: 'สด {cash} · โอน {transfer}', billsBy: '{list} บิล', ch: { AGENT: 'สาขา {n}', WEEKEND: 'ส่ง {n}', VILLAGE: 'ในบ้าน {n}' }, depositToday: '+ มัดจำถัง {n} (ไม่นับเป็นรายได้)', receivedFor: 'บิลวันนี้ {today} · หนี้เก่า {old}', hintSales: 'ยอดบิลขายของวันนี้ ไม่รวมมัดจำถังและหนี้ยกมา · ขาย + มัดจำ = รับจากบิลวันนี้ + ยังค้างจากวันนี้ · กดเพื่อดูบิล', hintReceived: 'เงินที่รับวันนี้ทั้งหมด รวมรับหนี้เก่าและมัดจำถัง · กดเพื่อดูรายการรับเงิน', hintOwingToday: 'ส่วนที่ลูกค้ายังไม่จ่าย ของบิลที่ขายวันนี้', hintOwing: 'หนี้ค้างทุกบิลของลูกค้าทุกคน ถึงตอนนี้ · กดเพื่อดูรายคน', expenseToday: 'รายจ่ายวันนี้', emptiesBack: 'ถังเปล่ารับคืน {n}', skippedWhy: 'ข้าม: {list}', owingToday: 'ยังค้างจากวันนี้', allPaid: 'จ่ายครบทุกบิล',
     chartTitle: 'รายรับ รายจ่าย กำไร', income: 'รายรับ', expense: 'รายจ่าย', profit: 'กำไร', vsPrev: 'เทียบช่วงก่อน',
-    noMoney: 'ไม่มีรายรับหรือรายจ่ายในช่วงนี้', chartHint: 'รายรับ = ยอดขาย (ไม่รวมหนี้ยกมาและมัดจำ) รายจ่ายนับตามวันที่จ่าย เช่น เงินเดือนจ่ายสิ้นเดือน จึงดูยอดรวมของช่วงเป็นหลัก',
+    noMoney: 'ไม่มีรายรับหรือรายจ่ายในช่วงนี้', chartHint: 'รายรับ = ยอดขาย (ไม่รวมหนี้ยกมาและมัดจำ) รายจ่ายนับตามวันที่จ่าย เช่น เงินเดือนจ่ายสิ้นเดือน จึงดูยอดรวมของช่วงเป็นหลัก', profitPartial: 'เดือนยังไม่จบ เงินเดือนจ่ายสิ้นเดือน',
     range: { 7: '7 วัน', 30: '30 วัน', month: 'เดือนนี้' },
     methodTitle: 'เงินที่รับ: สด / โอน', cash: 'เงินสด', transfer: 'โอน / QR', total: 'รวม', noReceivedRange: 'ไม่มีการรับเงินในช่วงนี้',
     tanksTitle: 'ถังของโรงงาน', tanksAll: 'ทั้งหมด {n}', atPlant: 'อยู่โรงงาน', atCustomers: 'อยู่กับลูกค้า', onTrucks: 'บนรถ',
@@ -358,7 +358,7 @@ export default {
   void: { hint: 'เอกสารยังอยู่ในระบบโดยมีสถานะยกเลิก กรุณาระบุเหตุผล', reason: 'เหตุผล', confirm: 'ยืนยันยกเลิก' },
   sales: { quoting: 'กำลังคำนวณราคา รอสักครู่แล้วกดบันทึกอีกครั้ง',
     quoteHint: 'เลือกลูกค้าและสินค้า แล้วราคาและยอดรวมจะแสดงที่นี่', subtitle: 'ตัวแทนรับน้ำ ส่งเสาร์-อาทิตย์ และขายในหมู่บ้าน',
-    new: 'บันทึกการขาย', tabList: 'รายการขาย', tabBonus: 'ถังแถม',
+    new: 'บันทึกการขาย', tabList: 'รายการขาย', tabBonus: 'ถังแถม', owingNow: 'ค้างอยู่ {n} กีบ', tanksHeldNow: 'ถือถังโรงงาน {n} ถัง',
     customer: 'ลูกค้า', shift: 'รอบ', channel: 'ช่องทาง', items: 'รายการ', product: 'สินค้า',
     qty: 'จำนวน', gift: 'ให้ฟรี', free: 'ฟรี', unitPrice: 'ราคา', addItem: 'เพิ่มรายการ',
     discount: 'ส่วนลด', grandTotal: 'ยอดรวม', paid: 'จ่ายแล้ว', balance: 'ค้าง', paymentStatus: 'การจ่าย',

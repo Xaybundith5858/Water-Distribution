@@ -1,4 +1,4 @@
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNotifyStore } from '@/stores/notify';
 
@@ -16,6 +16,13 @@ export function useFormCheck(rules) {
   const server = ref({});
   const problems = computed(() => Object.entries(rules()).filter(([, v]) => v));
   const ok = computed(() => problems.value.length === 0);
+  // The "N fields left" message goes away by itself once every field is filled
+  let note = '';
+  // (watched only after the first Save, so rules() never runs while the form's own refs are still being set up)
+  watch(() => tried.value && ok.value, (now) => {
+    if (now && note && notify.show && notify.text === note) notify.show = false;
+    if (now) note = '';
+  });
 
   const text = (v) => {
     if (typeof v === 'string') return t(v.includes('.') ? v : `check.${v}`);
@@ -46,7 +53,8 @@ export function useFormCheck(rules) {
       el.querySelector('input, textarea')?.focus({ preventScroll: true });
     }
     const n = problems.value.length;
-    notify.error(n === 1 && !el ? text(problems.value[0][1]) : t('check.summary', { n }));
+    note = n === 1 && !el ? text(problems.value[0][1]) : t('check.summary', { n });
+    notify.error(note);
     return undefined;
   }
 

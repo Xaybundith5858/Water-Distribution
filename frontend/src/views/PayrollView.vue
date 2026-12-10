@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('nav.payroll')" :subtitle="t('payroll.subtitle')">
-      <v-btn color="primary" variant="flat" prepend-icon="mdi-cash-minus" @click="advOpen = true">{{ t('payroll.newAdvance') }}</v-btn>
+      <v-btn color="primary" :variant="tab === 'advances' ? 'flat' : 'outlined'" prepend-icon="mdi-cash-minus" @click="advOpen = true">{{ t('payroll.newAdvance') }}</v-btn>
     </PageHeader>
 
     <div class="kpis">
@@ -13,11 +13,7 @@
     </div>
 
     <v-card>
-      <v-tabs v-model="tab" color="primary" density="comfortable" class="px-2">
-        <v-tab value="wash">{{ t('washPay.tab') }}</v-tab>
-        <v-tab value="month">{{ t('payroll.tabMonth') }}</v-tab>
-        <v-tab value="advances">{{ t('payroll.tabAdvances') }}</v-tab>
-      </v-tabs>
+      <AppTabs v-model="tab" :label="t('nav.payroll')" :items="[{ value: 'wash', title: t('washPay.tab') }, { value: 'month', title: t('payroll.tabMonth') }, { value: 'advances', title: t('payroll.tabAdvances') }]" />
       <v-divider />
 
       <v-window v-model="tab">
@@ -49,7 +45,7 @@
                 <StatusChip value="PAID" />
                 <div class="text-muted sub">{{ item.payroll.payroll_no }} · {{ item.payroll.account?.name || '' }}</div>
               </template>
-              <span v-else class="text-muted">{{ t('payroll.unpaid') }}</span>
+              <StatusChip v-else value="PENDING" :text="t('payroll.unpaid')" />
             </template>
             <template #item.actions="{ item }">
               <span v-if="item.payroll" class="row-acts"><RowAction :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
@@ -178,6 +174,7 @@ import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import PageHeader from '@/components/PageHeader.vue';
+import AppTabs from '@/components/AppTabs.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';

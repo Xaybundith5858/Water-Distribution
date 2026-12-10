@@ -30,7 +30,7 @@ export default {
     groupFinance: 'ການເງິນ',
     groupAdmin: 'ລະບົບ',
   },
-  ux: { otherAccounts: 'ບັນຊີອື່ນ ({n})', slipDeposit: 'ມັດຈຳຕຸກ', yes: 'ແມ່ນ', no: 'ບໍ່', washWhen: 'ວັນທີ ແລະ ຄົນລ້າງ', washTanks: 'ຕຸກທີ່ລ້າງ', washOther: 'ຝາ ແລະ ໝາຍເຫດ', moneyIn: 'ເງິນເຂົ້າ', moneyOut: 'ເງິນອອກ', balanceNow: 'ຄົງເຫຼືອຕອນນີ້', balanceAfter: 'ຄົງເຫຼືອ', tanksTotal: 'ລວມຕຸກ', runs: 'ຖ້ຽວ', tanksLoaded: 'ຕຸກຂຶ້ນລົດ', qtyIn: 'ເຂົ້າ', qtyOut: 'ອອກ', pickProduct: 'ເລືອກສິນຄ້າ ເພື່ອເບິ່ງລວມເຂົ້າ-ອອກ', countItems: 'ລາຍການ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
+  ux: { otherAccounts: 'ບັນຊີອື່ນ ({n})', none: 'ບໍ່ມີ', slipDeposit: 'ມັດຈຳຕຸກ', yes: 'ແມ່ນ', no: 'ບໍ່', washWhen: 'ວັນທີ ແລະ ຄົນລ້າງ', washTanks: 'ຕຸກທີ່ລ້າງ', washOther: 'ຝາ ແລະ ໝາຍເຫດ', moneyIn: 'ເງິນເຂົ້າ', moneyOut: 'ເງິນອອກ', balanceNow: 'ຄົງເຫຼືອຕອນນີ້', balanceAfter: 'ຄົງເຫຼືອ', tanksTotal: 'ລວມຕຸກ', runs: 'ຖ້ຽວ', tanksLoaded: 'ຕຸກຂຶ້ນລົດ', qtyIn: 'ເຂົ້າ', qtyOut: 'ອອກ', pickProduct: 'ເລືອກສິນຄ້າ ເພື່ອເບິ່ງລວມເຂົ້າ-ອອກ', countItems: 'ລາຍການ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
   common: {
     exportExcel: 'ດາວໂຫຼດ Excel', exportPdf: 'ບັນທຶກ PDF', exporting: 'ກຳລັງກຽມໄຟລ໌...', nothingToExport: 'ບໍ່ມີຂໍ້ມູນໃຫ້ດາວໂຫຼດ', pdfHint: 'ໜ້າຕ່າງພິມຈະເປີດ: ເລືອກ Save as PDF ຫຼື Microsoft Print to PDF',
     logout: 'ອອກຈາກລະບົບ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
@@ -72,7 +72,7 @@ export default {
   dashboard: {
     receivedSplit: 'ສົດ {cash} · ໂອນ {transfer}', billsBy: '{list} ບິນ', ch: { AGENT: 'ສາຂາ {n}', WEEKEND: 'ສົ່ງ {n}', VILLAGE: 'ໃນບ້ານ {n}' }, depositToday: '+ ມັດຈຳຕຸກ {n} (ບໍ່ນັບເປັນລາຍໄດ້)', receivedFor: 'ບິນມື້ນີ້ {today} · ໜີ້ເກົ່າ {old}', hintSales: 'ຍອດບິນຂາຍຂອງມື້ນີ້ ບໍ່ລວມມັດຈຳຕຸກ ແລະ ໜີ້ຍົກມາ · ຂາຍ + ມັດຈຳ = ຮັບຈາກບິນມື້ນີ້ + ຍັງຄ້າງຈາກມື້ນີ້ · ກົດເພື່ອເບິ່ງບິນ', hintReceived: 'ເງິນທີ່ຮັບມື້ນີ້ທັງໝົດ ລວມທັງຮັບໜີ້ເກົ່າ ແລະ ມັດຈຳຕຸກ · ກົດເພື່ອເບິ່ງລາຍການຮັບເງິນ', hintOwingToday: 'ສ່ວນທີ່ລູກຄ້າຍັງບໍ່ຈ່າຍ ຂອງບິນທີ່ຂາຍມື້ນີ້', hintOwing: 'ໜີ້ຄ້າງທຸກບິນ ຂອງລູກຄ້າທຸກຄົນ ນັບມາຮອດຕອນນີ້ · ກົດເພື່ອເບິ່ງລາຍຄົນ', expenseToday: 'ລາຍຈ່າຍມື້ນີ້', emptiesBack: 'ຕຸກເປົ່າຮັບຄືນ {n}', skippedWhy: 'ຂ້າມ: {list}', owingToday: 'ຍັງຄ້າງຈາກມື້ນີ້', allPaid: 'ຈ່າຍຄົບທຸກບິນ',
     chartTitle: 'ລາຍຮັບ ລາຍຈ່າຍ ກຳໄລ', income: 'ລາຍຮັບ', expense: 'ລາຍຈ່າຍ', profit: 'ກຳໄລ', vsPrev: 'ທຽບຊ່ວງກ່ອນ',
-    noMoney: 'ບໍ່ມີລາຍຮັບ ຫຼື ລາຍຈ່າຍໃນຊ່ວງນີ້', chartHint: 'ລາຍຮັບ = ຍອດຂາຍ (ບໍ່ລວມໜີ້ຍົກມາ ແລະ ມັດຈຳ). ລາຍຈ່າຍນັບຕາມວັນທີ່ຈ່າຍ ເຊັ່ນ ເງິນເດືອນຈ່າຍທ້າຍເດືອນ ຈຶ່ງເບິ່ງຍອດລວມຂອງຊ່ວງເປັນຫຼັກ',
+    noMoney: 'ບໍ່ມີລາຍຮັບ ຫຼື ລາຍຈ່າຍໃນຊ່ວງນີ້', chartHint: 'ລາຍຮັບ = ຍອດຂາຍ (ບໍ່ລວມໜີ້ຍົກມາ ແລະ ມັດຈຳ). ລາຍຈ່າຍນັບຕາມວັນທີ່ຈ່າຍ ເຊັ່ນ ເງິນເດືອນຈ່າຍທ້າຍເດືອນ ຈຶ່ງເບິ່ງຍອດລວມຂອງຊ່ວງເປັນຫຼັກ', profitPartial: 'ເດືອນຍັງບໍ່ຈົບ ເງິນເດືອນຈ່າຍທ້າຍເດືອນ',
     range: { 7: '7 ວັນ', 30: '30 ວັນ', month: 'ເດືອນນີ້' },
     methodTitle: 'ເງິນທີ່ຮັບ: ສົດ / ໂອນ', cash: 'ເງິນສົດ', transfer: 'ໂອນ / QR', total: 'ລວມ', noReceivedRange: 'ບໍ່ມີການຮັບເງິນໃນຊ່ວງນີ້',
     tanksTitle: 'ຕຸກຂອງໂຮງງານ', tanksAll: 'ທັງໝົດ {n}', atPlant: 'ຢູ່ໂຮງງານ', atCustomers: 'ຢູ່ນຳລູກຄ້າ', onTrucks: 'ເທິງລົດ',
@@ -358,7 +358,7 @@ export default {
   void: { hint: 'ເອກະສານຍັງຢູ່ໃນລະບົບໂດຍມີສະຖານະຍົກເລີກ ກະລຸນາລະບຸເຫດຜົນ', reason: 'ເຫດຜົນ', confirm: 'ຢືນຢັນຍົກເລີກ' },
   sales: { quoting: 'ກຳລັງຄິດລາຄາ ລໍຖ້າບຶດໜຶ່ງແລ້ວກົດບັນທຶກອີກຄັ້ງ',
     quoteHint: 'ເລືອກລູກຄ້າ ແລະ ສິນຄ້າ ແລ້ວລາຄາ ແລະ ຍອດລວມຈະສະແດງຢູ່ນີ້', subtitle: 'ສາຂາຮັບນ້ຳ, ສົ່ງເສົາ-ທິດ ແລະ ຂາຍໃນບ້ານ',
-    new: 'ບັນທຶກການຂາຍ', tabList: 'ລາຍການຂາຍ', tabBonus: 'ຕຸກແຖມ',
+    new: 'ບັນທຶກການຂາຍ', tabList: 'ລາຍການຂາຍ', tabBonus: 'ຕຸກແຖມ', owingNow: 'ໜີ້ຄ້າງຢູ່ {n} ກີບ', tanksHeldNow: 'ຖືຕຸກໂຮງງານ {n} ຕຸກ',
     customer: 'ລູກຄ້າ', shift: 'ຮອບ', channel: 'ຊ່ອງທາງ', items: 'ລາຍການ', product: 'ສິນຄ້າ',
     qty: 'ຈຳນວນ', gift: 'ໃຫ້ຟຣີ', free: 'ຟຣີ', unitPrice: 'ລາຄາ', addItem: 'ເພີ່ມລາຍການ',
     discount: 'ສ່ວນຫຼຸດ', grandTotal: 'ຍອດລວມ', paid: 'ຈ່າຍແລ້ວ', balance: 'ຄ້າງ', paymentStatus: 'ການຈ່າຍ',

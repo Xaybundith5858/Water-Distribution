@@ -99,6 +99,7 @@ html, body {
   padding: var(--sp-3) var(--sp-5);
   border-bottom: 1px solid var(--c-border);
 }
+.card-head h2,
 .card-head h3,
 .card-head .card-title {
   margin: 0;
@@ -605,4 +606,54 @@ tr:hover .row-act.v-btn,
 }
 .v-data-table tr.v-data-table__tr--mobile:has(> td.m-more).m-open::after {
   content: var(--m-more-hide, '');
+}
+
+/* Compact phone cards (MasterCrud): first column bold, the others as small "label value" lines, buttons on the right */
+.compact-cards tr.v-data-table__tr--mobile {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+.compact-cards tr.v-data-table__tr--mobile > td {
+  grid-column: 1;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-start !important;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  line-height: 1.6;
+}
+.compact-cards tr.v-data-table__tr--mobile > td .v-data-table__td-title {
+  font-weight: 400;
+}
+.compact-cards tr.v-data-table__tr--mobile > td .v-data-table__td-title:not(:empty)::after {
+  content: ':';
+}
+.compact-cards tr.v-data-table__tr--mobile > td.m-first {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--c-text);
+}
+.compact-cards tr.v-data-table__tr--mobile > td.m-first .v-data-table__td-title,
+.compact-cards tr.v-data-table__tr--mobile > td:not(.m-more, .m-keep) .v-data-table__td-title {
+  display: none;
+}
+.compact-cards tr.v-data-table__tr--mobile > td:has(.row-acts) {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
+}
+.compact-cards tr.v-data-table__tr--mobile > td:empty,
+.compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value:empty),
+.compact-cards tr.v-data-table__tr--mobile > td:not(:has(.v-data-table__td-value *)):not(:has(.v-data-table__td-value:not(:empty))) {
+  display: none;
+}
+.compact-cards tr.v-data-table__tr--mobile::after {
+  grid-column: 1 / -1;
+  padding: var(--sp-1) 0 0 !important;
 }

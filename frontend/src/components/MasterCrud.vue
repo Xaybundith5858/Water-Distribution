@@ -17,19 +17,20 @@
       :items="list.rows.value"
       :items-length="list.total.value"
       :loading="list.loading.value"
-      :class="{ 'row-click': canWrite }"
+      :class="['compact-cards', { 'row-click': canWrite }]"
       density="comfortable"
       @click:row="(_, { item }) => canWrite && edit(item)"
     >
       <template v-for="c in columns" :key="c.key" #[`item.${c.key}`]="{ item }">
-        <span v-if="c.type === 'lak'" class="num">{{ item[c.key] === undefined || (c.blankZero && !item[c.key]) ? '' : kip(item[c.key]) }}</span>
+        <span v-if="(c.blankZero && !item[c.key]) || ((c.format ? c.format(item, t) : item[c.key]) ?? '') === ''" class="text-muted" :aria-label="t('ux.none')">—</span>
+        <span v-else-if="c.type === 'lak'" class="num">{{ kip(item[c.key]) }}</span>
         <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
         <!-- yes = green tick with a name for screen readers; no = a faint dash, so a blank cell is never ambiguous -->
         <v-icon v-else-if="c.type === 'bool' && item[c.key]" icon="mdi-check" size="18" color="success" :aria-label="t('ux.yes')" role="img" />
         <span v-else-if="c.type === 'bool'" class="text-muted" :aria-label="t('ux.no')">–</span>
         <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
         <span v-else-if="c.format">{{ c.format(item, t) }}</span>
-        <span v-else-if="c.type === 'int'" class="num">{{ c.blankZero && !item[c.key] ? '' : item[c.key] }}</span>
+        <span v-else-if="c.type === 'int'" class="num">{{ item[c.key] }}</span>
         <span v-else>{{ item[c.key] }}</span>
       </template>
       <template #item.is_active="{ value }">
@@ -131,6 +132,8 @@ const props = defineProps({
   dialogWidth: { type: [Number, String], default: 560 },
   // The page header carries the Add button (a full page); panels inside settings keep it in the filter bar
   headerAdd: { type: Boolean, default: false },
+  // columns a phone card keeps (default: the first two); the rest show on tap
+  mobileKeys: { type: Array, default: null },
 });
 const emit = defineEmits(['saved']);
 const { t } = useI18n();
@@ -168,7 +171,7 @@ const headers = computed(() => mobileKeep([
   ...props.extraHeaders,
   // icon buttons sit at the row end; edit is always the last one
   ...(canWrite.value && !props.extraHeaders.some((h) => h.key === 'actions') ? [{ title: '', key: 'actions', align: 'end', sortable: false }] : []),
-], [...columns.value.slice(0, 2).map((c) => c.key), 'is_active']));
+], [...(props.mobileKeys || columns.value.slice(0, 2).map((c) => c.key)), 'is_active']));
 
 const optionsOf = (f) => (typeof f.options === 'function' ? f.options(t) : f.options);
 const labelOf = (f, v) => optionsOf(f).find((o) => o.value === v)?.title ?? v;

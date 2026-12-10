@@ -11,12 +11,9 @@
       <v-btn variant="outlined" :prepend-icon="ICON.print" class="no-print" @click="print">{{ t('common.print') }}</v-btn>
     </PageHeader>
 
-    <nav class="rnav no-print" role="tablist" :aria-label="t('nav.reports')" @keydown="onTabKeys">
-      <button v-for="x in tabs" :key="x.key" type="button" role="tab" :aria-selected="tab === x.key" :tabindex="tab === x.key ? 0 : -1" :class="{ on: tab === x.key }" @click="tab = x.key">
-        <v-icon :icon="x.icon" size="18" />
-        <span>{{ t(x.label) }}</span>
-      </button>
-    </nav>
+    <v-card class="rnav no-print">
+      <AppTabs v-model="tab" :label="t('nav.reports')" :items="tabs.map((x) => ({ value: x.key, title: t(x.label), icon: x.icon }))" />
+    </v-card>
     <p class="rdesc no-print">{{ t(`reports.desc.${tab}`) }}</p>
     <p v-if="csvEmpty" class="rdesc text-warning no-print">{{ t('reports.nothingToExport') }}</p>
 
@@ -33,8 +30,8 @@ import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
-import { onTabKeys } from '@/utils/tabKeys';
 import PageHeader from '@/components/PageHeader.vue';
+import AppTabs from '@/components/AppTabs.vue';
 import SalesSummaryTab from '@/components/reports/SalesSummaryTab.vue';
 import ReceivablesTab from '@/components/reports/ReceivablesTab.vue';
 import AgentStatementTab from '@/components/reports/AgentStatementTab.vue';
@@ -97,60 +94,12 @@ const print = () => window.print();
 
 <style scoped>
 .rnav {
-  display: flex;
-  gap: var(--sp-1);
-  padding: var(--sp-1);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  overflow-x: auto;
-}
-.rnav button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-sm);
-  font: inherit;
-  font-size: var(--fs-md);
-  color: var(--c-text-muted);
-  white-space: nowrap;
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-.rnav button:hover:not(.on) {
-  background: var(--c-hover);
-  color: var(--c-text);
-}
-.rnav button.on {
-  background: var(--c-primary-soft);
-  color: var(--c-primary);
-  font-weight: 600;
-}
-.rnav button:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: -2px;
+  overflow: hidden;
 }
 /* Phones: export / print buttons get a full finger-size target */
 @media (max-width: 599px) {
   :deep(.ph-actions .v-btn) {
     min-height: 44px;
-  }
-}
-/* Phones: all five reports visible as a 2-column grid instead of a row that scrolls sideways */
-@media (max-width: 599px) {
-  .rnav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow: visible;
-  }
-  .rnav button {
-    min-height: 44px;
-    padding: var(--sp-2) var(--sp-3);
-    white-space: normal;
-    text-align: left;
-    line-height: 1.4;
   }
 }
 .rdesc {

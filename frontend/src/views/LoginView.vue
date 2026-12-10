@@ -143,7 +143,7 @@ async function submit() {
 }
 .brand-sub {
   font-size: var(--fs-sm);
-  color: rgba(227, 244, 247, 0.75);
+  color: rgba(235, 248, 250, 0.92);
   line-height: 1.4;
 }
 .brand-copy h2 {

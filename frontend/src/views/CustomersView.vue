@@ -23,6 +23,7 @@
         :form-extras="['province_id', 'district_id']"
         :dialog-width="760"
         header-add
+        :mobile-keys="['name', 'place', 'balance_due']"
         @saved="loadDupes"
       >
         <template #field-village_id="{ form }">
