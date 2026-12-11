@@ -70,7 +70,7 @@
 
 <script setup>
 import ErrorState from '@/components/ErrorState.vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import EmptyState from '@/components/EmptyState.vue';
@@ -87,6 +87,10 @@ const props = defineProps({ initialCustomer: { type: Number, default: null } });
 const { t } = useI18n();
 const agents = useLookup('customers', '&category=AGENT');
 const customerId = ref(props.initialCustomer);
+// few agents: open on the first one instead of an empty page (the user can still pick another)
+watch(() => agents.items.value, (list) => {
+  if (!customerId.value && list?.length) customerId.value = list[0].id;
+}, { immediate: true });
 const period = ref(monthISO());
 const company = ref(null);
 const companyError = ref('');

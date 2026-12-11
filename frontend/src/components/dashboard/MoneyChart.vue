@@ -2,7 +2,7 @@
   <div ref="root" class="money-chart" role="img" :aria-label="label">
     <svg :width="width" :height="H" :viewBox="`0 0 ${width} ${H}`" @mousemove="hover" @mouseleave="active = null" @click="hover">
       <defs>
-        <pattern id="mc-loss" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <pattern :id="lossId" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="5" height="5" class="loss-bg" />
           <line x1="0" y1="0" x2="0" y2="5" class="loss-line" />
         </pattern>
@@ -36,7 +36,7 @@
 <script setup>
 // Income, expense and profit bars per day (profit below 0 for a loss); plain SVG, no chart library.
 // Width follows the card, so text keeps its size on every screen.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { kip, shortDate } from '@/utils/format';
 
 const props = defineProps({
@@ -45,6 +45,9 @@ const props = defineProps({
   label: { type: String, default: '' },
 });
 
+// one pattern id per chart, so two charts on a page never share it
+const lossId = `mc-loss-${useId()}`;
+const lossFill = `url(#${lossId})`;
 const H = 230;
 const PL = 52;
 const PR = 8;
@@ -143,13 +146,13 @@ svg {
   fill: var(--c-chart-profit);
 }
 .loss {
-  fill: url(#mc-loss);
+  fill: v-bind(lossFill);
 }
 .loss-bg {
   fill: var(--c-chart-loss);
 }
 .loss-line {
-  stroke: rgba(255, 255, 255, 0.45);
+  stroke: var(--c-chart-loss-stripe);
   stroke-width: 2;
 }
 .tip {
@@ -194,7 +197,7 @@ svg {
   background: var(--c-chart-profit);
 }
 .sw.loss {
-  background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, #b9504a 3px 5px);
+  background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, var(--c-chart-loss-stripe) 3px 5px);
 }
 .neg {
   color: var(--c-error);

@@ -18,7 +18,7 @@
             <template v-if="sale.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ sale.void_reason }}</dd></template>
           </dl>
 
-          <v-table v-if="sale.items.length" density="compact" class="mt-4">
+          <v-table v-if="sale.items.length" density="compact" class="mt-4 wide-only">
             <thead>
               <tr>
                 <th>{{ t('sales.product') }}</th>
@@ -41,6 +41,19 @@
               </tr>
             </tbody>
           </v-table>
+          <!-- on a phone each line is two short rows: name, then qty × price = amount (no sideways scroll) -->
+          <ul v-if="sale.items.length" class="phone-lines mt-4">
+            <li v-for="it in sale.items" :key="it.id">
+              <div class="pl-name">
+                {{ it.product.name }}
+                <v-chip v-if="it.free_reason" size="x-small" label variant="tonal" :color="it.free_reason === 'BONUS' ? 'primary' : 'success'" class="ml-1">{{ t(`sales.reason.${it.free_reason}`) }}</v-chip>
+              </div>
+              <div class="pl-row">
+                <span class="text-muted num">{{ qty(it.qty_total) }} × {{ kip(it.unit_price) }}<template v-if="it.qty_free"> · {{ t('sales.free') }} {{ qty(it.qty_free) }}</template></span>
+                <b class="num">{{ kip(it.line_total) }}</b>
+              </div>
+            </li>
+          </ul>
 
           <dl class="kv totals-kv">
             <template v-if="sale.opening_amount"><dt>{{ t('opening.title') }}</dt><dd class="num">{{ kip(sale.opening_amount) }}</dd></template>
@@ -52,7 +65,7 @@
 
           <template v-if="sale.allocations.length">
             <div class="section-title">{{ t('sales.payments') }}</div>
-            <v-table density="compact">
+            <v-table density="compact" class="wide-only">
               <tbody>
                 <tr v-for="a in sale.allocations" :key="a.id" :class="{ voided: a.Payment.status === 'VOID' }">
                   <td>{{ a.Payment.payment_no }}</td>
@@ -63,6 +76,18 @@
                 </tr>
               </tbody>
             </v-table>
+            <ul class="phone-lines">
+              <li v-for="a in sale.allocations" :key="a.id" :class="{ voided: a.Payment.status === 'VOID' }">
+                <div class="pl-row">
+                  <span>{{ a.Payment.payment_no }}</span>
+                  <b class="num">{{ kip(a.amount) }}</b>
+                </div>
+                <div class="pl-row text-muted">
+                  <span>{{ shortDateTime(a.Payment.paid_at) }} · {{ t(`method.${a.Payment.method}`) }}</span>
+                  <StatusChip v-if="a.Payment.status !== 'ACTIVE'" :value="a.Payment.status" />
+                </div>
+              </li>
+            </ul>
           </template>
         </template>
       </v-card-text>
@@ -127,6 +152,33 @@ function onVoided(updated) {
 </script>
 
 <style scoped>
+.phone-lines {
+  display: none;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.phone-lines li {
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.phone-lines li.voided {
+  opacity: 0.6;
+}
+.pl-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+}
+@media (max-width: 599px) {
+  .wide-only {
+    display: none;
+  }
+  .phone-lines {
+    display: block;
+  }
+}
 .totals-kv {
   margin: var(--sp-3) 0 0 auto;
   width: max-content;

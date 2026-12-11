@@ -17,18 +17,29 @@ export function useFormCheck(rules) {
   const problems = computed(() => Object.entries(rules()).filter(([, v]) => v));
   const ok = computed(() => problems.value.length === 0);
   // The "N fields left" message goes away by itself once every field is filled
-  let note = '';
+  // a ref, so the watchers below re-run once Save sets it (a plain variable left them asleep)
+  const note = ref('');
   // (watched only after the first Save, so rules() never runs while the form's own refs are still being set up)
   watch(() => tried.value && ok.value, (now) => {
-    if (now && note && notify.show && notify.text === note) notify.show = false;
-    if (now) note = '';
+    if (now && note.value && notify.show && notify.text === note.value) notify.show = false;
+    if (now) note.value = '';
   });
   // ...and counts down while the user fills them in ("3 fields" -> "1 field"), so it never shows a stale number
-  watch(() => (tried.value && note ? problems.value.length : -1), (n, before) => {
-    if (n <= 0 || n === before || !notify.show || notify.text !== note) return;
-    note = t('check.summary', { n });
-    notify.text = note;
+  // The count is what the user can see: red fields in the open form (a rule for a field that is not on screen yet,
+  // e.g. the pay account before the price is known, is not counted, so the message never names fields nobody can find)
+  watch(() => (tried.value && note.value ? problems.value.map(([k]) => k).join() : null), async (now, before) => {
+    if (now === null || now === before || !notify.show || notify.text !== note.value) return;
+    await nextTick();
+    const n = redInForm().length;
+    if (!n) { notify.show = false; note.value = ''; return; }
+    note.value = t('check.summary', { n });
+    notify.text = note.value;
   });
+  const redInForm = () => {
+    const overlays = [...document.querySelectorAll('.v-overlay--active .v-overlay__content')].reverse();
+    const box = overlays.find((o) => o.querySelector('.v-input--error'));
+    return [...(box || document).querySelectorAll('.v-input--error')];
+  };
 
   const text = (v) => {
     if (typeof v === 'string') return t(v.includes('.') ? v : `check.${v}`);
@@ -52,15 +63,15 @@ export function useFormCheck(rules) {
     if (ok.value) return fn();
     await nextTick();
     // The form sits in the topmost dialog that has a red field (an open dropdown menu is skipped)
-    const overlays = [...document.querySelectorAll('.v-overlay--active .v-overlay__content')].reverse();
-    const el = overlays.map((o) => o.querySelector('.v-input--error')).find(Boolean) || document.querySelector('.v-input--error');
+    const red = redInForm();
+    const el = red[0];
     if (el) {
       el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       el.querySelector('input, textarea')?.focus({ preventScroll: true });
     }
-    const n = problems.value.length;
-    note = n === 1 && !el ? text(problems.value[0][1]) : t('check.summary', { n });
-    notify.error(note);
+    const n = red.length || problems.value.length;
+    note.value = !el ? text(problems.value[0][1]) : t('check.summary', { n });
+    notify.error(note.value);
     return undefined;
   }
 

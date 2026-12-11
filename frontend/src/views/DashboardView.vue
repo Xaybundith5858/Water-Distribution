@@ -649,7 +649,7 @@ a.prep-sub,
 .sw.inc { background: var(--c-chart-income); }
 .sw.exp { background: var(--c-chart-expense); }
 .sw.pro { background: var(--c-chart-profit); }
-.sw.loss { background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, #b9504a 3px 5px); }
+.sw.loss { background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, var(--c-chart-loss-stripe) 3px 5px); }
 .loss-key { display: inline-flex; align-items: center; gap: 4px; }
 .chart-box {
   position: relative;

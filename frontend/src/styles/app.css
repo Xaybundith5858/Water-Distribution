@@ -789,6 +789,12 @@ tr:hover .row-act.v-btn,
   grid-row: 1 / span 4;
   align-self: center;
 }
+/* cards with an amount at the top right: the row buttons sit under the amount, never on it */
+.compact-cards tr.v-data-table__tr--mobile:has(> td.m-amt) > td:has(.row-acts) {
+  grid-row: 2 / span 3;
+  align-self: start;
+  justify-self: end;
+}
 /* buttons that carry words on a phone take their own row at the foot of the card */
 .compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) {
   grid-column: 1 / -1;
@@ -933,4 +939,9 @@ tr:hover .row-act.v-btn,
     height: 40px;
     margin-inline: -8px;
   }
+}
+
+/* a unit after a number inside a flex cell (a leading space would be dropped there) */
+.unit-gap {
+  margin-left: 0.3em;
 }

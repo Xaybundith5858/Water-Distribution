@@ -99,11 +99,13 @@ const BUCKETS = [
   { key: 'c', max: 60 },
   { key: 'd', max: Infinity },
 ];
+const AGE_TONE = ['muted', 'warning', 'warning', 'error'];
 const aging = computed(() => BUCKETS.map((b, i) => {
   const lo = i ? BUCKETS[i - 1].max : -Infinity;
   const list = rows.value.filter((c) => c.days_oldest > lo && c.days_oldest <= b.max);
   const value = list.reduce((sum, c) => sum + c.owing, 0);
-  return { key: b.key, label: `${t(`reports.age.${b.key}`)} · ${t('reports.customersN', { n: list.length })}`, value, text: kip(value) };
+  // colour grows with age: fresh debt grey, then amber, red only for the oldest
+  return { key: b.key, tone: AGE_TONE[i], label: `${t(`reports.age.${b.key}`)} · ${t('reports.customersN', { n: list.length })}`, value, text: kip(value) };
 }));
 
 defineExpose({

@@ -117,7 +117,7 @@ export default {
     doc: 'Document', debit: 'Pickup', credit: 'Paid', balance: 'Balance', forTanks: '{n} tanks', noLines: 'Nothing this month',
     expenses: 'Expenses', profit: 'Profit', expensesByCategory: 'Expenses by category', itemsN: '{n} items',
     noExpenses: 'No expenses in this range', noProfit: 'No sales or expenses in this range',
-    washWagesNote: 'Washing wages earned in this range: {n} kip. They count as an expense once payroll is paid.',
+    washWagesNote: 'Washing wages earned in this range: {n} kip. They count as an expense on the day they are paid (Payroll → Washing tab); what is already paid is in the expenses above.',
   },
   print: {
     receipt: 'Receipt', customer: 'Customer', date: 'Date', cashier: 'Recorded by', voided: 'This bill was voided',

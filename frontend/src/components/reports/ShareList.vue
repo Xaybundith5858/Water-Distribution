@@ -5,7 +5,7 @@
         <span class="share-label">{{ it.label }}</span>
         <span class="num share-val">{{ it.text }}<span class="pct"> · {{ it.pct }}%</span></span>
       </div>
-      <div class="track"><span :style="{ width: `${it.pct}%` }" :class="`tone-${tone}`" /></div>
+      <div class="track"><span :style="{ width: `${it.pct}%` }" :class="`tone-${it.tone || tone}`" /></div>
     </div>
   </div>
 </template>
@@ -15,7 +15,7 @@
 import { computed } from 'vue';
 
 const props = defineProps({
-  items: { type: Array, required: true }, // [{ key, label, value, text }]
+  items: { type: Array, required: true }, // [{ key, label, value, text, tone? }] (tone per item overrides the list tone)
   tone: { type: String, default: 'primary' },
 });
 const rows = computed(() => {
@@ -63,4 +63,5 @@ const rows = computed(() => {
 .tone-primary { background: var(--c-primary); }
 .tone-error { background: var(--c-error); }
 .tone-warning { background: var(--c-warning); }
+.tone-muted { background: #9aa6b8; }
 </style>
