@@ -272,7 +272,7 @@ async function get(id, user) {
   const sale = await Sale.findOne({
     where: { id: v.id(id, 'id'), ...ownScope(user) },
     include: [
-      { model: Customer, as: 'customer', attributes: ['id', 'code', 'name', 'category', 'phone', 'balance_due'] },
+      { model: Customer, as: 'customer', attributes: ['id', 'code', 'name', 'category', 'phone', 'balance_due', 'tanks_held'] },
       { model: SaleItem, as: 'items', include: [{ model: Product, as: 'product', attributes: ['id', 'code', 'name', 'unit'] }] },
       { model: m.PaymentAllocation, as: 'allocations', include: [{ model: m.Payment, attributes: ['id', 'payment_no', 'paid_at', 'method', 'status'] }] },
       { model: m.User, as: 'creator', attributes: ['id', 'username'] },
@@ -280,6 +280,10 @@ async function get(id, user) {
     order: [[{ model: SaleItem, as: 'items' }, 'id', 'ASC']],
   });
   if (!sale) throw AppError.notFound();
+  // Read only, for the slip: the plant's tanks this bill sent out and the empties it took back
+  const moves = await TankMovement.findAll({ where: { sale_id: sale.id }, attributes: ['type', 'qty'] });
+  const sum = (type) => moves.filter((mv) => mv.type === type).reduce((a, mv) => a + Math.abs(mv.qty), 0);
+  sale.setDataValue('tanks', { out: sum('OUT'), returned: sum('RETURN') });
   return sale;
 }
 

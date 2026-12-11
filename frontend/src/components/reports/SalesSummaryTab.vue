@@ -59,7 +59,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td>{{ t('common.total') }}</td>
+              <td>{{ cust.more.value && !cust.all.value ? t('reports.totalAll', { n: qty(cust.rowsCount.value) }) : t('common.total') }}</td>
               <td class="num">{{ qty(data.totals.bills) }}</td>
               <td class="num">{{ qty(data.totals.fill_out) }}</td>
               <td class="num">{{ data.totals.fill_bonus ? qty(data.totals.fill_bonus) : '' }}</td>
@@ -92,7 +92,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td>{{ t('common.total') }}</td>
+              <td>{{ days.more.value && !days.all.value ? t('reports.totalAll', { n: qty(data.days.length) }) : t('common.total') }}</td>
               <td class="num">{{ qty(data.totals.bills) }}</td>
               <td class="num">{{ qty(data.totals.fill_out) }}</td>
               <td class="num">{{ data.totals.fill_bonus ? qty(data.totals.fill_bonus) : '' }}</td>
@@ -152,7 +152,8 @@ const channelBars = computed(() => data.value.channels.map((c) => ({ key: c.chan
 const custRows = computed(() => data.value?.customers || []);
 const cs = useSort(custRows);
 const cust = useLimit(cs.sorted);
-const days = useLimit(computed(() => data.value?.days || []));
+// newest day first, so today is always in the first rows even before "show all"
+const days = useLimit(computed(() => [...(data.value?.days || [])].reverse()));
 
 defineExpose({
   csv: () => ({

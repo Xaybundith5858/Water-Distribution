@@ -28,6 +28,7 @@
         :items="list.rows.value"
         :items-length="list.total.value"
         :loading="list.loading.value"
+        class="compact-cards headline-cards"
         density="comfortable"
       >
         <template #item.expense_date="{ item }">
@@ -159,7 +160,7 @@ const headers = computed(() => mobileKeep([
   { title: t('expenses.paidFrom'), key: 'account', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-], ['expense_date', 'description', 'amount']));
+], ['description', 'expense_date', 'account', 'amount'], { amount: 'amount' }));
 
 const formOpen = ref(false);
 const saving = ref(false);

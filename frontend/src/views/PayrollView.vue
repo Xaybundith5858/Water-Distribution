@@ -51,7 +51,7 @@
               <span v-else-if="item.net_amount < 0" class="text-warning sub">{{ t('payroll.overAdvanced') }}</span>
               <!-- Wash pay with no salary or advance is paid on the wash tab, so the same money has one place to pay it -->
               <v-btn v-else-if="washOnly(item)" size="small" variant="text" color="primary" append-icon="mdi-arrow-right" @click="tab = 'wash'">{{ t('payroll.payAtWash') }}</v-btn>
-              <v-btn v-else size="small" variant="outlined" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
+              <v-btn v-else size="small" variant="flat" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
             </template>
             <template #no-data>
               <EmptyState icon="mdi-account-cash-outline" :title="t('payroll.emptyTitle')" :body="t('payroll.emptyBody')" />

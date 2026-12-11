@@ -12,6 +12,8 @@
       <div class="filter-bar">
         <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
         <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
+        <!-- unlike other lists the range runs a week ahead: runs are planned before the day -->
+        <span class="text-muted sub range-hint">{{ t('delivery.rangeHint') }}</span>
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
       </div>
       <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />

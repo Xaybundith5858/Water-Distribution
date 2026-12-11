@@ -31,7 +31,7 @@
           :items="list.rows.value"
           :items-length="list.total.value"
           :loading="list.loading.value"
-          class="row-click row-open"
+          class="row-click row-open compact-cards headline-cards"
           density="comfortable"
           @click:row="(_, { item }) => (openBatch = item)"
         >
@@ -40,7 +40,7 @@
             <div class="text-muted sub">{{ item.batch_no }}<span v-if="item.shift"> · {{ t(`shift.${item.shift}`) }}</span></div>
           </template>
           <template #item.workers="{ item }">{{ item.workers.map((w) => w.employee.nickname).join(', ') }}</template>
-          <template #item.qty_washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
+          <template #item.qty_washed="{ value }"><span class="num">{{ qty(value) }}</span><span class="text-muted d-sm-none"> {{ t('common.tanks') }}</span></template>
           <!-- Only a void batch has a status worth showing: beside the struck-out wage, no column of its own -->
           <template #item.wage_total="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.wage_total) }}</span></template>
           <template #no-data>
@@ -280,12 +280,13 @@ const exportCols = computed(() => [
   { title: t('production.wageTotal'), value: (r) => r.wage_total },
   { title: t('common.status'), value: (r) => t(`status.${r.status}`) },
 ]);
-const batchHeaders = computed(() => [
+// Phone cards: who washed on top with the wage at the right, the date and tanks under it
+const batchHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'batch_date', sortable: false },
   { title: t('production.workers'), key: 'workers', sortable: false },
   { title: t('production.qtyWashed'), key: 'qty_washed', align: 'end', sortable: false },
   { title: t('production.wageTotal'), key: 'wage_total', align: 'end', sortable: false },
-]);
+], ['workers', 'batch_date', 'qty_washed', 'wage_total'], { amount: 'wage_total' }));
 
 // Reconcile
 const rec = reactive({ from: addDays(today, -6), to: today, days: [], totals: {}, loading: false, error: '' });

@@ -266,10 +266,19 @@ td .sub,
 }
 /* Rows that open a detail end with a quiet chevron (desktop; phone cards are tapped whole) */
 @media (min-width: 600px) {
+  /* pinned to the row's right edge, so it lines up whatever sits in the last cell */
+  .row-open tbody tr.v-data-table__tr > td:last-child:not(:has(.row-acts .v-btn)) {
+    position: relative;
+    padding-right: 36px !important;
+  }
   .row-open tbody tr.v-data-table__tr > td:last-child:not(:has(.row-acts .v-btn))::after {
     content: '\F0142';
     font-family: 'Material Design Icons';
-    margin-left: var(--sp-2);
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    line-height: 1;
     color: var(--c-text-faint);
     font-size: 18px;
     vertical-align: middle;
@@ -327,6 +336,10 @@ td .sub,
   .filter-bar .v-input.grow {
     flex: 1 1 calc(50% - var(--sp-2));
     min-width: 0;
+  }
+  /* the search box takes its own row, so the selects after it pair up instead of one sitting alone */
+  .filter-bar .v-input.grow {
+    flex-basis: 100%;
   }
   /* two clearable date fields side by side cut the date short: one per row */
   .filter-bar.dates-stack .v-input {

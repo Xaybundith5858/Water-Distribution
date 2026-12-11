@@ -1,8 +1,8 @@
 <template>
   <div>
     <PageHeader :title="t('nav.stock')" :subtitle="t('stock.subtitle')">
-      <ExportButton v-if="tab !== 'purchases'" :path="tab === 'onhand' ? '/stock' : '/stock/movements'" :filters="tab === 'onhand' ? {} : moves.filters" :name="tab === 'onhand' ? t('nav.stock') : t('stock.tabMovements')" :columns="tab === 'onhand' ? onHandCols : moveCols" />
       <v-btn v-if="canBuy" color="primary" variant="flat" prepend-icon="mdi-plus" @click="purchases?.openForm()">{{ t('purchases.new') }}</v-btn>
+      <ExportButton v-if="tab !== 'purchases'" :path="tab === 'onhand' ? '/stock' : '/stock/movements'" :filters="tab === 'onhand' ? {} : moves.filters" :name="tab === 'onhand' ? t('nav.stock') : t('stock.tabMovements')" :columns="tab === 'onhand' ? onHandCols : moveCols" />
     </PageHeader>
 
     <v-card>

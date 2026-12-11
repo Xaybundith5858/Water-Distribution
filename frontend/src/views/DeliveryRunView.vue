@@ -78,6 +78,8 @@
               <div class="meta">
                 <span v-if="st.qty_planned" class="tag info">{{ t('delivery.ordered', { n: st.qty_planned }) }}</span>
                 <span v-if="st.qty_owed" class="tag warn">{{ t('delivery.owedRest', { n: st.qty_owed }) }}</span>
+                <!-- the empties to collect: the plant's tanks this customer holds -->
+                <span v-if="st.status === 'PENDING' && st.customer.tanks_held > 0" class="tag info">{{ t('sales.tanksHeldNow', { n: qty(st.customer.tanks_held) }) }}</span>
                 <span v-if="st.status === 'PENDING' && st.customer.balance_due > 0" class="tag warn">{{ t('delivery.oldDebt', { amount: kip(st.customer.balance_due) }) }}</span>
                 <span v-if="st.note || st.customer.note" class="note">{{ st.note || st.customer.note }}</span>
               </div>

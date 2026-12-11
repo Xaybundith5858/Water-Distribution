@@ -46,7 +46,8 @@ export function useLimit(rows, size = 10) {
   const all = ref(false);
   const shown = computed(() => (all.value ? rows.value : rows.value.slice(0, size)));
   const more = computed(() => rows.value.length > size);
-  return { shown, all, more };
+  const rowsCount = computed(() => rows.value.length); // a total row under a cut list says it counts all of them
+  return { shown, all, more, rowsCount };
 }
 
 // CSV with a BOM so Excel opens Lao and Thai text correctly

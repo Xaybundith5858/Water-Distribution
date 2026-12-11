@@ -36,6 +36,11 @@
       <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }} {{ t('common.kip') }}</span></div>
       <div class="row"><span>{{ t('sales.paid') }}<template v-if="paidBy"> ({{ paidBy }})</template></span><span>{{ kip(sale.paid_amount) }}</span></div>
       <div class="row"><span>{{ t('sales.balance') }}</span><span>{{ kip(sale.balance_due) }}</span></div>
+      <!-- the plant's tanks: what this bill sent and took back, and what the customer holds now -->
+      <template v-if="sale.status !== 'VOID' && (sale.tanks?.out || sale.tanks?.returned)">
+        <div class="row"><span>{{ t('ux.slipTanks') }}</span><span>{{ t('ux.slipTankMove', { out: qty(sale.tanks.out), back: qty(sale.tanks.returned) }) }}</span></div>
+        <div class="row"><span>{{ t('ux.slipTanksHeld') }}</span><span>{{ qty(sale.customer.tanks_held) }}</span></div>
+      </template>
       <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter', { date: shortDate(todayISO()) }) }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
       <div class="rule" />
 
