@@ -14,6 +14,8 @@ module.exports = (sequelize) => {
     extra_amount: money(),
     advance_deducted: money(),
     net_amount: money(),
+    carry_in: money(),
+    carry_out: money(),
     status: { ...enumOf('DRAFT', 'PAID', 'VOID'), defaultValue: 'DRAFT' },
     money_account_id: DataTypes.INTEGER.UNSIGNED,
     paid_at: DataTypes.DATE,

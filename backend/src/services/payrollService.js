@@ -5,6 +5,10 @@
 //
 // Money with real numbers: wash 205 tanks = 205,000, salary 1,500,000, extra 0, advance 500,000
 //   expenses: WASH 205,000 + PAYROLL 1,500,000 (gross 1,705,000) | account: -1,705,000 + 500,000 = -1,205,000 (net)
+// Whole thousands (owner, 2026-12-11, payCarry.js): the net + kip carried from the person's last payment is paid
+// rounded down to 1,000, the rest carried on; the WASH expense (or PAYROLL when there are no wash wages) takes the
+// difference, so expenses = what left the account + advances.
+//   net 1,205,002 + carried 6 -> pays 1,205,000, carries 8; WASH 205,000 + 6 - 8 = 204,998.
 const { Op, QueryTypes } = require('sequelize');
 const m = require('../models');
 const v = require('../utils/validate');
@@ -12,6 +16,7 @@ const AppError = require('../utils/AppError');
 const audit = require('./auditService');
 const ledger = require('./ledgerService');
 const docNo = require('./documentNumberService');
+const { PAY_UNIT, rounded, carryByEmployee, assertCarryFree } = require('./payCarry');
 
 const { sequelize, Payroll, SalaryAdvance, Employee, Expense, ExpenseCategory, MoneyAccount } = m;
 
@@ -48,6 +53,7 @@ async function month(query) {
   const payrolls = await Payroll.findAll({ where: { period, status: 'PAID' }, include: [{ model: MoneyAccount, as: 'account', attributes: ['id', 'name'] }] });
   const advances = await SalaryAdvance.findAll({ where: { status: 'ACTIVE', payroll_id: null, advanced_at: { [Op.lte]: periodEnd(period) } } });
   const employees = await Employee.findAll({ order: [['code', 'ASC']] });
+  const carries = await carryByEmployee(employees.map((e) => e.id));
   const rows = [];
   for (const e of employees) {
     const paid = payrolls.find((p) => p.employee_id === e.id) || null;
@@ -56,6 +62,11 @@ async function month(query) {
     const salary = paid ? paid.monthly_salary : (e.is_active ? e.monthly_salary : 0);
     if (!paid && !w.amount && !salary && !adv) continue;
     const gross = paid ? paid.wash_amount + paid.monthly_salary + paid.extra_amount : w.amount + salary;
+    const net = paid ? paid.net_amount : gross - adv;
+    // paid: what the payslip paid; not paid yet: what paying now would pay (extra added in the pay dialog changes it)
+    const carryIn = paid ? paid.carry_in : carries.get(e.id) || 0;
+    const due = net > 0 ? rounded(net + carryIn) : { pay: 0, carryOut: carryIn };
+    const carryOut = paid ? paid.carry_out : due.carryOut;
     rows.push({
       employee_id: e.id, code: e.code, nickname: e.nickname, is_active: e.is_active,
       wash_qty_x100: paid ? paid.wash_qty_x100 : w.qty_x100,
@@ -63,12 +74,15 @@ async function month(query) {
       monthly_salary: salary,
       extra_amount: paid ? paid.extra_amount : 0,
       advances: paid ? paid.advance_deducted : adv,
-      net_amount: paid ? paid.net_amount : gross - adv,
+      net_amount: net,
+      carry_in: carryIn,
+      carry_out: carryOut,
+      pay_amount: paid ? net + carryIn - carryOut : due.pay,
       payroll: paid && { id: paid.id, payroll_no: paid.payroll_no, paid_at: paid.paid_at, account: paid.account },
     });
   }
   const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
-  return { period, rows, totals: { wash_amount: sum('wash_amount'), monthly_salary: sum('monthly_salary'), extra_amount: sum('extra_amount'), advances: sum('advances'), net_amount: sum('net_amount') } };
+  return { period, rows, totals: { wash_amount: sum('wash_amount'), monthly_salary: sum('monthly_salary'), extra_amount: sum('extra_amount'), advances: sum('advances'), net_amount: sum('net_amount'), pay_amount: sum('pay_amount') } };
 }
 
 async function category(code, t) {
@@ -102,13 +116,17 @@ async function pay(body, ctx) {
     if (!gross) throw AppError.badRequest('Nothing to pay for this month', { code: 'NOTHING_TO_PAY' });
     if (advanceTotal > gross) throw AppError.conflict('Advances are more than the pay of this month', { code: 'ADVANCE_EXCEEDS', advances: advanceTotal, gross });
     const net = gross - advanceTotal;
+    const carryIn = (await carryByEmployee([emp.id], t)).get(emp.id) || 0;
+    // with nothing left after advances, the carried kip waits for the next payment
+    const { pay: paid, carryOut } = net > 0 ? rounded(net + carryIn) : { pay: 0, carryOut: carryIn };
+    if (net > 0 && !paid) throw AppError.conflict(`Under ${PAY_UNIT} kip to pay`, { code: 'UNDER_PAY_UNIT', amount: net + carryIn });
     if (net > 0 && !accountId) throw AppError.badRequest('money_account_id: the pay comes out of an account', { field: 'money_account_id' });
     const account = accountId ?? advances[0]?.money_account_id;
 
     const no = await docNo.next('PY', t, paidAt);
     const payroll = await Payroll.create({
       payroll_no: no, employee_id: emp.id, period, wash_qty_x100: wash.qty_x100, wash_amount: wash.amount,
-      monthly_salary: salary, extra_amount: extra, advance_deducted: advanceTotal, net_amount: net,
+      monthly_salary: salary, extra_amount: extra, advance_deducted: advanceTotal, net_amount: net, carry_in: carryIn, carry_out: carryOut,
       status: 'PAID', money_account_id: account, paid_at: paidAt, note, created_by: ctx.user.id,
     }, { transaction: t });
     if (advances.length) {
@@ -117,7 +135,10 @@ async function pay(body, ctx) {
       await ledger.moveMoney(t, ctx, { accountId: account, amount: advanceTotal, source: 'ADVANCE', refTable: 'payrolls', refId: payroll.id, note: `${no} ${emp.nickname}`.slice(0, 255), movedAt: paidAt });
     }
     const day = paidAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' });
-    const parts = [['WASH', wash.amount], ['PAYROLL', salary + extra]].filter(([, amt]) => amt > 0);
+    // the carried kip (in - out) sits on the wash line, where it comes from; without wash wages on the salary line
+    const adjust = carryIn - carryOut;
+    const onWash = wash.amount > 0 && wash.amount + adjust > 0;
+    const parts = [['WASH', wash.amount + (onWash ? adjust : 0)], ['PAYROLL', salary + extra + (onWash ? 0 : adjust)]].filter(([, amt]) => amt > 0);
     for (const [code, amount] of parts) {
       const cat = await category(code, t);
       const expNo = await docNo.next('EX', t, paidAt);
@@ -139,6 +160,7 @@ async function voidPayroll(id, body, ctx) {
     const p = await Payroll.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE });
     if (!p) throw AppError.notFound();
     if (p.status !== 'PAID') throw AppError.conflict('Payslip is not paid', { code: 'ALREADY_VOID' });
+    await assertCarryFree({ table: 'payrolls', id: p.id, employee_id: p.employee_id, carry_out: p.carry_out, createdAt: p.createdAt }, t);
     const before = p.get({ plain: true });
     const expenses = await Expense.findAll({ where: { payroll_id: p.id, status: 'ACTIVE' }, transaction: t, lock: t.LOCK.UPDATE });
     for (const exp of expenses) {

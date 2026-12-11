@@ -58,15 +58,17 @@ const CHECKS = {
     SELECT 'money_transfers', t.id, t.status, t.amount, COALESCE(SUM(m.amount), 0)
       FROM money_transfers t LEFT JOIN money_movements m ON m.ref_table = 'money_transfers' AND m.ref_id = t.id
      GROUP BY t.id, t.status, t.amount HAVING COALESCE(SUM(m.amount), 0) <> 0`,
-  // A paid payslip booked its gross as expenses and took back exactly its advances; a voided one undid both
+  // A paid payslip booked its gross (+ carried in - carried out, whole thousands paid) as expenses and took back
+  // exactly its advances; a voided one undid both
   payroll_documents: `
     SELECT * FROM (
-      SELECT p.id, p.payroll_no, p.status, p.wash_amount + p.monthly_salary + p.extra_amount AS gross, p.advance_deducted,
+      SELECT p.id, p.payroll_no, p.status, p.wash_amount + p.monthly_salary + p.extra_amount + p.carry_in - p.carry_out AS gross,
+             p.net_amount + p.carry_in - p.carry_out AS paid, p.advance_deducted,
              COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.payroll_id = p.id AND e.status = 'ACTIVE'), 0) AS expensed,
              COALESCE((SELECT SUM(a.amount) FROM salary_advances a WHERE a.payroll_id = p.id), 0) AS advances,
              COALESCE((SELECT SUM(mm.amount) FROM money_movements mm WHERE mm.ref_table = 'payrolls' AND mm.ref_id = p.id), 0) AS taken_back
         FROM payrolls p) x
-     WHERE (x.status = 'PAID' AND (x.expensed <> x.gross OR x.advances <> x.advance_deducted OR x.taken_back <> x.advance_deducted))
+     WHERE (x.status = 'PAID' AND (x.expensed <> x.gross OR x.advances <> x.advance_deducted OR x.taken_back <> x.advance_deducted OR (x.paid > 0 AND x.paid % 1000 <> 0)))
         OR (x.status <> 'PAID' AND (x.expensed <> 0 OR x.advances <> 0 OR x.taken_back <> 0))`,
   // Each advance moved its money out once; a voided one came back
   advance_money: `

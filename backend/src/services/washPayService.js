@@ -19,9 +19,9 @@ const AppError = require('../utils/AppError');
 const audit = require('./auditService');
 const ledger = require('./ledgerService');
 const docNo = require('./documentNumberService');
+const { PAY_UNIT, rounded, carryByEmployee, assertCarryFree } = require('./payCarry');
 
 const { sequelize, WashPayment, ProductionWorker, Employee, Expense, ExpenseCategory, MoneyAccount } = m;
-const PAY_UNIT = 1000;
 const vientianeDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(d);
 const n = (x) => Number(x || 0);
 
@@ -53,20 +53,6 @@ async function unpaid(query) {
     };
   });
   return { up_to: upTo, people, total: people.reduce((s, p) => s + p.amount, 0), pay_total: people.reduce((s, p) => s + p.pay_amount, 0) };
-}
-
-// Paid in whole thousands; the rest waits for the next payment
-const rounded = (total) => ({ pay: Math.floor(total / PAY_UNIT) * PAY_UNIT, carryOut: total % PAY_UNIT });
-
-// Kip each person has waiting from earlier payments: carried out minus carried in, over payments not voided
-async function carryByEmployee(ids, t) {
-  if (!ids.length) return new Map();
-  const rows = await sequelize.query(
-    `SELECT employee_id, SUM(carry_out) - SUM(carry_in) AS carry FROM wash_payments
-      WHERE status = 'ACTIVE' AND employee_id IN (:ids) GROUP BY employee_id`,
-    { replacements: { ids }, type: QueryTypes.SELECT, transaction: t },
-  );
-  return new Map(rows.map((r) => [r.employee_id, n(r.carry)]));
 }
 
 // One person's unpaid wash records (to see what a payment would cover)
@@ -144,10 +130,7 @@ async function voidPayment(id, body, ctx) {
     );
     if (n(settled)) throw AppError.conflict('A monthly payslip covers that month now: void the payslip first', { code: 'PAYROLL_PAID' });
     // Its carried kip went into a later payment: void that one first, or the person would be owed twice
-    if (n(p.carry_out)) {
-      const later = await WashPayment.findOne({ where: { employee_id: p.employee_id, status: 'ACTIVE', carry_in: { [Op.gt]: 0 }, id: { [Op.gt]: p.id } }, transaction: t });
-      if (later) throw AppError.conflict(`Its carried kip is in ${later.payment_no}: void that one first`, { code: 'CARRY_USED', payment_no: later.payment_no });
-    }
+    await assertCarryFree({ table: 'wash_payments', id: p.id, employee_id: p.employee_id, carry_out: p.carry_out, createdAt: p.createdAt }, t);
     const before = p.get({ plain: true });
     const expenses = await Expense.findAll({ where: { wash_payment_id: p.id, status: 'ACTIVE' }, transaction: t, lock: t.LOCK.UPDATE });
     for (const exp of expenses) {

@@ -187,4 +187,34 @@ describe('wash by owner and wash pay', () => {
     u = await unpaidKa('2027-03-03');
     assert.deepEqual([u.amount, u.carry_in, u.pay_amount, u.carry_out], [100335, 0, 100000, 335], 'all owed again, nothing lost');
   });
+
+  // The monthly payslip shares the same carry: it pays whole thousands too
+  test('payslip rounds down to 1,000 and its carry goes on to the next wash payment', async () => {
+    const ka = (await models.Employee.findOne({ where: { nickname: 'ກ (wp)' } }));
+    const row = (await admin.get('/payroll?period=2027-03')).body.rows.find((r) => r.employee_id === ka.id);
+    assert.deepEqual([row.net_amount, row.carry_in, row.pay_amount, row.carry_out], [100335, 0, 100000, 335]);
+
+    const before = await balance();
+    const slip = await admin.post('/payroll/pay', { employee_id: ka.id, period: '2027-03', money_account_id: acc.id, paid_on: '2027-03-31' });
+    assert.equal(slip.status, 201, JSON.stringify(slip.body));
+    assert.deepEqual([slip.body.net_amount, slip.body.carry_in, slip.body.carry_out], [100335, 0, 335]);
+    assert.equal(before - (await balance()), 100000, 'only whole thousands leave the account');
+    const exps = await models.Expense.findAll({ where: { payroll_id: slip.body.id, status: 'ACTIVE' } });
+    assert.equal(exps.reduce((s, e) => s + Number(e.amount), 0), 100000);
+
+    // April: 3 tanks for 3 people = 1,000 each; ກ has 335 waiting -> pays 1,000, carries 335
+    await admin.post('/tank-intakes', { intake_date: '2027-04-01', customer_id: agentA.id, qty: 3 });
+    const w = await admin.post('/production/batches', { batch_date: '2027-04-01', worker_ids: (await models.Employee.findAll({ where: { nickname: ['ກ (wp)', 'ຂ (wp)', 'ຄ (wp)'] } })).map((e) => e.id), qty_washed: 3, plant_qty: 0 });
+    assert.equal(w.status, 201, JSON.stringify(w.body));
+    const u = (await admin.get('/wash-pay/unpaid?up_to=2027-04-01')).body.people.find((p) => p.employee_id === ka.id);
+    assert.deepEqual([u.amount, u.carry_in, u.pay_amount, u.carry_out], [1000, 335, 1000, 335]);
+    const wp = await admin.post('/wash-pay', { employee_id: ka.id, money_account_id: acc.id, paid_on: '2027-04-01', up_to: '2027-04-01', expected_amount: 1000 });
+    assert.equal(wp.status, 201, JSON.stringify(wp.body));
+
+    // The payslip's carry is inside that wash payment: void the wash payment first
+    assert.equal((await admin.post(`/payroll/${slip.body.id}/void`, { reason: 'x' })).body.error.code, 'CARRY_USED');
+    assert.equal((await admin.post(`/wash-pay/${wp.body.id}/void`, { reason: 'x' })).status, 200);
+    assert.equal((await admin.post(`/payroll/${slip.body.id}/void`, { reason: 'x' })).status, 200);
+    assert.equal(await balance(), before);
+  });
 });

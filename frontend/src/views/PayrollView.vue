@@ -38,7 +38,13 @@
               <div v-if="item.extra_amount" class="text-muted sub num">+ {{ kip(item.extra_amount) }}</div>
             </template>
             <template #item.advances="{ item }"><span class="num">{{ item.advances ? `− ${kip(item.advances)}` : '—' }}</span></template>
-            <template #item.net_amount="{ item }"><strong class="num">{{ kip(item.net_amount) }}</strong></template>
+            <!-- paid in whole thousands: the amount paid (or to pay), and the kip carried on when there is some -->
+            <template #item.net_amount="{ item }">
+              <div class="amt-stack">
+                <strong class="num">{{ kip(item.net_amount < 0 ? item.net_amount : item.pay_amount) }}</strong>
+                <span v-if="item.carry_out && item.net_amount > 0" class="text-muted sub num">{{ t('washPay.carrySub', { wages: kip(item.net_amount + item.carry_in), carry: kip(item.carry_out) }) }}</span>
+              </div>
+            </template>
             <template #item.status="{ item }">
               <template v-if="item.payroll">
                 <StatusChip value="PAID" />
@@ -115,21 +121,27 @@
             <div v-if="payRow.monthly_salary" class="line"><span>{{ t('payroll.salary') }}</span><span class="num">{{ kip(payRow.monthly_salary) }}</span></div>
             <div v-if="payForm.extra_amount" class="line"><span>{{ t('payroll.extra') }}</span><span class="num">{{ kip(payForm.extra_amount || 0) }}</span></div>
             <div v-if="payRow.advances" class="line"><span>{{ t('payroll.advancesDeducted') }}</span><span class="num">− {{ kip(payRow.advances) }}</span></div>
-            <div class="line total" :class="{ bad: payNet < 0 }"><span>{{ t('payroll.net') }}</span><span class="num">{{ kip(payNet) }}</span></div>
+            <div class="line" :class="{ total: !payRound, bad: payNet < 0 }"><span>{{ t('payroll.net') }}</span><span class="num">{{ kip(payNet) }}</span></div>
+            <template v-if="payRound">
+              <div v-if="payRow.carry_in" class="line"><span>+ {{ t('washPay.carryIn') }}</span><span class="num">{{ kip(payRow.carry_in) }}</span></div>
+              <div v-if="payDue.carryOut" class="line"><span>− {{ t('washPay.carryOut') }}</span><span class="num">{{ kip(payDue.carryOut) }}</span></div>
+              <div class="line total"><span>{{ t('washPay.payNow') }}</span><span class="num">{{ kip(payDue.pay) }} {{ t('common.kip') }}</span></div>
+            </template>
           </div>
+          <p v-if="payRound" class="text-muted sub mb-3">{{ t('washPay.roundNote') }}</p>
           <v-alert v-if="payNet < 0" type="error" variant="tonal" density="compact" class="mb-3">{{ t('errors.ADVANCE_EXCEEDS') }}</v-alert>
           <v-alert v-else-if="payFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ payFundsMsg }}</v-alert>
           <KipField v-model.number="payForm.extra_amount" :label="t('payroll.extra')" :suffix="t('common.kip')" :error-messages="payCheck.msg('extra_amount')" />
           <div class="grid-2">
             <DateField v-model="payForm.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="payCheck.msg('paid_on')" />
-            <v-select v-if="accounts.items.value.length > 1 && payNet > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="payCheck.msg('money_account_id')" />
+            <v-select v-if="accounts.items.value.length > 1 && payDue.pay > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="payCheck.msg('money_account_id')" />
           </div>
           <v-text-field v-model="payForm.note" :label="t('common.note')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="payOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" @click="payCheck.submit(pay)">{{ t('payroll.payConfirm', { n: kip(payNet) }) }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="payCheck.submit(pay)">{{ t('payroll.payConfirm', { n: kip(payDue.pay) }) }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -232,8 +244,8 @@ onMounted(load);
 
 const rows = computed(() => data.value?.rows || []);
 const gross = computed(() => rows.value.reduce((s, r) => s + r.wash_amount + r.monthly_salary + r.extra_amount, 0));
-const toPay = computed(() => rows.value.filter((r) => !r.payroll && r.net_amount > 0).reduce((s, r) => s + r.net_amount, 0));
-const paidNet = computed(() => rows.value.filter((r) => r.payroll).reduce((s, r) => s + r.net_amount, 0));
+const toPay = computed(() => rows.value.filter((r) => !r.payroll && r.net_amount > 0).reduce((s, r) => s + r.pay_amount, 0));
+const paidNet = computed(() => rows.value.filter((r) => r.payroll).reduce((s, r) => s + r.pay_amount, 0));
 
 const headers = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'nickname', sortable: false },
@@ -281,19 +293,27 @@ function openPay(row) {
   payOpen.value = true;
 }
 const payNet = computed(() => (payRow.value ? payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) - payRow.value.advances : 0));
+// Paid in whole thousands: net + the kip carried from the last payment, rounded down; the rest is carried on
+const payDue = computed(() => {
+  if (!payRow.value || payNet.value <= 0) return { pay: 0, carryOut: payRow.value?.carry_in || 0 };
+  const total = payNet.value + (payRow.value.carry_in || 0);
+  return { pay: Math.floor(total / 1000) * 1000, carryOut: total % 1000 };
+});
+const payRound = computed(() => payNet.value > 0 && payDue.value.pay !== payNet.value);
 const shortOf = useFunds();
 const accountById = (id) => accounts.items.value.find((a) => a.id === id);
-const payFundsMsg = computed(() => (payNet.value > 0 ? shortOf(accountById(payForm.money_account_id), payNet.value) : ''));
+const payFundsMsg = computed(() => (payDue.value.pay > 0 ? shortOf(accountById(payForm.money_account_id), payDue.value.pay) : ''));
 const advFundsMsg = computed(() => shortOf(accountById(advForm.money_account_id), advForm.amount));
 const payCheck = useFormCheck(() => {
   const out = {
     extra_amount: wholeNumber(payForm.extra_amount, { min: 0, required: false }),
     paid_on: need(payForm.paid_on),
-    money_account_id: payNet.value > 0 && need(payForm.money_account_id),
+    money_account_id: payDue.value.pay > 0 && need(payForm.money_account_id),
   };
   if (!Object.values(out).some(Boolean) && payRow.value) {
     if (payNet.value < 0) out.net = { text: t('errors.ADVANCE_EXCEEDS') };
     else if (payRow.value.wash_amount + payRow.value.monthly_salary + (Number(payForm.extra_amount) || 0) <= 0) out.net = 'totalZero';
+    else if (payNet.value > 0 && !payDue.value.pay) out.net = { text: t('errors.UNDER_PAY_UNIT') };
     else if (payFundsMsg.value) out.funds = { text: payFundsMsg.value };
   }
   return out;
@@ -303,7 +323,7 @@ async function pay() {
   payError.value = '';
   try {
     const body = { employee_id: payRow.value.employee_id, period: period.value, extra_amount: Number(payForm.extra_amount) || 0, paid_on: payForm.paid_on, note: payForm.note || undefined };
-    if (payNet.value > 0) body.money_account_id = payForm.money_account_id;
+    if (payDue.value.pay > 0) body.money_account_id = payForm.money_account_id;
     const p = await api('/payroll/pay', { method: 'POST', body });
     payOpen.value = false;
     notify.success(t('payroll.paid', { no: p.payroll_no }));
