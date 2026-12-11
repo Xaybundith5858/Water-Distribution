@@ -65,13 +65,33 @@ async function routeCustomers(query) {
   const waiting = await waitingRuns(rows.map((r) => r.id));
   const date = query.date ? v.date(query.date, 'date') : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(new Date());
   const got = await receivedOn(rows.map((r) => r.id), date);
+  const last = await lastWaterQty(rows.map((r) => r.id), date);
   return {
     data: rows.map((r) => ({
       ...flattenPlace(r.get({ plain: true })),
       on_run: waiting.get(r.id)?.run_no ?? null,
       received_on_date: got.get(r.id) ?? null,
+      last_qty: last.get(r.id) ?? null,
     })),
   };
+}
+
+// Water tanks on each customer's latest bill before that day (bills not voided, any channel, free ones included).
+// Read only: the run form adds them up to suggest how many tanks to load.
+async function lastWaterQty(customerIds, date) {
+  if (!customerIds.length) return new Map();
+  const [rows] = await sequelize.query(`
+    SELECT customer_id, qty FROM (
+      SELECT s.customer_id, SUM(CASE WHEN p.kind IN ('FILL', 'WATER') THEN si.qty_total ELSE 0 END) AS qty,
+             ROW_NUMBER() OVER (PARTITION BY s.customer_id ORDER BY s.sale_date DESC, s.id DESC) AS rn
+        FROM sales s
+        JOIN sale_items si ON si.sale_id = s.id
+        JOIN products p ON p.id = si.product_id
+       WHERE s.customer_id IN (:ids) AND s.sale_date < :date AND s.status <> 'VOID'
+       GROUP BY s.id, s.customer_id, s.sale_date
+      HAVING qty > 0
+    ) x WHERE rn = 1`, { replacements: { ids: customerIds, date } });
+  return new Map(rows.map((r) => [r.customer_id, Number(r.qty)]));
 }
 
 // Water each customer already got on that day (bills not voided, any channel): { bills, qty } where qty is the
@@ -488,6 +508,11 @@ async function listRuns(query, { limit, offset }) {
   if (from || to) where.run_date = { ...(from && { [Op.gte]: from }), ...(to && { [Op.lte]: to }) };
   const status = v.oneOf(query.status, 'status', ['OPEN', 'CLOSED', 'VOID'], { optional: true });
   if (status) where.status = status;
+  // one driver's or one truck's runs (the run list filters; the open-run form reads a driver's last truck)
+  const driverId = v.id(query.driver_id, 'driver_id', { optional: true });
+  if (driverId) where.driver_id = driverId;
+  const vehicleId = v.id(query.vehicle_id, 'vehicle_id', { optional: true });
+  if (vehicleId) where.vehicle_id = vehicleId;
 
   const { rows, count } = await DeliveryRun.findAndCountAll({
     where,

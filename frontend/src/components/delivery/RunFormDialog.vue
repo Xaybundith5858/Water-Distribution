@@ -10,9 +10,14 @@
         <div class="form-grid">
           <DateField v-model="form.run_date" :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
-          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :item-props="busyProps('vehicle_id')" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" />
+          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :item-props="busyProps('vehicle_id')" :label="req(t('delivery.vehicle'))" :hint="lastTruckHint" persistent-hint :error-messages="check.msg('vehicle_id')" @update:model-value="vehicleTouched = true" />
           <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" />
           <v-text-field v-model.number="form.qty_loaded" type="number" min="0" max="100000" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :hint="poolHint" persistent-hint :error-messages="check.msg('qty_loaded', overPlant)" />
+        </div>
+        <!-- what the ticked stops usually take: their last bills + what is still owed; a suggestion to fill in, the count on the truck is typed -->
+        <div v-if="suggest" class="suggest">
+          <span class="text-muted">{{ t('delivery.suggest', { n: fmt(suggest.qty) }) }}<template v-if="suggest.unknown"> Â· {{ t('delivery.suggestUnknown', { n: suggest.unknown }) }}</template></span>
+          <v-btn size="small" variant="tonal" color="primary" :disabled="form.qty_loaded === suggest.qty" @click="form.qty_loaded = suggest.qty">{{ t('delivery.useSuggest', { n: fmt(suggest.qty) }) }}</v-btn>
         </div>
 
         <!-- Stops left from earlier runs go to the front of the queue -->
@@ -167,6 +172,8 @@ const placeOf = (c) => [c.village, c.district].filter(Boolean).join(', ') || 'â€
 watch(() => props.modelValue, async (open) => {
   if (!open) return;
   Object.assign(form, blank());
+  vehicleTouched.value = false;
+  lastTruck.value = null;
   if (vehicleItems.value.length === 1) form.vehicle_id = vehicleItems.value[0].id;
   if (driverItems.value.length === 1) form.driver_id = driverItems.value[0].id;
   error.value = '';
@@ -270,6 +277,41 @@ const orderedCustomerIds = computed(() => {
   return queue.value.filter((c) => customerIds.value.includes(c.id) && !carried.has(c.id)).map((c) => c.id);
 });
 const stopCount = computed(() => carryIds.value.length + orderedCustomerIds.value.length);
+// Tanks the ticked stops would take: carried stops their planned/owed tanks, the others their latest bill.
+// Houses with no bill yet are counted apart (no guess).
+const suggest = computed(() => {
+  let qty = 0;
+  let unknown = 0;
+  for (const s of carry.value) if (carryIds.value.includes(s.id)) { if (s.qty_planned) qty += s.qty_planned; else unknown += 1; }
+  for (const id of orderedCustomerIds.value) {
+    const c = queue.value.find((x) => x.id === id);
+    if (c?.last_qty) qty += c.last_qty; else unknown += 1;
+  }
+  return qty || unknown ? { qty, unknown } : null;
+});
+
+// A driver usually takes the same truck: once the driver is picked, their last run's truck is offered
+// (if it is free and still in use) unless a truck was chosen by hand.
+const vehicleTouched = ref(false);
+const lastTruck = ref(null);
+const lastTruckHint = computed(() => (lastTruck.value && form.vehicle_id === lastTruck.value ? t('delivery.lastTruck') : ''));
+let truckSeq = 0;
+watch(() => form.driver_id, async (id) => {
+  lastTruck.value = null;
+  if (!id) return;
+  const mine = ++truckSeq;
+  try {
+    const res = await api(`/delivery/runs?driver_id=${id}&limit=1`);
+    if (mine !== truckSeq) return;
+    const vid = res.data[0]?.vehicle?.id;
+    const ok = vid && vehicleItems.value.some((v) => v.id === vid) && !busy.value.some((b) => b.vehicle_id === vid);
+    if (!ok) return;
+    lastTruck.value = vid;
+    if (!vehicleTouched.value) form.vehicle_id = vid;
+  } catch {
+    // only a convenience: the truck stays as it is
+  }
+});
 const check = useFormCheck(() => ({
   run_date: need(form.run_date),
   shift: need(form.shift),
@@ -300,6 +342,14 @@ function close() {
 </script>
 
 <style scoped>
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin: var(--sp-1) 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
 .got-badge {
   display: inline-flex;
   align-items: center;

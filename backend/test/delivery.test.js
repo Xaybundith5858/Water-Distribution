@@ -130,6 +130,10 @@ describe('delivery queue', () => {
     assert.deepEqual((await routeOn(DAY)).find((x) => x.id === c.first.id).received_on_date, { bills: 1, qty: 2 });
     assert.equal((await routeOn(DAY)).find((x) => x.id === c.second.id).received_on_date, null);
     assert.equal((await routeOn(NEXT)).find((x) => x.id === c.first.id).received_on_date, null);
+    // ...and what each got on their latest earlier bill, to suggest the tanks to load (that day's own bill not counted)
+    assert.equal((await routeOn(NEXT)).find((x) => x.id === c.first.id).last_qty, 2);
+    assert.equal((await routeOn(DAY)).find((x) => x.id === c.first.id).last_qty, null);
+    assert.equal((await routeOn(NEXT)).find((x) => x.id === c.second.id).last_qty, null);
   });
 
   test('deliver on credit with a cap: 3 x 13,000 owed, the cap leaves stock', async () => {
@@ -216,6 +220,15 @@ describe('delivery queue', () => {
     assert.equal(res.status, 200);
     const mine = res.body.data.find((r) => r.id === run.id);
     assert.deepEqual(mine.stop_counts, { total: 4, pending: 0, delivered: 2, skipped: 1, carried: 1 });
+
+    // filters by driver and truck: only that driver's / truck's runs; a bad id is refused
+    const byDriver = (await office.get(`/delivery/runs?driver_id=${driver.id}`)).body.data;
+    assert.ok(byDriver.length > 0 && byDriver.every((r) => r.driver.id === driver.id));
+    const byTruck = (await office.get(`/delivery/runs?vehicle_id=${vehicle.id}&limit=1`)).body.data;
+    assert.equal(byTruck.length, 1);
+    assert.equal(byTruck[0].vehicle.id, vehicle.id);
+    assert.equal((await office.get(`/delivery/runs?driver_id=${driver.id + 100000}`)).body.data.length, 0);
+    assert.equal((await office.get('/delivery/runs?driver_id=abc')).status, 400);
 
     const role = await models.Role.findOne({ where: { code: 'STAFF' } });
     const kept = await models.RolePermission.findAll({ where: { role_id: role.id, permission_code: ['delivery.view', 'delivery.manage'] } });

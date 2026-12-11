@@ -15,6 +15,8 @@
         <!-- unlike other lists the range runs a week ahead: runs are planned before the day -->
         <span class="text-muted sub range-hint">{{ t('delivery.rangeHint') }}</span>
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="t('delivery.driver')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="t('delivery.vehicle')" density="compact" hide-details clearable />
       </div>
       <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
       <div v-if="listSum" class="summary-strip" aria-live="polite">
@@ -83,6 +85,7 @@ import RunFormDialog from '@/components/delivery/RunFormDialog.vue';
 import { addDays, qty, shortDate, todayISO } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
+import { useLookup } from '@/composables/useLookups';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -93,7 +96,12 @@ const formOpen = ref(false);
 const carryCount = ref(0);
 const today = todayISO();
 // last 7 days like every list, plus runs planned ahead
-const list = useList('/delivery/runs', { date_from: addDays(today, -6), date_to: addDays(today, 7), status: null });
+const list = useList('/delivery/runs', { date_from: addDays(today, -6), date_to: addDays(today, 7), status: null, driver_id: null, vehicle_id: null });
+// filters: one driver's or one truck's runs (inactive ones included, old runs still name them)
+const vehicles = useLookup('vehicles');
+const employees = useLookup('employees');
+const vehicleItems = computed(() => vehicles.items.value.map((v) => ({ ...v, label: [v.plate_no, v.name].filter(Boolean).join(' · ') })));
+const driverItems = computed(() => employees.items.value.filter((e) => e.is_driver));
 
 // Strip above the table: every trip the filters match
 const listSum = useListSum(list, '/delivery/runs', (rows) => {

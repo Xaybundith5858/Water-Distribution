@@ -470,7 +470,7 @@ export default {
     voidRun: 'Void run', voidTitle: 'Void {no}',
     stops: 'Stops', done: 'Delivered', tanksOut: 'Tanks delivered', tanksLeft: 'Left on truck',
     truckLeft: '{n} tanks left on the truck', truckShortTip: 'Deliver what is on the truck now; add the rest as a stop on the next run',
-    owedRest: '{n} tanks still owed', owedField: 'Still owed (next run)', giveWhatLeft: 'Give {n} now, {rest} on the next run', asDebt: 'This bill ({amount} kip) is saved as a debt · hand any cash to the office to record',
+    owedRest: '{n} tanks still owed', owedField: 'Still owed (next run)', giveWhatLeft: 'Give {n} now, {rest} on the next run', suggest: 'Ticked stops usually take ~{n} tanks (last bills + still owed)', suggestUnknown: '{n} stops with no bill yet, not counted', useSuggest: 'Use {n}', lastTruck: 'This driver\'s last truck', asDebt: 'This bill ({amount} kip) is saved as a debt · hand any cash to the office to record',
     billed: 'Billed', collected: 'Collected', unpaid: 'Unpaid',
     filterAll: 'All', filterTodo: 'To do', filterDone: 'Recorded',
     carryCount: '{n} customers left from earlier runs',

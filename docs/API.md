@@ -73,9 +73,9 @@ Voiding that bill clears `qty_owed`.
 | Method | Path | Permission |
 |---|---|---|
 | GET | `/delivery/route-options` (districts → villages, customer counts; `busy` = open runs' run_no/vehicle_id/driver_id; `tank_pool` = plant tanks or null) | delivery.view |
-| GET | `/delivery/route-customers?district=&villages=` (queue order; `on_run` = run_no when still waiting on an open run; `date` (default today) gives `received_on_date {bills, qty}` = water already billed to that customer that day, null when none) | delivery.view |
+| GET | `/delivery/route-customers?district=&villages=` (queue order; `on_run` = run_no when still waiting on an open run; `date` (default today) gives `received_on_date {bills, qty}` = water already billed to that customer that day, null when none; `last_qty` = water tanks on the latest bill before `date`, null when none) | delivery.view |
 | GET | `/delivery/carryover` | delivery.view |
-| GET/POST | `/delivery/runs` (POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[], optional queue_order[] = whole route list in the new order, saved as delivery_seq 1..n per village in the same transaction) | view / manage |
+| GET/POST | `/delivery/runs` (GET: date_from, date_to, status, driver_id, vehicle_id; POST: run_date, shift, vehicle_id, driver_id, qty_loaded, carry_ids[], customer_ids[], optional queue_order[] = whole route list in the new order, saved as delivery_seq 1..n per village in the same transaction) | view / manage |
 | GET | `/delivery/runs/:id` (stops with `tanks`, `empties`; summary incl. `tanks_left`, `empties_returned`) | delivery.view |
 | POST | `/delivery/runs/:id/stops` (customer_id, qty_planned?, note?) | delivery.manage |
 | POST | `/delivery/runs/:id/stops/:stopId/move` (direction up/down) | delivery.manage |
