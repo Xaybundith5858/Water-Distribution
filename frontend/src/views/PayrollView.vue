@@ -42,7 +42,7 @@
             <template #item.net_amount="{ item }">
               <div class="amt-stack">
                 <strong class="num">{{ kip(item.net_amount < 0 ? item.net_amount : item.pay_amount) }}</strong>
-                <span v-if="(item.carry_in || item.carry_out) && item.net_amount > 0" class="text-muted sub num">{{ carryLine(item.net_amount, item.carry_in, item.carry_out) }}</span>
+                <CarryNote v-if="(item.carry_in || item.carry_out) && item.net_amount > 0" :base="item.net_amount" :cin="item.carry_in" :cout="item.carry_out" />
               </div>
             </template>
             <template #item.status="{ item }">
@@ -203,11 +203,10 @@ import DateField from '@/components/DateField.vue';
 import MonthField from '@/components/MonthField.vue';
 import RowAction from '@/components/RowAction.vue';
 import WashPayTab from '@/components/payroll/WashPayTab.vue';
+import CarryNote from '@/components/payroll/CarryNote.vue';
 
 // Monthly pay: wash wages + salary + extra − open advances. Paying books the expenses; the account loses the net.
 const { t } = useI18n();
-// The row's sub-line uses the pay dialog's own words: wages + carried in − carried on
-const carryLine = (base, cin, cout) => [kip(base), cin ? `+ ${t('washPay.carryInShort')} ${kip(cin)}` : '', cout ? `− ${t('washPay.carryOutShort')} ${kip(cout)}` : ''].filter(Boolean).join(' ');
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const accounts = useLookup('money-accounts');

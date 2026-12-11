@@ -173,7 +173,7 @@ const formError = ref('');
 const form = reactive({});
 watch(formOpen, (open) => {
   if (!open) return;
-  Object.assign(form, { expense_date: today, category_id: null, description: '', amount: null, money_account_id: accountForMethod(accounts.items.value, 'CASH', auth.user?.employee?.id ?? null), currency: 'LAK', foreign_amount: '', vehicle_id: null });
+  Object.assign(form, { expense_date: today, category_id: lastCategory(), description: '', amount: null, money_account_id: accountForMethod(accounts.items.value, 'CASH', auth.user?.employee?.id ?? null), currency: 'LAK', foreign_amount: '', vehicle_id: null });
   formError.value = '';
   check.reset();
 });
@@ -189,12 +189,20 @@ const check = useFormCheck(() => ({
   funds: fundsMsg.value && { text: fundsMsg.value },
 }));
 
+// The category used last is offered again (most days it is the same kind of spending); one removed since is dropped
+const CAT_KEY = 'expense.lastCategory';
+function lastCategory() {
+  const id = Number(localStorage.getItem(CAT_KEY));
+  return categories.items.value.some((c) => c.id === id) ? id : null;
+}
+
 async function save() {
   saving.value = true;
   formError.value = '';
   try {
     const body = { ...form, foreign_amount: form.currency === 'LAK' ? undefined : form.foreign_amount };
     const exp = await api('/expenses', { method: 'POST', body });
+    localStorage.setItem(CAT_KEY, String(form.category_id));
     formOpen.value = false;
     notify.success(t('expenses.saved', { no: exp.expense_no }));
     list.load();

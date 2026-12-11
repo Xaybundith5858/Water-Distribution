@@ -70,7 +70,7 @@
           </div>
 
           <div class="section-title">{{ t('tanks.history') }}</div>
-          <v-table v-if="data.movements.length" density="compact">
+          <v-table v-if="historyRows.length" density="compact">
             <thead>
               <tr>
                 <th>{{ t('common.date') }}</th>
@@ -80,11 +80,11 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="m in data.movements" :key="m.id">
+              <tr v-for="m in historyRows" :key="m.key">
                 <td class="nowrap">{{ shortDateTime(m.moved_at) }}</td>
-                <td>{{ t(`tanks.type.${m.type}`) }} <span class="text-muted">{{ m.sale ? m.sale.sale_no : m.note }}</span></td>
-                <td class="num">{{ signed(m.qty) }}</td>
-                <td class="num">{{ m.deposit_amount ? signed(m.deposit_amount, true) : '' }}</td>
+                <td>{{ m.what }} <span class="text-muted">{{ m.ref }}</span></td>
+                <td class="num">{{ m.qty ? signed(m.qty) : '0' }}</td>
+                <td class="num">{{ m.deposit ? signed(m.deposit, true) : '' }}</td>
               </tr>
             </tbody>
           </v-table>
@@ -216,6 +216,22 @@ const doReturn = () => run('return', { qty: ret.qty, money_account_id: refund.va
 const doAdjust = () => run('adjust', { tanks_held: adj.tanks_held, deposit_balance: adj.deposit_balance, note: adj.note.trim() });
 
 const signed = (n, money = false) => `${n > 0 ? '+' : ''}${money ? kip(n) : n}`;
+// One bill makes two movements (tanks out, empties back): shown as one line "out 2 · back 2", net in the qty column
+const historyRows = computed(() => {
+  const out = [];
+  for (const m of data.value?.movements || []) {
+    const prev = out[out.length - 1];
+    const part = `${t(`tanks.type.${m.type}`)} ${Math.abs(m.qty)}`;
+    if (m.sale && prev && prev.saleId === m.sale.id) {
+      prev.what = m.type === 'OUT' ? `${part} · ${prev.what}` : `${prev.what} · ${part}`; // newest first, so the delivery is read first
+      prev.qty += m.qty;
+      prev.deposit += m.deposit_amount || 0;
+      continue;
+    }
+    out.push({ key: m.id, saleId: m.sale?.id ?? null, moved_at: m.moved_at, what: m.sale ? part : t(`tanks.type.${m.type}`), ref: m.sale ? m.sale.sale_no : m.note, qty: m.qty, deposit: m.deposit_amount || 0, single: !m.sale });
+  }
+  return out;
+});
 </script>
 
 <style scoped>

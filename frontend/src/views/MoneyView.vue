@@ -236,7 +236,12 @@ async function loadSummary() {
   summaryError.value = '';
   try {
     summary.value = await api('/money/summary');
-    if (!selected.value) selectedId.value = summary.value.accounts[0]?.id ?? null;
+    // first open: the signed-in person's own cash account (the money they hold), else the first one
+    if (!selected.value) {
+      const me = auth.user?.employee?.id;
+      const own = me != null && summary.value.accounts.find((a) => (a.holder_employee_id ?? a.holder?.id) === me);
+      selectedId.value = (own || summary.value.accounts[0])?.id ?? null;
+    }
   } catch (err) {
     summaryError.value = toMessage(err);
   }

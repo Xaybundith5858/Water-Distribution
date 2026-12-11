@@ -23,7 +23,7 @@
       <template #item.amount="{ item }">
         <div class="amt-stack">
           <strong class="num">{{ kip(item.pay_amount) }}</strong>
-          <span v-if="item.carry_in || item.carry_out" class="text-muted sub num">{{ carryLine(item.amount, item.carry_in, item.carry_out) }}</span>
+          <CarryNote v-if="item.carry_in || item.carry_out" :base="item.amount" :cin="item.carry_in" :cout="item.carry_out" />
         </div>
       </template>
       <template #item.actions="{ item }">
@@ -138,10 +138,10 @@ import RowAction from '@/components/RowAction.vue';
 import { ICON } from '@/utils/icons';
 import { addDays, isSplit, kip, req, shareTanks as share, shortDate, todayISO } from '@/utils/format';
 
+import CarryNote from '@/components/payroll/CarryNote.vue';
+
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
-// The row's sub-line uses the pay dialog's own words: wages + carried in − carried on
-const carryLine = (base, cin, cout) => [kip(base), cin ? `+ ${t('washPay.carryInShort')} ${kip(cin)}` : '', cout ? `− ${t('washPay.carryOutShort')} ${kip(cout)}` : ''].filter(Boolean).join(' ');
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const accounts = useLookup('money-accounts');

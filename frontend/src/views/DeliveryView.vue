@@ -31,9 +31,8 @@
         :items="list.rows.value"
         :items-length="list.total.value"
         :loading="list.loading.value"
-        class="row-click row-open"
+        class="row-click row-open compact-cards headline-cards"
         density="comfortable"
-        mobile-breakpoint="sm"
         v-key-rows
         @click:row="(_, { item }) => router.push(`/delivery/${item.id}`)"
       >
@@ -83,6 +82,7 @@ import StatusChip from '@/components/StatusChip.vue';
 import RunFormDialog from '@/components/delivery/RunFormDialog.vue';
 import { addDays, qty, shortDate, todayISO } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
+import { mobileKeep } from '@/utils/mobileCards';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -112,13 +112,15 @@ onMounted(async () => {
 });
 
 const statusItems = computed(() => ['OPEN', 'CLOSED', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
-const headers = computed(() => [
+// Phone: one card per run like the sales list: run no. (truck · driver) as the title, progress at its right,
+// then the date and status; tanks loaded on tap
+const headers = computed(() => mobileKeep([
   { title: t('common.date'), key: 'run_date', sortable: false },
   { title: t('delivery.run'), key: 'run_no', sortable: false },
   { title: t('delivery.done'), key: 'progress', align: 'end', sortable: false },
   { title: t('delivery.loaded'), key: 'qty_loaded', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
-]);
+], ['run_no', 'run_date', 'progress', 'status'], { amount: 'progress' }));
 
 function onSaved(run) {
   notify.success(t('delivery.opened', { no: run.run_no }));

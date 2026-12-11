@@ -1,5 +1,6 @@
 <template>
-  <v-btn variant="outlined" :prepend-icon="ICON.excel" :loading="busy" @click="run">{{ t('common.exportExcel') }}</v-btn>
+  <!-- a phone header has room for the main button only: Excel shrinks to a short labelled button -->
+  <v-btn variant="outlined" :prepend-icon="ICON.excel" :loading="busy" :aria-label="t('common.exportExcel')" @click="run">{{ xs ? 'Excel' : t('common.exportExcel') }}</v-btn>
 </template>
 
 <script setup>
@@ -7,6 +8,7 @@
 // columns: [{ title, value: (row) => cell }]; amounts stay whole numbers so Excel can add them up.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
@@ -21,6 +23,7 @@ const props = defineProps({
   columns: { type: Array, required: true },
 });
 const { t } = useI18n();
+const { xs } = useDisplay();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const busy = ref(false);

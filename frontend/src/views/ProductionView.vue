@@ -552,8 +552,7 @@ async function save() {
     localStorage.setItem(TEAM_KEY, JSON.stringify({ mode: countMode.value, worker_ids: [...form.worker_ids] }));
     formOpen.value = false;
     notify.success(t('production.saved', { no: batch.batch_no, wage: kip(batch.wage_total) }));
-    list.load();
-    openBatch.value = batch;
+    list.load(); // the toast names the record; no detail window to close after every wash
   } catch (err) {
     formError.value = toMessage(err);
   } finally {

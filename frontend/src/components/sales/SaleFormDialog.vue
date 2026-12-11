@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="modelValue" max-width="860" scrollable persistent @update:model-value="close">
+  <v-dialog :model-value="modelValue" max-width="860" scrollable persistent :fullscreen="xs" @update:model-value="close">
     <v-card>
       <DialogHeader :title="t('sales.new')" :subtitle="t('dlg.sale')" :icon="ICON.sale" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
@@ -155,6 +155,7 @@ import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, nextTick, reactive, ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
@@ -171,6 +172,8 @@ import ConfirmMoney from '@/components/ConfirmMoney.vue';
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
+// the longest form: full screen on a phone, like the wash and delivery forms
+const { xs } = useDisplay();
 // Discounts and gift tanks lower the set price; only roles with sales.discount see them (the API enforces it too)
 const canDiscount = useAuthStore().can('sales.discount');
 const canIntake = useAuthStore().can('production.manage');
