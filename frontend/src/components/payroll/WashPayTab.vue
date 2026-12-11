@@ -21,8 +21,10 @@
       <template #item.qty_x100="{ item }"><span class="num">{{ share(item.qty_x100) }}</span></template>
       <!-- what is paid now (whole thousands); the exact wages and the carried kip under it when they differ -->
       <template #item.amount="{ item }">
-        <strong class="num">{{ kip(item.pay_amount) }}</strong>
-        <div v-if="item.carry_out" class="text-muted sub num">{{ t('washPay.carrySub', { wages: kip(item.amount + item.carry_in), carry: kip(item.carry_out) }) }}</div>
+        <div class="amt-stack">
+          <strong class="num">{{ kip(item.pay_amount) }}</strong>
+          <span v-if="item.carry_out" class="text-muted sub num">{{ t('washPay.carrySub', { wages: kip(item.amount + item.carry_in), carry: kip(item.carry_out) }) }}</span>
+        </div>
       </template>
       <template #item.actions="{ item }">
         <v-btn v-if="item.pay_amount" size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>

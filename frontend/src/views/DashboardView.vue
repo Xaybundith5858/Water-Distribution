@@ -984,6 +984,8 @@ a.kv:hover b { text-decoration: underline; }
   .grid, .grid.even, .grid.single { grid-template-columns: 1fr; }
   .todo-card { order: -1; }
 }
+/* the to-do list is short: the card ends with it instead of stretching to the chart's height */
+.todo-card { align-self: start; }
 @media (max-width: 600px) {
   .kpis { gap: var(--sp-3); }
   /* half-width cards keep one detail line; the card opens the full list */

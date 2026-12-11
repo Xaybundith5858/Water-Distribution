@@ -140,7 +140,7 @@ function logout() {
   margin-right: calc(var(--sp-2) * -1);
 }
 .drawer-lang {
-  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+  padding: var(--sp-3) var(--sp-5) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--c-border);
 }
 .brand-mark {

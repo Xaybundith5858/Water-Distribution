@@ -96,8 +96,8 @@
             </div>
 
             <div class="acts">
-              <v-btn v-if="st.customer.phone" :href="`tel:${st.customer.phone}`" icon="mdi-phone-outline" variant="text" size="small" :aria-label="t('delivery.call')" :title="st.customer.phone" />
-              <v-btn v-if="mapUrl(st.customer)" :href="mapUrl(st.customer)" target="_blank" rel="noopener" icon="mdi-navigation-variant-outline" variant="text" size="small" :aria-label="t('delivery.navigate')" />
+              <v-btn v-if="st.customer.phone" :href="`tel:${st.customer.phone}`" prepend-icon="mdi-phone-outline" variant="text" size="small" class="act-word" :title="st.customer.phone">{{ t('delivery.call') }}</v-btn>
+              <v-btn v-if="mapUrl(st.customer)" :href="mapUrl(st.customer)" target="_blank" rel="noopener" prepend-icon="mdi-navigation-variant-outline" variant="text" size="small" class="act-word">{{ t('delivery.navigate') }}</v-btn>
               <template v-if="isOpen && canManage">
                 <template v-if="st.status === 'PENDING'">
                   <v-menu>
@@ -560,6 +560,10 @@ function onVoided(next) {
   .acts .v-btn--icon {
     width: 44px;
     height: 44px;
+  }
+  .acts .act-word {
+    min-height: 44px;
+    padding-inline: var(--sp-2);
   }
 }
 @media (max-width: 600px) {

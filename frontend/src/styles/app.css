@@ -264,6 +264,12 @@ td .sub,
 .row-click tbody tr {
   cursor: pointer;
 }
+/* the row's title turns to the link colour on hover, so a row that opens a form looks like it does */
+@media (hover: hover) {
+  .row-click tbody tr.v-data-table__tr:hover > td:first-child {
+    color: var(--c-primary-hover);
+  }
+}
 /* Rows that open a detail end with a quiet chevron (desktop; phone cards are tapped whole) */
 @media (min-width: 600px) {
   /* pinned to the row's right edge, so it lines up whatever sits in the last cell */
@@ -512,6 +518,10 @@ td .sub,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--sp-4);
   align-items: start;
+}
+/* a field's red message keeps clear of the floating label of the field under it */
+.v-input--error > .v-input__details {
+  margin-bottom: 6px;
 }
 .grid-2 > .span-2 {
   grid-column: 1 / -1;
@@ -780,6 +790,13 @@ tr:hover .row-act.v-btn,
 .headline-cards tr.v-data-table__tr--mobile > td:not(.m-first) > .v-data-table__td-value > div + div::before {
   content: ' · ';
 }
+/* an amount with a small line under it (wash pay: total and carried kip) stays stacked on every screen */
+.amt-stack,
+.headline-cards tr.v-data-table__tr--mobile > td > .v-data-table__td-value > div.amt-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
 .compact-cards tr.v-data-table__tr--mobile > td.m-first .v-data-table__td-title,
 .compact-cards tr.v-data-table__tr--mobile > td:not(.m-more, .m-keep) .v-data-table__td-title {
   display: none;
@@ -958,10 +975,16 @@ tr:hover .row-act.v-btn,
   }
 }
 
-/* a ledger line's source, linked to where the document lives */
+/* a ledger line's source, linked to where the document lives: underlined so it reads as a link in a table,
+   at least 24px high on desktop (40px on phones below) */
 .src-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--c-primary-hover);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
 }
 .src-link:hover,
 .src-link:focus-visible {

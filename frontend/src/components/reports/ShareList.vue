@@ -63,5 +63,6 @@ const rows = computed(() => {
 .tone-primary { background: var(--c-primary); }
 .tone-error { background: var(--c-error); }
 .tone-warning { background: var(--c-warning); }
+.tone-caution { background: color-mix(in srgb, var(--c-warning) 50%, #fff); }
 .tone-muted { background: #9aa6b8; }
 </style>

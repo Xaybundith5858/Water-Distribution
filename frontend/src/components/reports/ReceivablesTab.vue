@@ -99,7 +99,7 @@ const BUCKETS = [
   { key: 'c', max: 60 },
   { key: 'd', max: Infinity },
 ];
-const AGE_TONE = ['muted', 'warning', 'warning', 'error'];
+const AGE_TONE = ['muted', 'caution', 'warning', 'error']; // greys to amber to red as debts age
 const aging = computed(() => BUCKETS.map((b, i) => {
   const lo = i ? BUCKETS[i - 1].max : -Infinity;
   const list = rows.value.filter((c) => c.days_oldest > lo && c.days_oldest <= b.max);

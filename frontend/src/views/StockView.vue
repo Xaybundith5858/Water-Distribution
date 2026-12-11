@@ -16,6 +16,7 @@
         <v-alert v-else-if="overview.low_count" type="warning" variant="tonal" density="compact" class="ma-4">{{ t('stock.lowAlert', { n: overview.low_count }) }}</v-alert>
         <v-data-table
           :headers="onHandHeaders"
+          class="compact-cards headline-cards"
           v-mobile-more="[t('ux.more'), t('common.showLess')]"
           :items="overview.rows"
           :loading="overview.loading"
@@ -196,7 +197,7 @@ const onHandHeaders = computed(() => mobileKeep([
   { title: t('stock.onHand'), key: 'stock_qty', align: 'end', sortable: false },
   { title: t('settings.minStock'), key: 'min_stock', align: 'end', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-], ['name', 'stock_qty']));
+], ['name', 'stock_qty'], { amount: 'stock_qty' }));
 const moveHeaders = computed(() => [
   // moved_at is when the entry was saved, not the document's date (a wash saved late shows today)
   { title: t('ux.recordedAt'), key: 'moved_at', sortable: false },

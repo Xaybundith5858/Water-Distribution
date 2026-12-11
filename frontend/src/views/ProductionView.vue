@@ -98,6 +98,7 @@
             <EmptyState icon="mdi-account-cash-outline" :title="t('production.wagesEmpty')" :body="t('production.wagesEmptyBody')" />
           </template>
         </v-data-table>
+        <p v-if="wages.rows.length" class="text-muted sub wages-note">{{ t('production.wagesRoundNote') }}</p>
       </template>
     </v-card>
 
@@ -537,6 +538,9 @@ function onVoided(updated) {
   font-size: var(--fs-xs);
   padding: var(--sp-2) var(--sp-4) 0;
   margin: 0;
+}
+.wages-note {
+  margin: var(--sp-2) var(--sp-4) var(--sp-4);
 }
 .foot td {
   font-weight: 600;
