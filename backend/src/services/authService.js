@@ -18,7 +18,7 @@ async function loadSessionUser(userId) {
     where: { id: userId, is_active: true },
     include: [
       { model: Role, as: 'role' },
-      { model: Employee, as: 'employee', attributes: ['id', 'code', 'nickname'] },
+      { model: Employee, as: 'employee', attributes: ['id', 'code', 'nickname', 'is_driver'] },
     ],
   });
   if (!user) return null;

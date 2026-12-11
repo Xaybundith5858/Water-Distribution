@@ -71,7 +71,7 @@
 <script setup>
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -93,6 +93,14 @@ const auth = useAuthStore();
 const notify = useNotifyStore();
 
 const formOpen = ref(false);
+// ?new=1 (the driver's card on the dashboard) opens the open-run form once, then leaves the address clean
+const route = useRoute();
+onMounted(() => {
+  if (route.query.new !== '1') return;
+  if (auth.can('delivery.manage')) formOpen.value = true;
+  const { new: _, ...rest } = route.query;
+  router.replace({ query: rest });
+});
 const carryCount = ref(0);
 const today = todayISO();
 // last 7 days like every list, plus runs planned ahead

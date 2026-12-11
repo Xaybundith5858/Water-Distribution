@@ -158,6 +158,7 @@
             <v-text-field v-model="form.note" :label="t('common.note')" />
           </div>
           <p v-if="capsForgot" class="text-warning text-caption caps-warn" role="status"><v-icon icon="mdi-alert-outline" size="16" />{{ capsForgot }}</p>
+          <p v-if="dupWarn" class="text-warning text-caption caps-warn" role="status"><v-icon icon="mdi-content-duplicate" size="16" />{{ dupWarn }}</p>
         </v-card-text>
         <v-card-actions>
           <span class="req-note">{{ t('check.requiredNote') }}</span>
@@ -460,6 +461,27 @@ function takeAgent(a) {
   if (blank) { blank.owner = a.id; blank.qty = a.unwashed; } else rows.push(newRow(emp, a.id, a.unwashed));
 }
 // Plant tanks washed with no caps entered: a reminder only (not every refill takes a new cap)
+// The same team, shift and count already recorded that day: said once (a second wash really can happen), never refused
+const sameDay = ref([]);
+let dupSeq = 0;
+watch(() => [formOpen.value, form.batch_date], async ([open, day]) => {
+  sameDay.value = [];
+  if (!open || !day) return;
+  const mine = ++dupSeq;
+  try {
+    const res = await api(`/production/batches?date_from=${day}&date_to=${day}&limit=100`);
+    if (mine === dupSeq) sameDay.value = res.data.filter((b) => b.status !== 'VOID');
+  } catch {
+    sameDay.value = []; // only a reminder
+  }
+});
+const dupWarn = computed(() => {
+  if (!rowTotal.value) return '';
+  const ids = [...form.worker_ids].sort().join(',');
+  const twin = sameDay.value.find((b) => b.shift === form.shift && b.qty_washed === rowTotal.value
+    && b.workers.map((w) => w.employee_id ?? w.employee?.id).sort().join(',') === ids);
+  return twin ? t('production.dupWash', { no: twin.batch_no, shift: t(`shift.${twin.shift}`), n: qty(twin.qty_washed) }) : '';
+});
 const capsForgot = computed(() => {
   const plant = rows.filter((r) => r.owner === PLANT && okQty(r.qty)).reduce((n, r) => n + r.qty, 0);
   return plant > 0 && !form.caps_used ? t('production.capsForgot', { n: qty(plant) }) : '';

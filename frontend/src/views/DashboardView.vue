@@ -23,6 +23,15 @@
         </div>
         <span class="my-run-go">{{ t('dashboard.goRun') }}<v-icon icon="mdi-chevron-right" size="20" /></span>
       </v-card>
+      <!-- A driver with no open trip (the last one closed): starting the next one is the next thing to do -->
+      <v-card v-else-if="canStartRun" class="my-run" :to="{ name: 'delivery', query: { new: '1' } }">
+        <v-icon icon="mdi-truck-plus-outline" size="28" color="primary" class="my-run-icon" />
+        <div class="my-run-text">
+          <h2>{{ t('delivery.newRun') }}</h2>
+          <span class="text-muted">{{ t('dashboard.noOpenRun') }}</span>
+        </div>
+        <span class="my-run-go">{{ t('dashboard.startRun') }}<v-icon icon="mdi-chevron-right" size="20" /></span>
+      </v-card>
       <!-- 1. Today's money (or today's tanks for roles that do not see money) -->
       <div v-if="money" class="kpis">
         <KpiCard
@@ -459,6 +468,7 @@ const myRun = computed(() => {
   if (mine) return mine;
   return !auth.can('production.view') && open.length === 1 ? open[0] : null;
 });
+const canStartRun = computed(() => auth.can('delivery.manage') && !!auth.user?.employee?.is_driver && !myRun.value);
 const stopsPct = computed(() => (stops.value.total ? Math.round((stops.value.delivered * 100) / stops.value.total) : 0));
 
 const compact = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : kip(v));
