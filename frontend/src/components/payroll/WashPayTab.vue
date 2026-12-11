@@ -67,7 +67,7 @@
       <!-- a voided payment is marked at its amount, so there is no status column that stays empty -->
       <template #item.amount="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
       <template #item.actions="{ item }">
-        <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
+        <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger label-on-phone @click="voidTarget = item" /></span>
       </template>
       <template #no-data>
         <EmptyState icon="mdi-history" :title="t('washPay.histEmpty')" :body="t('washPay.histEmptyBody')" />

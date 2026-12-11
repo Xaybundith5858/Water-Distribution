@@ -36,8 +36,8 @@
           <template #item.min_stock="{ item }"><span class="num text-muted">{{ item.min_stock ? qty(item.min_stock) : '' }}</span></template>
           <template #item.actions="{ item }">
             <span class="row-acts">
-              <RowAction :icon="ICON.history" :tip="t('stock.history')" @click="showMoves(item)" />
-              <RowAction v-if="canAdjust" :icon="ICON.count" :tip="t('stock.adjust')" @click="openAdjust(item)" />
+              <RowAction :icon="ICON.history" :tip="t('stock.history')" labelled @click="showMoves(item)" />
+              <RowAction v-if="canAdjust" :icon="ICON.count" :tip="t('stock.adjust')" labelled @click="openAdjust(item)" />
             </span>
           </template>
           <template #no-data>

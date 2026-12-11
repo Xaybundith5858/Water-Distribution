@@ -155,7 +155,7 @@
           <div class="form-section mt-5">{{ t('ux.washOther') }}</div>
           <!-- caps and note share one row (the caps field used to sit alone in a half-empty row) -->
           <div class="grid-2">
-            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint />
+            <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint class="hint-gap" />
             <v-text-field v-model="form.note" :label="t('common.note')" />
           </div>
         </v-card-text>

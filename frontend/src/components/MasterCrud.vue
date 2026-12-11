@@ -44,7 +44,7 @@
       <template #item.actions="{ item }">
         <span class="row-acts">
           <slot name="row-actions" :item="item" />
-          <RowAction v-if="canWrite" :icon="ICON.edit" :tip="t('common.edit')" @click="edit(item)" />
+          <RowAction v-if="canWrite" :icon="ICON.edit" :tip="t('common.edit')" label-on-phone @click="edit(item)" />
         </span>
       </template>
       <template #no-data>

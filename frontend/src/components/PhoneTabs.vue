@@ -46,6 +46,10 @@ defineProps({
   text-align: center;
   cursor: pointer;
 }
+/* an odd tab out takes the whole last row, so no tab sits alone in half a row */
+.phone-tabs button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .phone-tabs button.on {
   background: var(--c-primary-soft);
   color: var(--c-primary-hover);

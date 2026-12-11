@@ -49,7 +49,7 @@
             <!-- An expense made by a payslip, wash payment or purchase is voided there (the server refuses it here) -->
             <!-- says in words that this row lives elsewhere, so it is not mistaken for the void icon of other rows -->
             <v-btn v-if="item.status === 'ACTIVE' && sourceOf(item)" size="small" variant="text" color="primary" append-icon="mdi-open-in-new" :title="t('expenses.voidAtSource', { doc: t(sourceOf(item).label) })" :aria-label="t('expenses.voidAtSource', { doc: t(sourceOf(item).label) })" @click.stop="router.push(sourceOf(item).to)">{{ t('expenses.atSource') }}</v-btn>
-            <RowAction v-else-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" />
+            <RowAction v-else-if="item.status === 'ACTIVE' && auth.can('expenses.manage')" :icon="ICON.void" :tip="t('common.void')" danger labelled @click="voidTarget = item" />
           </span>
         </template>
         <template #no-data>

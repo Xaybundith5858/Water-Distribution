@@ -1,7 +1,8 @@
 <template>
   <div>
     <PageHeader :title="t('dashboard.greeting', { name: auth.displayName })" :subtitle="longDate">
-      <DateField v-model="day" :max="today" hide-details class="day-input" :aria-label="t('common.date')" />
+      <!-- a wrapper carries the width: DateField passes its class on to an inner field this page's scoped style cannot reach -->
+      <div class="day-input"><DateField v-model="day" :max="today" hide-details :aria-label="t('common.date')" /></div>
       <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
       <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production' }" class="d-none d-md-flex">{{ t('production.new') }}</v-btn>
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
@@ -19,7 +20,8 @@
           :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue"
           :hint="t('dashboard.hintSales')" :to="auth.can('sales.view') ? { name: 'sales', query: { date: day } } : null"
         >
-          <div v-if="channelLine">{{ channelLine }}</div>
+          <!-- each "channel N" stays whole; lines break only between channels -->
+          <div v-if="channelLine"><template v-for="(c, i) in channelParts" :key="i"><template v-if="i"> · </template><span class="nobr">{{ c }}</span></template></div>
           <div v-if="money.deposit_today">{{ t('dashboard.depositToday', { n: kip(money.deposit_today) }) }}</div>
           <div v-if="delta">
             <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
@@ -419,9 +421,15 @@ const stops = computed(() => (runs.value || []).reduce((a, r) => ({
   skipped: a.skipped + r.stop_counts.skipped,
 }), { total: 0, delivered: 0, pending: 0, skipped: 0 }));
 // "ສາຂາ 2 · ສົ່ງ 14 · ໃນບ້ານ 3 ບິນ": who today's bills went to
-const channelLine = computed(() => {
+// "branch 3", "delivery 3", "village 1 bills": the closing word ("bills") rides on the last part
+const channelParts = computed(() => {
   const list = (data.value?.channels || []).filter((c) => c.bills).map((c) => t(`dashboard.ch.${c.channel}`, { n: qty(c.bills) }));
-  return list.length ? t('dashboard.billsBy', { list: list.join(' · ') }) : '';
+  if (list.length) list[list.length - 1] = t('dashboard.billsBy', { list: list[list.length - 1] });
+  return list;
+});
+const channelLine = computed(() => {
+  const list = channelParts.value;
+  return list.length ? list.join(' · ') : '';
 });
 const skippedLine = computed(() => (data.value?.delivery?.skipped || []).map((s) => `${s.reason} ${qty(s.stops)}`).join(' · '));
 const loaded = computed(() => (runs.value || []).reduce((a, r) => a + r.qty_loaded, 0));

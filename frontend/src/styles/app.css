@@ -801,6 +801,11 @@ tr:hover .row-act.v-btn,
   grid-row: auto;
   margin-top: var(--sp-2);
 }
+.compact-cards tr.v-data-table__tr--mobile:has(> td.m-amt) > td:has(.row-act-text) {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-self: stretch;
+}
 .compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) .row-acts {
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -944,4 +949,26 @@ tr:hover .row-act.v-btn,
 /* a unit after a number inside a flex cell (a leading space would be dropped there) */
 .unit-gap {
   margin-left: 0.3em;
+}
+
+/* a field with a standing hint, stacked above another field on a phone: room so the hint is not read as the next label */
+@media (max-width: 599px) {
+  .hint-gap {
+    margin-bottom: var(--sp-3);
+  }
+}
+
+/* a ledger line's source, linked to where the document lives */
+.src-link {
+  color: var(--c-primary-hover);
+  text-decoration: none;
+}
+.src-link:hover,
+.src-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* a short phrase that must not split (Lao breaks inside words when space is tight) */
+.nobr {
+  white-space: nowrap;
 }

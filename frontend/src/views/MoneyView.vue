@@ -75,7 +75,12 @@
         density="comfortable"
       >
         <template #item.moved_at="{ value }">{{ shortDateTime(value) }}</template>
-        <template #item.source="{ value }">{{ t(`money.source.${value}`) }}</template>
+        <!-- the source opens the page that holds the document (that day's list), or the transfers tab here -->
+        <template #item.source="{ item, value }">
+          <router-link v-if="sourceLink(item)" :to="sourceLink(item)" class="src-link" @click.stop>{{ t(`money.source.${value}`) }}</router-link>
+          <a v-else-if="value === 'TRANSFER'" href="#" class="src-link" @click.prevent.stop="tab = 'transfers'">{{ t(`money.source.${value}`) }}</a>
+          <template v-else>{{ t(`money.source.${value}`) }}</template>
+        </template>
         <template #item.amount="{ value }"><span class="num" :class="value < 0 ? 'text-error' : 'text-success'">{{ value > 0 ? '+' : '' }}{{ kip(value) }}</span></template>
         <template #item.balance_after="{ value }"><span class="num">{{ value == null ? '' : kip(value) }}</span></template>
         <template #no-data><EmptyState icon="mdi-swap-vertical" :title="t('money.noMoves')" /></template>
@@ -202,6 +207,14 @@ const summary = ref(null);
 const summaryError = ref('');
 const selectedId = ref(null);
 const tab = ref('moves');
+const sourceLink = (m) => {
+  const date = todayISO(new Date(m.moved_at));
+  if (m.source === 'PAYMENT' && auth.can('payments.view')) return { name: 'payments', query: { date } };
+  if (m.source === 'EXPENSE' && auth.can('expenses.view')) return { name: 'expenses', query: { date } };
+  if (m.source === 'PAYROLL' && auth.can('payroll.manage')) return { name: 'payroll', query: { tab: 'month' } };
+  if (m.source === 'ADVANCE' && auth.can('payroll.manage')) return { name: 'payroll', query: { tab: 'advances' } };
+  return null;
+};
 const selected = computed(() => summary.value?.accounts.find((a) => a.id === selectedId.value));
 const accountGroups = computed(() => ['CASH', 'BANK']
   .map((type) => ({ type, items: (summary.value?.accounts || []).filter((a) => a.type === type) }))

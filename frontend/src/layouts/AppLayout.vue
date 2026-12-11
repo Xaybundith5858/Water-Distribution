@@ -8,6 +8,8 @@
         <div class="brand-name">{{ t('app.name') }}</div>
         <div class="brand-sub">{{ t('app.subtitle') }}</div>
       </div>
+      <!-- phones and tablets: a visible way out of the menu besides tapping outside it -->
+      <v-btn v-if="!mdAndUp" icon="mdi-close" variant="text" size="small" class="drawer-close" :aria-label="t('common.close')" @click="drawer = false" />
     </div>
 
     <nav class="sidebar-nav">
@@ -26,6 +28,8 @@
         </router-link>
       </template>
     </nav>
+    <!-- language at the foot of the phone menu, where people look for settings -->
+    <div v-if="!mdAndUp" class="drawer-lang"><LanguageSwitcher /></div>
   </v-navigation-drawer>
 
   <v-app-bar flat height="64" class="topbar">
@@ -130,6 +134,14 @@ function logout() {
   gap: var(--sp-3);
   height: var(--topbar-h);
   padding: 0 var(--sp-5);
+}
+.drawer-close {
+  margin-left: auto;
+  margin-right: calc(var(--sp-2) * -1);
+}
+.drawer-lang {
+  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+  border-top: 1px solid var(--c-border);
 }
 .brand-mark {
   width: 34px;
