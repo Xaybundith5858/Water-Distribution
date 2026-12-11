@@ -66,10 +66,10 @@
                 <b>{{ t('intake.saleWashFirst', { name: customerName, ready: Math.max(0, quote.stored.ready), take: quote.stored.take }) }}</b>
                 <span class="d-block text-muted">{{ t('intake.saleWashFirstSub', { n: unwashedShort }) }}</span>
               </span>
-              <v-btn v-if="canIntake" size="small" variant="flat" color="warning" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1' } }">{{ t('intake.washBtn') }}</v-btn>
+              <v-btn v-if="canIntake" size="small" variant="flat" color="warning" prepend-icon="mdi-water-sync" @click="goWash">{{ t('intake.washBtn') }}</v-btn>
             </div>
             <!-- More taken than the drop-offs recorded: say it plainly and let the drop-off be recorded from here -->
-            <div v-else-if="quote.stored" class="stored-missing">
+            <div v-else-if="quote.stored && quote.stored.after < 0" class="stored-missing">
               <v-icon icon="mdi-warehouse" size="18" />
               <span class="grow">
                 <b>{{ t('intake.saleMissing', { name: customerName, n: -quote.stored.after }) }}</b>
@@ -154,6 +154,7 @@ import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, nextTick, reactive, ref, watch, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
@@ -169,7 +170,7 @@ import DateField from '@/components/DateField.vue';
 import PayAmount from '@/components/PayAmount.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
-const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
+const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, resume: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
 // the longest form: full screen on a phone, like the wash and delivery forms
@@ -247,8 +248,27 @@ watch(customer, (c) => {
   if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
 });
 
+// A bill left to record its agent's wash first is kept on this tab (sessionStorage, never sent anywhere)
+// and opened again when the wash form sends the user back (?resume=1)
+const DRAFT_KEY = 'sale.draft';
+const router = useRouter();
+function goWash() {
+  sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ form: JSON.parse(JSON.stringify(form)), payMode: payMode.value, pay: { method: pay.method, money_account_id: pay.money_account_id } }));
+  router.push({ name: 'production', query: { new: '1', agent: String(form.customer_id), qty: String(unwashedShort.value), back: 'sale' } });
+}
+function takeDraft() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+    sessionStorage.removeItem(DRAFT_KEY);
+    return d?.form ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 function onOpen(open) {
   if (!open) return;
+  const draft = props.resume ? takeDraft() : null;
   Object.assign(form, blank(), { customer_id: props.customerId });
   payMode.value = customer.value && customer.value.category !== 'AGENT' ? 'CASH' : 'LATER';
   Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
@@ -258,8 +278,21 @@ function onOpen(open) {
   quoteError.value = '';
   check.reset();
   form.items[0].product_id = defaultProduct('RETAIL');
+  if (draft) {
+    Object.assign(form, draft.form);
+    // the customer watcher resets channel, empties and payment when the customer is set: put the draft's back after it
+    nextTick(() => {
+      Object.assign(form, { channel: draft.form.channel, tanks_returned: draft.form.tanks_returned });
+      payMode.value = draft.payMode;
+      Object.assign(pay, draft.pay);
+    });
+  }
 }
 watch(() => props.modelValue, onOpen);
+// opened from a link before the products arrived: the first line gets its product once they do
+watch(() => productItems.value.length, (n) => {
+  if (n && props.modelValue && form.items.length === 1 && !form.items[0].product_id) form.items[0].product_id = defaultProduct(customer.value?.category);
+});
 // a page may open the form (?new=1, ?customer=) before this dialog is mounted: fill it once everything is set up
 onMounted(() => onOpen(props.modelValue));
 

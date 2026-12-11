@@ -321,10 +321,17 @@ watch(() => [rec.from, rec.to], loadRec);
 const formOpen = ref(false);
 // ?new=1 (ບັນທຶກການລ້າງ on the dashboard) opens the form once, then leaves the address clean.
 // Checked once mounted, so the form's own watchers below are in place to fill it.
+// From a sale (ລ້າງກ່ອນ): &agent=<id>&qty=<n> fill that agent's row, &back=sale returns to the bill once the form closes
+const fromSale = ref(null);
 function openFromQuery() {
   if (route.query.new !== '1') return;
+  const agent = Number(route.query.agent);
+  const n = Number(route.query.qty);
+  fromSale.value = Number.isInteger(agent) && agent > 0
+    ? { agent, qty: Number.isInteger(n) && n > 0 ? n : null, back: route.query.back === 'sale', pending: true }
+    : null;
   if (auth.can('production.manage')) formOpen.value = true;
-  const { new: _, ...rest } = route.query;
+  const { new: _, agent: __, qty: ___, back: ____, ...rest } = route.query;
   router.replace({ query: rest });
 }
 onMounted(openFromQuery);
@@ -353,7 +360,12 @@ function lastTeam() {
   }
 }
 watch(formOpen, (open) => {
-  if (!open) return;
+  if (!open) {
+    // saved or closed: back to the bill that sent us here
+    if (fromSale.value?.back) router.push({ name: 'sales', query: { resume: '1' } });
+    fromSale.value = null;
+    return;
+  }
   const team = lastTeam();
   Object.assign(form, { batch_date: today, shift: laoHour() < 12 ? 'MORNING' : 'EVENING', caps_used: 0, worker_ids: [], note: '' });
   countMode.value = team.mode;
@@ -381,6 +393,24 @@ async function loadAgents() {
   }
   // counted together: fill the waiting agents in unless someone already typed a number
   if (countMode.value === 'together' && rows.every((r) => !okQty(r.qty))) prefillTogether();
+  applyFromSale();
+}
+// The agent's row from the sale: counted together it joins the team's rows, per person it goes to the
+// first washer (once one is picked). At least the tanks the bill is short; all that wait when more do.
+function applyFromSale() {
+  const f = fromSale.value;
+  if (!f?.pending) return;
+  const n = Math.max(f.qty || 0, unwashedOf(f.agent)) || null;
+  if (countMode.value === 'together') {
+    const row = rows.find((r) => r.owner === f.agent);
+    if (row) row.qty = n; else rows.unshift(newRow(null, f.agent, n));
+  } else {
+    const emp = form.worker_ids[0];
+    if (emp == null) return;
+    const blank = rows.find((r) => r.emp === emp && r.owner === PLANT && !okQty(r.qty));
+    if (blank) { blank.owner = f.agent; blank.qty = n; } else rows.push(newRow(emp, f.agent, n));
+  }
+  f.pending = false;
 }
 const allAgents = computed(() => customers.items.value.filter((c) => c.category === 'AGENT' && c.is_active));
 const unwashedOf = (id) => agents.value.find((a) => a.id === id)?.unwashed || 0;
@@ -410,6 +440,7 @@ watch(() => [...form.worker_ids], (ids) => {
   if (countMode.value !== 'each') return;
   for (let i = rows.length - 1; i >= 0; i -= 1) if (!ids.includes(rows[i].emp)) rows.splice(i, 1);
   for (const id of ids) if (!rows.some((r) => r.emp === id)) rows.push(newRow(id));
+  applyFromSale();
 });
 const rowGroups = computed(() => (countMode.value === 'each'
   ? form.worker_ids.map((id) => ({ emp: id, rows: rows.filter((r) => r.emp === id) }))
