@@ -58,6 +58,12 @@
           <DateField v-model="rec.to" :label="t('common.to')" density="compact" hide-details />
         </div>
         <p class="text-muted hint">{{ t('production.reconcileHint') }}</p>
+        <!-- phones: the totals as a strip (a multi-column footer squeezed the day cards to one column's width) -->
+        <div v-if="xs && rec.days.length" class="summary-strip">
+          <span>{{ t('production.washed') }} <b>{{ qty(rec.totals.washed || 0) }}</b></span>
+          <span>{{ t('production.tanksOut') }} <b>{{ qty(rec.totals.tanks_out || 0) }}</b></span>
+          <span>{{ t('production.diff') }} <b :class="diffTone(rec.totals.diff)">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</b></span>
+        </div>
         <ErrorState v-if="rec.error" :message="rec.error" class="ma-4" @retry="loadRec()" />
         <v-data-table :headers="recHeaders" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.date="{ value }">{{ shortDate(value) }}</template>
@@ -66,7 +72,7 @@
           <template #item.tanks_water="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_free="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.diff="{ value }"><span class="num" :class="diffTone(value)">{{ value > 0 ? '+' : '' }}{{ qty(value) }}</span></template>
-          <template v-if="rec.days.length" #tfoot>
+          <template v-if="rec.days.length && !xs" #tfoot>
             <tfoot>
               <tr class="foot">
                 <td>{{ t('common.total') }}</td>

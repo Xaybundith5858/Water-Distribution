@@ -80,7 +80,7 @@
               </v-btn>
             </div>
             <v-alert v-if="intakeError" type="error" density="compact" class="mb-2">{{ intakeError }}</v-alert>
-            <v-table density="compact" class="quote-table">
+            <v-table v-card-table density="compact" class="quote-table">
               <thead>
                 <tr>
                   <th>{{ t('sales.product') }}</th>
@@ -99,7 +99,7 @@
                   <td class="num">{{ qty(l.qty_total) }}</td>
                   <td class="num">{{ l.qty_free ? qty(l.qty_free) : '' }}</td>
                   <td class="num">{{ kip(l.unit_price) }}</td>
-                  <td class="num">{{ kip(l.line_total) }}</td>
+                  <td class="num card-amt">{{ kip(l.line_total) }}</td>
                 </tr>
               </tbody>
             </v-table>

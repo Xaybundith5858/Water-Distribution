@@ -174,7 +174,7 @@ const headers = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'nickname', sortable: false },
   { title: t('washPay.days'), key: 'days', sortable: false },
   { title: t('washPay.tanks'), key: 'qty_x100', align: 'end', sortable: false },
-  { title: t('washPay.amount'), key: 'amount', align: 'end', sortable: false },
+  { title: t('washPay.payRounded'), key: 'amount', align: 'end', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
 ], ['nickname', 'days', 'amount'], { amount: 'amount' }));
 

@@ -44,7 +44,7 @@
           <div class="section-title">{{ t('payments.openBills') }}</div>
           <p class="text-muted hint">{{ t('payments.fifoHint') }}</p>
           <v-progress-linear v-if="billsLoading" indeterminate color="primary" />
-          <v-table v-else-if="bills.length" density="compact">
+          <v-table v-else-if="bills.length" v-card-table density="compact">
             <thead>
               <tr>
                 <th>{{ t('sales.saleNo') }}</th>
@@ -58,7 +58,7 @@
                 <td>{{ b.sale_no }}</td>
                 <td>{{ shortDate(b.sale_date) }}</td>
                 <td class="num">{{ kip(b.grand_total) }}</td>
-                <td class="num">{{ kip(b.balance_due) }}</td>
+                <td class="num card-amt">{{ kip(b.balance_due) }}</td>
               </tr>
             </tbody>
           </v-table>

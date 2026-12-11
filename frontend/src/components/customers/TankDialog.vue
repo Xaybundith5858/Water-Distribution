@@ -70,7 +70,7 @@
           </div>
 
           <div class="section-title">{{ t('tanks.history') }}</div>
-          <v-table v-if="historyRows.length" density="compact">
+          <v-table v-if="historyRows.length" v-card-table density="compact">
             <thead>
               <tr>
                 <th>{{ t('common.date') }}</th>
@@ -81,7 +81,7 @@
             </thead>
             <tbody>
               <tr v-for="m in historyRows" :key="m.key">
-                <td class="nowrap">{{ shortDateTime(m.moved_at) }}</td>
+                <td class="nowrap">{{ m.billDate ? shortDate(m.billDate) : shortDateTime(m.moved_at) }}</td>
                 <td>{{ m.what }} <span class="text-muted">{{ m.ref }}</span></td>
                 <td class="num">{{ m.qty ? signed(m.qty) : '0' }}</td>
                 <td class="num">{{ m.deposit ? signed(m.deposit, true) : '' }}</td>
@@ -106,7 +106,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
-import { kip, shortDateTime } from '@/utils/format';
+import { kip, shortDateTime, shortDate } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 
@@ -228,7 +228,8 @@ const historyRows = computed(() => {
       prev.deposit += m.deposit_amount || 0;
       continue;
     }
-    out.push({ key: m.id, saleId: m.sale?.id ?? null, moved_at: m.moved_at, what: m.sale ? part : t(`tanks.type.${m.type}`), ref: m.sale ? m.sale.sale_no : m.note, qty: m.qty, deposit: m.deposit_amount || 0, single: !m.sale });
+    // a bill's tanks are dated by the bill (a back-dated bill is not shown on the day it was typed); a void keeps its own time
+    out.push({ key: m.id, saleId: m.sale?.id ?? null, moved_at: m.moved_at, billDate: m.sale && m.type !== 'ADJUST' ? m.sale.sale_date : null, what: m.sale ? part : t(`tanks.type.${m.type}`), ref: m.sale ? m.sale.sale_no : m.note, qty: m.qty, deposit: m.deposit_amount || 0, single: !m.sale });
   }
   return out;
 });

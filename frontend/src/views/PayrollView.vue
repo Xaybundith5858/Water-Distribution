@@ -252,7 +252,7 @@ const paidNet = computed(() => rows.value.filter((r) => r.payroll).reduce((s, r)
 
 const headers = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'nickname', sortable: false },
-  { title: t('payroll.wash'), key: 'wash_amount', align: 'end', sortable: false },
+  { title: t('washPay.washExact'), key: 'wash_amount', align: 'end', sortable: false },
   { title: t('payroll.salary'), key: 'monthly_salary', align: 'end', sortable: false },
   { title: t('payroll.advances'), key: 'advances', align: 'end', sortable: false },
   { title: t('payroll.net'), key: 'net_amount', align: 'end', sortable: false },

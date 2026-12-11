@@ -27,7 +27,7 @@ async function get(id) {
   if (!c) throw AppError.notFound();
   const movements = await TankMovement.findAll({
     where: { customer_id: c.id },
-    include: [{ model: m.Sale, as: 'sale', attributes: ['id', 'sale_no'] }],
+    include: [{ model: m.Sale, as: 'sale', attributes: ['id', 'sale_no', 'sale_date'] }],
     order: [['moved_at', 'DESC'], ['id', 'DESC']],
     limit: 100,
   });
