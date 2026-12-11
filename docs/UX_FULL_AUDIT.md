@@ -1052,4 +1052,4 @@ B: contrast, หัวข้อ, ล้นจอ, console = 0 ทุก route; �
 - probe อ่านอย่างเดียว เขียน 0 (ถูกกันไว้ 1 ครั้งคือ `/sales/quote` ซึ่งเป็นแค่การขอราคา)
 - sweep เท่าค่าฐาน: ADMIN 104 / OFFICE 88 / STAFF 64 สถานะ, ล้นหน้า 0
 
-ยังไม่ทำ: migration ใหม่ยังไม่ได้รันบน `water_plant` (รอสำรองและเจ้าของสั่ง)
+เจ้าของสั่งแล้ว: migration `20261211000001` รันบน `water_plant` 2026-12-11 (สำรอง `backups/water_plant-20261211-155900.sql.gz`, ทดลองกู้ลงฐานทดสอบได้) แถวข้อมูลเท่าเดิม (+1 คือบันทึก migration ใน `sequelize_meta`), integrity 16 ข้อผ่าน
