@@ -71,8 +71,9 @@
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
             <KipField v-model.number="form.amount" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
+            <!-- pairs with "paid from" in kip; a foreign amount adds a field, so the vehicle then takes the full row -->
+            <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable :class="{ 'span-2': form.currency !== 'LAK' }" />
           </div>
-          <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable />
         </v-card-text>
         <v-card-actions>
           <span class="req-note">{{ t('check.requiredNote') }}</span>

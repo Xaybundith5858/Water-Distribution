@@ -6,7 +6,7 @@
       <span class="text-muted sub grow">{{ t('washPay.hint') }}<template v-if="anySplit"> · {{ t('washPay.splitNote') }}</template></span>
     </div>
     <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
-    <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.people || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
+    <v-data-table :headers="headers" class="compact-cards headline-cards" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.people || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
       <template #item.nickname="{ item }">
         <div>{{ item.nickname }}</div>
         <div class="text-muted sub">{{ item.code }}</div>
@@ -49,7 +49,7 @@
       :items-length="list.total.value"
       :loading="list.loading.value"
       density="comfortable"
-      class="compact-cards"
+      class="compact-cards headline-cards"
       v-mobile-more="[t('ux.more'), t('common.showLess')]"
     >
       <template #item.paid_at="{ item }">
@@ -61,8 +61,8 @@
         <div class="text-muted sub">{{ t('washPay.upToShort', { date: shortDate(item.up_to) }) }} · {{ share(item.qty_x100) }} {{ t('common.tanks') }}</div>
       </template>
       <template #item.account="{ item }">{{ item.account?.name }}</template>
-      <template #item.amount="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
-      <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
+      <!-- a voided payment is marked at its amount, so there is no status column that stays empty -->
+      <template #item.amount="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
       <template #item.actions="{ item }">
         <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
       </template>
@@ -158,7 +158,7 @@ const headers = computed(() => mobileKeep([
   { title: t('washPay.tanks'), key: 'qty_x100', align: 'end', sortable: false },
   { title: t('washPay.amount'), key: 'amount', align: 'end', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-], ['nickname', 'amount']));
+], ['nickname', 'days', 'amount'], { amount: 'amount' }));
 
 // Washers are paid every week or two, so the history opens on the last 30 days (a 7-day view would often be empty)
 const list = useList('/wash-pay', { date_from: addDays(today, -29), date_to: today });
@@ -175,9 +175,8 @@ const histHeaders = computed(() => mobileKeep([
   { title: t('payroll.employee'), key: 'employee', sortable: false },
   { title: t('expenses.paidFrom'), key: 'account', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
-  { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-], ['paid_at', 'employee', 'amount']));
+], ['employee', 'paid_at', 'amount'], { amount: 'amount' }));
 
 // Pay: everything unpaid up to the chosen day; the amount shown is sent back so a wash added meanwhile is not paid blind
 const payOpen = ref(false);

@@ -118,7 +118,7 @@ const categoryOptions = (tt) => [
 ];
 const fields = [
   { key: 'code', label: 'master.code', column: true, readonly: true },
-  { key: 'name', label: 'master.name', column: true, required: true },
+  { key: 'name', label: 'master.name', column: true, required: true, phoneSub: (c) => c.code },
   { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL' },
   { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
   { key: 'village_id', type: 'slot', label: 'places.village' },

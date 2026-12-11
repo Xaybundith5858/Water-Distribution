@@ -35,7 +35,8 @@
         <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
         <span v-else-if="c.format">{{ c.format(item, t) }}</span>
         <span v-else-if="c.type === 'int'" class="num">{{ item[c.key] }}</span>
-        <span v-else>{{ item[c.key] }}</span>
+        <!-- phoneSub: a small second fact beside the card title on phones (the desktop has its own column) -->
+        <span v-else>{{ item[c.key] }}<span v-if="c.phoneSub && c.phoneSub(item)" class="text-muted phone-sub d-sm-none"> · {{ c.phoneSub(item) }}</span></span>
       </template>
       <template #item.is_active="{ value }">
         <StatusChip v-if="!value" value="INACTIVE" />

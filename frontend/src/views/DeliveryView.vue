@@ -29,7 +29,7 @@
         :items="list.rows.value"
         :items-length="list.total.value"
         :loading="list.loading.value"
-        class="row-click"
+        class="row-click row-open"
         density="comfortable"
         mobile-breakpoint="sm"
         @click:row="(_, { item }) => router.push(`/delivery/${item.id}`)"

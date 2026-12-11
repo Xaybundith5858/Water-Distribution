@@ -65,7 +65,8 @@ const scale = computed(() => {
   const big = props.days.map((d) => Math.max(d.revenue, d.expenses, Math.abs(d.profit))).sort((a, b) => b - a);
   const cap = big.length > 2 && big[1] > 0 && big[0] > 2.5 * big[1] ? big[1] * 1.5 : Infinity;
   const hi = Math.min(cap, Math.max(0, ...props.days.flatMap((d) => [d.revenue, d.expenses, d.profit])));
-  const lo = Math.max(-cap, Math.min(0, ...props.days.map((d) => d.profit)));
+  // the loss side takes at most a third of the height (half the top); a deeper loss is cut like a tall bar
+  const lo = Math.max(-cap, hi > 0 ? -hi / 2 : -Infinity, Math.min(0, ...props.days.map((d) => d.profit)));
   const span = hi - lo || 6000; // no money at all: a plain 0–1K grid instead of fractions of a kip
   const raw = span / 6; // about 6 grid steps with the finer units below, so the top and bottom lines sit close to the bars
   const mag = 10 ** Math.floor(Math.log10(raw));

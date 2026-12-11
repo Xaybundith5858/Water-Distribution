@@ -141,4 +141,12 @@ const step = computed(() => Math.max(1, Math.ceil(46 / (slot.value || 46)), Math
   white-space: nowrap;
   overflow: visible;
 }
+/* a date label is wider than a narrow bar: the end ones lean inward so the plot edge never cuts them */
+.labels span:last-child {
+  display: flex;
+  justify-content: flex-end; /* overflow goes left, into the plot */
+}
+.labels span:first-child {
+  text-align: start;
+}
 </style>

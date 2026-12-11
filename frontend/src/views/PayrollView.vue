@@ -24,7 +24,7 @@
             <span v-if="paidNet" class="text-muted">{{ t('payroll.paidSum', { n: kip(paidNet) }) }}</span>
           </div>
           <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
-          <v-data-table :headers="headers" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
+          <v-data-table :headers="headers" class="compact-cards headline-cards" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.rows || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>
             <template #item.nickname="{ item }">
               <div>{{ item.nickname }}</div>
               <div class="text-muted sub">{{ item.code }}</div>
@@ -78,6 +78,7 @@
             :items="advList.rows.value"
             :items-length="advList.total.value"
             :loading="advList.loading.value"
+            class="compact-cards headline-cards"
             density="comfortable"
           >
             <template #item.advanced_at="{ item }">{{ shortDate(item.advanced_at) }}</template>
@@ -242,7 +243,7 @@ const headers = computed(() => mobileKeep([
   { title: t('payroll.net'), key: 'net_amount', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-], ['nickname', 'net_amount', 'status']));
+], ['nickname', 'status', 'net_amount'], { amount: 'net_amount' }));
 
 const advList = useList('/payroll/advances', { employee_id: null, open: null });
 
@@ -253,14 +254,14 @@ const listSum = useListSum(advList, '/payroll/advances', (rows) => {
   return { count: live.length, voided: rows.length - live.length, total: add('amount') };
 });
 onMounted(advList.load);
-const advHeaders = computed(() => [
+const advHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'advanced_at', sortable: false },
   { title: t('payroll.employee'), key: 'employee', sortable: false },
   { title: t('expenses.paidFrom'), key: 'account', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-]);
+], ['employee', 'advanced_at', 'amount', 'status'], { amount: 'amount' }));
 
 const saving = ref(false);
 const oneAccount = () => (accounts.items.value.length === 1 ? accounts.items.value[0].id : null);

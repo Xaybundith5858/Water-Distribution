@@ -1,6 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('nav.stock')" :subtitle="t('stock.subtitle')">
+      <ExportButton v-if="tab !== 'purchases'" :path="tab === 'onhand' ? '/stock' : '/stock/movements'" :filters="tab === 'onhand' ? {} : moves.filters" :name="tab === 'onhand' ? t('nav.stock') : t('stock.tabMovements')" :columns="tab === 'onhand' ? onHandCols : moveCols" />
       <v-btn v-if="canBuy" color="primary" variant="flat" prepend-icon="mdi-plus" @click="purchases?.openForm()">{{ t('purchases.new') }}</v-btn>
     </PageHeader>
 
@@ -29,11 +30,10 @@
           <template #item.stock_qty="{ item }">
             <span class="num strong" :class="{ 'text-error': item.low }">{{ qty(item.stock_qty) }}</span>
             <span class="text-muted sub"> {{ item.unit }}</span>
-            <!-- phones hide the low column, so the warning rides along with the quantity -->
-            <v-chip v-if="item.low" color="warning" size="small" variant="tonal" label class="ml-2 d-sm-none">{{ t('stock.low') }}</v-chip>
+            <!-- the low-stock mark rides along with the quantity, so the minimum sits right beside it -->
+            <v-chip v-if="item.low" color="warning" size="small" variant="tonal" label class="ml-2">{{ t('stock.low') }}</v-chip>
           </template>
           <template #item.min_stock="{ item }"><span class="num text-muted">{{ item.min_stock ? qty(item.min_stock) : '' }}</span></template>
-          <template #item.low="{ item }"><v-chip v-if="item.low" class="d-none d-sm-inline-flex" color="warning" size="small" variant="tonal" label>{{ t('stock.low') }}</v-chip></template>
           <template #item.actions="{ item }">
             <span class="row-acts">
               <RowAction :icon="ICON.history" :tip="t('stock.history')" @click="showMoves(item)" />
@@ -140,6 +140,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
+import ExportButton from '@/components/ExportButton.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 
 const { t } = useI18n();
@@ -194,7 +195,6 @@ const onHandHeaders = computed(() => mobileKeep([
   { title: t('sales.product'), key: 'name', sortable: false },
   { title: t('stock.onHand'), key: 'stock_qty', align: 'end', sortable: false },
   { title: t('settings.minStock'), key: 'min_stock', align: 'end', sortable: false },
-  { title: '', key: 'low', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
 ], ['name', 'stock_qty']));
 const moveHeaders = computed(() => [
@@ -204,6 +204,21 @@ const moveHeaders = computed(() => [
   { title: t('stock.type'), key: 'type', sortable: false },
   { title: t('sales.qty'), key: 'qty', align: 'end', sortable: false },
   { title: t('common.note'), key: 'note', sortable: false },
+]);
+
+const onHandCols = computed(() => [
+  { title: t('master.code'), value: (r) => r.code },
+  { title: t('sales.product'), value: (r) => r.name },
+  { title: t('stock.onHand'), value: (r) => Number(r.stock_qty) },
+  { title: t('settings.minStock'), value: (r) => Number(r.min_stock || 0) },
+  { title: t('stock.low'), value: (r) => (r.low ? t('stock.low') : '') },
+]);
+const moveCols = computed(() => [
+  { title: t('ux.recordedAt'), value: (r) => shortDate(r.moved_at) },
+  { title: t('sales.product'), value: (r) => r.product?.name },
+  { title: t('stock.type'), value: (r) => t(`stock.types.${r.type}`) },
+  { title: t('sales.qty'), value: (r) => Number(r.qty) },
+  { title: t('common.note'), value: (r) => r.note || '' },
 ]);
 
 const adjustOpen = ref(false);

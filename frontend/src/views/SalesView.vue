@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('nav.sales')" :subtitle="t('sales.subtitle')">
-      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('sales.new') }}</v-btn>
+      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" @click="formOpen = true">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
       <v-btn v-if="auth.can('settings.manage')" variant="text" prepend-icon="mdi-book-clock-outline" @click="openingOpen = true">{{ t('opening.title') }}</v-btn>
       <ExportButton path="/sales" :filters="list.filters" :name="t('nav.sales')" :columns="exportCols" />
     </PageHeader>
@@ -66,9 +66,9 @@
 
 <script setup>
 import { mobileKeep } from '@/utils/mobileCards';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import ErrorState from '@/components/ErrorState.vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useListSum } from '@/composables/useListSum';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
@@ -98,7 +98,16 @@ const openingOpen = ref(false);
 const openId = ref(null);
 const today = todayISO();
 // Opened from a dashboard card: show that one day
-const linkDay = dayFromQuery(useRoute().query.date);
+const route = useRoute();
+const router = useRouter();
+const linkDay = dayFromQuery(route.query.date);
+// ?new=1 (the N shortcut) opens the new-sale form once, then leaves the address clean
+watch(() => route.query.new, (v) => {
+  if (v !== '1') return;
+  if (auth.can('sales.create')) formOpen.value = true;
+  const { new: _, ...rest } = route.query;
+  router.replace({ query: rest });
+}, { immediate: true });
 const list = useList('/sales', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, customer_id: null, channel: null, payment_status: null });
 onMounted(list.load);
 

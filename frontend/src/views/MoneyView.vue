@@ -50,7 +50,7 @@
       <v-divider />
 
       <template v-if="tab === 'moves'">
-        <div class="filter-bar">
+        <div class="filter-bar dates-stack">
           <DateField v-model="moves.filters.date_from" :label="t('common.from')" density="compact" hide-details clearable />
           <DateField v-model="moves.filters.date_to" :label="t('common.to')" density="compact" hide-details clearable />
         </div>
@@ -70,6 +70,8 @@
         :items="moves.rows.value"
         :items-length="moves.total.value"
         :loading="moves.loading.value"
+        class="compact-cards headline-cards"
+        v-mobile-more="[t('ux.more'), t('common.showLess')]"
         density="comfortable"
       >
         <template #item.moved_at="{ value }">{{ shortDateTime(value) }}</template>
@@ -88,6 +90,8 @@
         :items="transfers.rows.value"
         :items-length="transfers.total.value"
         :loading="transfers.loading.value"
+        class="compact-cards headline-cards"
+        v-mobile-more="[t('ux.more'), t('common.showLess')]"
         density="comfortable"
       >
         <template #item.transferred_at="{ item }">
@@ -112,6 +116,8 @@
         :items="counts.rows.value"
         :items-length="counts.total.value"
         :loading="counts.loading.value"
+        class="compact-cards headline-cards"
+        v-mobile-more="[t('ux.more'), t('common.showLess')]"
         density="comfortable"
       >
         <template #item.counted_at="{ value }">{{ shortDateTime(value) }}</template>
@@ -162,6 +168,7 @@
 
 <script setup>
 import KipField from '@/components/KipField.vue';
+import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -251,28 +258,29 @@ watch([selectedId, tab], () => {
   else loadTab();
 });
 
-const moveHeaders = computed(() => [
+// Phone cards: what moved and when on top with the amount at the right; the rest on tap
+const moveHeaders = computed(() => mobileKeep([
   // moved_at is when the entry was saved, not the document's date (a wash saved late shows today)
   { title: t('ux.recordedAt'), key: 'moved_at', sortable: false },
   { title: t('money.sourceLabel'), key: 'source', sortable: false },
   { title: t('common.note'), key: 'note', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: t('ux.balanceAfter'), key: 'balance_after', align: 'end', sortable: false },
-]);
-const transferHeaders = computed(() => [
+], ['source', 'moved_at', 'amount'], { amount: 'amount' }));
+const transferHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'transferred_at', sortable: false },
   { title: t('money.route'), key: 'route', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: t('common.status'), key: 'status', sortable: false },
   { title: '', key: 'actions', align: 'end', sortable: false },
-]);
-const countHeaders = computed(() => [
+], ['route', 'transferred_at', 'amount', 'status'], { amount: 'amount' }));
+const countHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'counted_at', sortable: false },
   { title: t('money.system'), key: 'system_balance', align: 'end', sortable: false },
   { title: t('money.counted'), key: 'counted_amount', align: 'end', sortable: false },
   { title: t('money.diff'), key: 'diff', align: 'end', sortable: false },
   { title: t('common.note'), key: 'note', sortable: false },
-]);
+], ['counted_at', 'diff'], { amount: 'diff' }));
 
 const action = reactive({ open: false, kind: 'transfer', from: null, to: null, account: null, source: 'OPENING', amount: null, note: '', saving: false, error: '' });
 function openAction(kind) {

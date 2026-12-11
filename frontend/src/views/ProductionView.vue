@@ -31,7 +31,7 @@
           :items="list.rows.value"
           :items-length="list.total.value"
           :loading="list.loading.value"
-          class="row-click"
+          class="row-click row-open"
           density="comfortable"
           @click:row="(_, { item }) => (openBatch = item)"
         >

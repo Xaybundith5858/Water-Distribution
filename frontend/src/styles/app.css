@@ -266,7 +266,7 @@ td .sub,
 }
 /* Rows that open a detail end with a quiet chevron (desktop; phone cards are tapped whole) */
 @media (min-width: 600px) {
-  .row-open tbody tr.v-data-table__tr > td:last-child::after {
+  .row-open tbody tr.v-data-table__tr > td:last-child:not(:has(.row-acts .v-btn))::after {
     content: '\F0142';
     font-family: 'Material Design Icons';
     margin-left: var(--sp-2);
@@ -274,11 +274,27 @@ td .sub,
     font-size: 18px;
     vertical-align: middle;
   }
-  .row-open tbody tr.v-data-table__tr:hover > td:last-child::after {
+  .row-open tbody tr.v-data-table__tr:hover > td:last-child:not(:has(.row-acts .v-btn))::after {
     color: var(--c-primary);
   }
 }
 /* "nothing changed yet" beside a save button that waits for an edit */
+/* keyboard hint inside a button (desktop only: phones have no keyboard) */
+.kbd-hint {
+  margin-left: var(--sp-2);
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 4px;
+  font: 600 12px/16px var(--font-mono, monospace);
+  opacity: 0.85;
+}
+@media (max-width: 959px) {
+  .kbd-hint { display: none; }
+}
+.phone-sub {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
 .no-change {
   align-self: center;
   font-size: var(--fs-xs);
@@ -311,6 +327,10 @@ td .sub,
   .filter-bar .v-input.grow {
     flex: 1 1 calc(50% - var(--sp-2));
     min-width: 0;
+  }
+  /* two clearable date fields side by side cut the date short: one per row */
+  .filter-bar.dates-stack .v-input {
+    flex-basis: 100%;
   }
   .summary-strip {
     padding: var(--sp-3) var(--sp-4);

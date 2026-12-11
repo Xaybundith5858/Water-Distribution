@@ -68,7 +68,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -81,6 +81,18 @@ const { mdAndUp } = useDisplay();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+// N opens a new sale from any page (the most frequent job), unless the user is typing or a dialog is open
+function onShortcut(e) {
+  if (e.key !== 'n' && e.key !== 'N') return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (document.querySelector('.v-overlay--active .v-card')) return;
+  if (!auth.can('sales.create')) return;
+  e.preventDefault();
+  router.push({ name: 'sales', query: { new: '1' } });
+}
+onMounted(() => window.addEventListener('keydown', onShortcut));
+onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut));
 const drawer = ref(mdAndUp.value);
 
 const visibleGroups = computed(() =>
