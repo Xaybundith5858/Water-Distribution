@@ -4,7 +4,7 @@
       <!-- a wrapper carries the width: DateField passes its class on to an inner field this page's scoped style cannot reach -->
       <div class="day-input"><DateField v-model="day" :max="today" hide-details :aria-label="t('common.date')" /></div>
       <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
-      <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production' }" class="d-none d-md-flex">{{ t('production.new') }}</v-btn>
+      <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1' } }">{{ t('production.new') }}</v-btn>
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
     </PageHeader>
 
@@ -14,6 +14,15 @@
     </div>
 
     <template v-if="data">
+      <!-- A driver opens the app to drive: their open trip comes first, one tap away -->
+      <v-card v-if="myRun" class="my-run" :to="{ name: 'delivery-run', params: { id: myRun.id } }">
+        <v-icon icon="mdi-truck-delivery-outline" size="28" color="primary" class="my-run-icon" />
+        <div class="my-run-text">
+          <h2>{{ t('dashboard.myRunTitle', { no: myRun.run_no }) }}</h2>
+          <span class="text-muted">{{ myRun.vehicle?.plate_no }} · {{ t('dashboard.myRunStops', { done: qty(myRun.stop_counts.delivered), total: qty(myRun.stop_counts.total) }) }}</span>
+        </div>
+        <span class="my-run-go">{{ t('dashboard.goRun') }}<v-icon icon="mdi-chevron-right" size="20" /></span>
+      </v-card>
       <!-- 1. Today's money (or today's tanks for roles that do not see money) -->
       <div v-if="money" class="kpis">
         <KpiCard
@@ -129,10 +138,16 @@
         <!-- "what runs usually take" shows only once there are past runs; until then three cells fill the row -->
         <div class="prep-grid" :class="{ three: !prep.usual }">
           <div class="prep-cell">
-            <span class="prep-label">{{ t('fullTanks.ready') }}</span>
+            <span class="prep-label">{{ t('fullTanks.ready') }}
+              <!-- how the figure is worked out: kept behind ⓘ, not printed for everyone -->
+              <v-tooltip :text="t('prep.fullSub')" location="top" max-width="300" open-on-click>
+                <template #activator="{ props: tip }">
+                  <v-icon v-bind="tip" icon="mdi-information-outline" size="14" class="prep-hint" :aria-label="t('prep.fullSub')" tabindex="0" @click.prevent.stop />
+                </template>
+              </v-tooltip>
+            </span>
             <b class="num prep-big" :class="{ neg: prep.full.counted && prep.full.qty < 0 }">{{ prep.full.counted ? qty(prep.full.qty) : '—' }}</b>
             <router-link v-if="!prep.full.counted && auth.can('stock.view')" :to="{ name: 'stock' }" class="prep-sub">{{ t('fullTanks.count') }}</router-link>
-            <span v-else class="prep-sub text-muted">{{ t('prep.fullSub') }}</span>
           </div>
           <div class="prep-cell">
             <span class="prep-label">{{ t('fullTanks.empty') }}</span>
@@ -433,6 +448,17 @@ const channelLine = computed(() => {
 });
 const skippedLine = computed(() => (data.value?.delivery?.skipped || []).map((s) => `${s.reason} ${qty(s.stops)}`).join(' · '));
 const loaded = computed(() => (runs.value || []).reduce((a, r) => a + r.qty_loaded, 0));
+// For someone who delivers but does not run the plant: their open trip (or the only open one) on top of the page
+// The trip card: an open run the signed-in person drives (staff often wash and drive, so no role test);
+// a delivery-only account with no linked driver gets the single open run instead.
+const myRun = computed(() => {
+  if (!auth.can('delivery.manage')) return null;
+  const open = [...(runs.value || []), ...(staleRuns.value || [])].filter((r) => r.status === 'OPEN');
+  const me = auth.user?.employee?.id;
+  const mine = me != null && open.find((r) => (r.driver?.id ?? r.driver_id) === me);
+  if (mine) return mine;
+  return !auth.can('production.view') && open.length === 1 ? open[0] : null;
+});
 const stopsPct = computed(() => (stops.value.total ? Math.round((stops.value.delivered * 100) / stops.value.total) : 0));
 
 const compact = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : kip(v));
@@ -444,7 +470,7 @@ const todo = computed(() => {
   for (const c of overdue.slice(0, 3)) {
     items.push({
       key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error',
-      ...(auth.can('payments.create') ? { to: { name: 'payments' }, action: t('dashboard.actPay') } : { to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView') }),
+      ...(auth.can('payments.create') ? { to: { name: 'payments', query: { customer: c.customer_id } }, action: t('dashboard.actPay') } : { to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView') }),
       title: t('dashboard.todoOverdue', { days: c.days_oldest, name: c.name }), sub: t('dashboard.todoOverdueSub', { amount: kip(c.owing), bills: c.open_bills }),
     });
   }
@@ -796,6 +822,36 @@ a.kv:hover b { text-decoration: underline; }
   width: auto;
 }
 .dl-row { cursor: pointer; }
+.prep-hint {
+  box-sizing: content-box;
+  padding: 9px;
+  margin: -9px -9px -9px -7px;
+  vertical-align: -2px;
+  color: var(--c-text-muted);
+  cursor: help;
+}
+@media (max-width: 599px) {
+  .prep-hint { padding: 13px; margin: -13px -13px -13px -11px; }
+}
+.my-run {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  border: 1px solid var(--c-primary);
+}
+.my-run-icon { flex: 0 0 auto; }
+.my-run-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.my-run-text h2 { font-size: var(--fs-md); margin: 0; }
+.my-run-go {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--c-primary);
+}
 .dl-status {
   width: 1%;
   white-space: nowrap;

@@ -102,7 +102,7 @@
                 <template v-if="st.status === 'PENDING'">
                   <v-menu>
                     <template #activator="{ props: menu }">
-                      <v-btn v-bind="menu" icon="mdi-swap-vertical" variant="text" size="small" :aria-label="t('delivery.reorder')" />
+                      <v-btn v-bind="menu" prepend-icon="mdi-swap-vertical" variant="text" size="small" class="act-word">{{ t('delivery.reorder') }}</v-btn>
                     </template>
                     <v-list density="compact">
                       <v-list-item prepend-icon="mdi-arrow-up" :title="t('delivery.moveUp')" @click="move(st, 'up')" />
@@ -564,6 +564,14 @@ function onVoided(next) {
   .acts .act-word {
     min-height: 44px;
     padding-inline: var(--sp-2);
+  }
+  /* skip, deliver, reopen and the to-do / done / all toggle: 44px too (PRODUCT.md: driver screen) */
+  .acts .v-btn,
+  .stops-head .v-btn-toggle {
+    min-height: 44px;
+  }
+  .stops-head .v-btn-toggle .v-btn {
+    height: 44px;
   }
 }
 @media (max-width: 600px) {

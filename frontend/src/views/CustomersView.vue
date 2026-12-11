@@ -43,6 +43,8 @@
           <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" label-on-phone @click="tankFor = item" />
           <RowAction v-else ghost label-on-phone />
           <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone @click="priceFor = item" />
+          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :to="{ name: 'payments', query: { customer: item.id } }" />
+          <RowAction v-else-if="canPay" ghost label-on-phone />
         </template>
       </MasterCrud>
     </v-card>
@@ -108,6 +110,7 @@ import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const canPay = auth.can('payments.create');
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const products = useLookup('products');
@@ -117,9 +120,9 @@ const categoryOptions = (tt) => [
   { value: 'RETAIL', title: tt('customers.retail') },
 ];
 const fields = [
-  { key: 'code', label: 'master.code', column: true, readonly: true },
+  { key: 'code', label: 'master.code', column: true, readonly: true, tabletHide: true },
   { key: 'name', label: 'master.name', column: true, required: true, phoneSub: (c) => c.code },
-  { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL' },
+  { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL', tabletHide: true },
   { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
   { key: 'village_id', type: 'slot', label: 'places.village' },
   { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', ') },
@@ -128,10 +131,11 @@ const fields = [
   { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true, rule: (v, c) => c.category === 'RETAIL' && c.deposit_required && wholeNumber(v, { min: 0, required: false }) },
   { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
   { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int' },
-  { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: 0 },
+  // the 12% free tanks are an agents' rule: a retail customer never sees the field
+  { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: 0, showIf: (c) => c.category === 'AGENT' },
   { key: 'address', label: 'customers.address', wide: true },
-  { key: 'lat', label: 'customers.lat', rule: (v) => numberIn(v, -90, 90) },
-  { key: 'lng', label: 'customers.lng', rule: (v) => numberIn(v, -180, 180) },
+  { key: 'lat', label: 'customers.lat', rule: (v) => numberIn(v, -90, 90), more: true },
+  { key: 'lng', label: 'customers.lng', rule: (v) => numberIn(v, -180, 180), more: true },
   { key: 'note', label: 'common.note', wide: true },
   { key: 'balance_due', label: 'customers.balanceDue', type: 'lak', column: true, display: true, blankZero: true },
 ];

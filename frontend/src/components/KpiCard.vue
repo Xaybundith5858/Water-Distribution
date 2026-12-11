@@ -2,7 +2,7 @@
   <component :is="to ? 'router-link' : 'div'" :to="to" class="kpi" :class="{ alert, link: !!to }">
     <div class="kpi-top">
       <span class="kpi-label">
-        {{ label }}
+        <span class="kpi-label-text">{{ label }}</span>
         <!-- Where the figure comes from; a tap opens it without following the card's link -->
         <v-tooltip v-if="hint" :text="hint" location="top" max-width="300" open-on-click>
           <template #activator="{ props: tip }">
@@ -63,7 +63,13 @@ defineProps({
   font-size: var(--fs-sm);
   color: var(--c-text-muted);
 }
+/* the text takes the ellipsis; the ⓘ stays outside the clipped box so its tap area and focus ring are whole */
 .kpi-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.kpi-label-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

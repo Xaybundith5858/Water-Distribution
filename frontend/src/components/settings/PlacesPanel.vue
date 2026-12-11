@@ -213,6 +213,12 @@ load('PROVINCE');
 .row-edit {
   color: var(--c-text-muted);
 }
+@media (max-width: 599px) {
+  .row-edit.v-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
 .empty {
   padding: var(--sp-3);
   font-size: var(--fs-sm);

@@ -24,7 +24,9 @@
         </v-alert>
         <div class="minor">
           <v-text-field v-if="canDiscount" v-model.number="water.gift_qty" type="number" min="0" :label="t('sales.gift')" density="compact" hide-details="auto" class="gift" :error-messages="check.msg('gift')" />
-          <v-text-field v-model.number="owed" type="number" min="0" inputmode="numeric" :label="t('delivery.owedField')" :suffix="t('common.tanks')" density="compact" hide-details="auto" class="owed" :error-messages="check.msg('owed')" @update:model-value="owedTouched = true" />
+          <!-- "still owed" only matters when fewer tanks are given than ordered; otherwise it waits behind a link -->
+          <v-text-field v-if="showOwed" v-model.number="owed" type="number" min="0" inputmode="numeric" :label="t('delivery.owedField')" :suffix="t('common.tanks')" density="compact" hide-details="auto" class="owed" :error-messages="check.msg('owed')" @update:model-value="owedTouched = true" />
+          <v-btn v-else variant="text" size="small" prepend-icon="mdi-plus" class="owed-open" @click="owedOpen = true">{{ t('delivery.owedField') }}</v-btn>
         </div>
 
         <div v-for="(it, i) in extras" :key="i" class="extra-row">
@@ -60,6 +62,8 @@
 
         <TankSwap v-if="quote" v-model="tanksReturned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
 
+        <!-- without the right to take money the bill is a debt: said before the tap, the office collects it -->
+        <v-alert v-if="!canPay && quote && quote.totals.grand_total > 0" type="info" variant="tonal" density="compact" class="mt-2">{{ t('delivery.asDebt', { amount: kip(quote.totals.grand_total) }) }}</v-alert>
         <template v-if="canPay && quote && quote.totals.grand_total > 0">
           <span class="field-label">{{ t('payments.method') }}</span>
           <v-btn-toggle v-model="payMode" mandatory divided variant="outlined" color="primary" class="pay-toggle">
@@ -124,6 +128,8 @@ const tanksBad = ref(false); // more empties typed than the customer holds
 // Tanks still owed after this stop; they wait for the next run. Follows the order until typed over.
 const owed = ref(0);
 const owedTouched = ref(false);
+const owedOpen = ref(false);
+const showOwed = computed(() => owedOpen.value || owed.value !== 0 || !!check.msg('owed').length);
 const payMode = ref('CASH');
 const accountId = ref(null);
 const amount = ref(null);
@@ -156,6 +162,7 @@ watch(() => props.stop, (stop) => {
   tanksReturned.value = null;
   owed.value = 0;
   owedTouched.value = false;
+  owedOpen.value = false;
   accountId.value = null;
   payMode.value = canPay ? 'CASH' : 'LATER';
   part.value = false;
@@ -349,6 +356,9 @@ function close() {
 .gift,
 .owed {
   flex: 0 1 200px;
+}
+.owed-open {
+  align-self: center;
 }
 .extra-row {
   display: flex;

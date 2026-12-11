@@ -264,6 +264,16 @@ td .sub,
 .row-click tbody tr {
   cursor: pointer;
 }
+/* rows reachable by Tab (v-key-rows): the focused row is ringed like every other control */
+tbody tr[tabindex='0']:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+/* Vuetify buttons only dim on keyboard focus, too faint to see where you are: same ring as the rest */
+.v-btn:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
 /* the row's title turns to the link colour on hover, so a row that opens a form looks like it does */
 @media (hover: hover) {
   .row-click tbody tr.v-data-table__tr:hover > td:first-child {
@@ -552,6 +562,29 @@ tr:hover .row-act.v-btn,
 }
 .row-act.danger.v-btn:hover {
   color: var(--c-error);
+}
+/* tablets: columns marked tabletHide make room for names (phones show cards, wide screens every column) */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .v-data-table .tablet-hide { display: none; }
+}
+/* row buttons with words: Vuetify's small size is 11.25px, too small for Lao script */
+.row-act-label.v-btn,
+.row-act-text.v-btn {
+  font-size: var(--fs-sm);
+}
+/* A void button on every history row stays quiet until it is pointed at: red is kept for the moment of use */
+.row-act-label.danger.v-btn {
+  color: var(--c-text-muted);
+}
+.row-act-label.danger.v-btn:hover,
+.row-act-label.danger.v-btn:focus-visible {
+  color: var(--c-error);
+}
+/* a finger on a tablet needs more than the 28px of a small text button */
+@media (pointer: coarse) {
+  .row-act-label.v-btn {
+    min-height: 40px;
+  }
 }
 .row-act-ghost {
   display: inline-block;
@@ -952,6 +985,16 @@ tr:hover .row-act.v-btn,
   .card-table tr > td[data-label=""] { align-items: flex-end; grid-column: 1 / -1; }
   .card-table tr > td:empty { display: none; }
   .card-table tr > td:first-child .code { margin-inline-start: var(--sp-2); font-weight: 400; }
+  /* td.card-amt: the row's money sits at the title's right, as on the phone sales cards */
+  .card-table tr:has(> td.card-amt) > td:first-child { grid-column: 1; }
+  .card-table tr > td.card-amt {
+    grid-row: 1;
+    grid-column: 2;
+    align-items: flex-end;
+    text-align: end;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
 }
 
 /* Phones: a field's clear (×) button is finger-sized, like the other icon buttons */

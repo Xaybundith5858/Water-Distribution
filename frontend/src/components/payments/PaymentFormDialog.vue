@@ -5,7 +5,7 @@
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
-        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" autofocus :error-messages="check.msg('customer_id')" />
+        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" :autofocus="!customerId" :error-messages="check.msg('customer_id')" />
 
         <div v-if="customer" class="owed">
           <span class="text-muted">{{ t('payments.owed') }}</span>
@@ -27,7 +27,14 @@
             <v-btn v-if="customer && owed > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.amount = owed">{{ t('pay.payAll', { amount: kip(owed) }) }}</v-btn>
           </div>
           <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :error-messages="check.msg('paid_at')" />
-          <v-select v-model="form.method" :items="methodItems" :label="req(t('payments.method'))" />
+          <!-- the same cash / transfer buttons as the sale and the delivery stop -->
+          <div class="method-cell">
+            <span class="field-label">{{ t('payments.method') }}</span>
+            <v-btn-toggle v-model="form.method" mandatory divided variant="outlined" color="primary" class="pay-toggle">
+              <v-btn value="CASH">{{ t('method.CASH') }}</v-btn>
+              <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
+            </v-btn-toggle>
+          </div>
           <v-select v-if="accountItems.length !== 1" v-model="form.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('money_account_id')" />
           <v-text-field v-if="form.method === 'TRANSFER'" v-model="form.transfer_ref" :label="t('payments.transferRef')" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
@@ -74,7 +81,7 @@ import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useAuthStore } from '@/stores/auth';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
@@ -105,13 +112,12 @@ const confirming = ref(false);
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const customer = ref(null);
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
-const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
 // Cash and transfers may land in the same account: every active account is offered
 const accountItems = computed(() => accounts.items.value);
 // the person logged in: their own cash account is the default for cash
 const myEmployee = useAuthStore().user?.employee?.id ?? null;
 
-watch(() => props.modelValue, (open) => {
+function onOpen(open) {
   if (!open) return;
   Object.assign(form, blank());
   mode.value = 'amount';
@@ -120,11 +126,16 @@ watch(() => props.modelValue, (open) => {
   form.money_account_id = accountForMethod(accountItems.value, form.method, myEmployee);
   check.reset();
   loadBills();
-});
+}
+watch(() => props.modelValue, onOpen);
+// a page may open the form (?new=1, ?customer=) before this dialog is mounted: fill it once everything is set up
+onMounted(() => onOpen(props.modelValue));
 watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = accountForMethod(list, form.method, myEmployee); });
 // Cash goes to a cash account and a transfer to a bank account, unless the user already picked one that fits
 watch(() => form.method, (m) => { if (!fitsMethod(accountItems.value, form.money_account_id, m)) form.money_account_id = accountForMethod(accountItems.value, m, myEmployee); });
 watch(() => form.customer_id, loadBills);
+// opened on a customer before the customer list has arrived: look them up once it does
+watch(() => customers.items.value.length, () => { if (props.modelValue && form.customer_id && !customer.value) loadBills(); });
 
 // Open bills come from the sales list (only the ones this user may see)
 async function loadBills() {
@@ -137,6 +148,9 @@ async function loadBills() {
   try {
     const res = await api(`/sales?customer_id=${customer.value.id}&status=COMPLETED&limit=200`);
     bills.value = res.data.filter((s) => s.balance_due > 0).sort((a, b) => (a.sale_date === b.sale_date ? a.id - b.id : a.sale_date < b.sale_date ? -1 : 1));
+    // opened from a debt (to-do list, debtors report, customer row): the whole debt is the usual payment.
+    // Still a typed figure to check: less is a part payment and asks for confirmation as before.
+    if (props.customerId && form.customer_id === props.customerId && mode.value === 'amount' && form.amount == null && owed.value > 0) form.amount = owed.value;
   } catch (err) {
     error.value = toMessage(err);
   } finally {
@@ -227,6 +241,15 @@ function close() {
 </script>
 
 <style scoped>
+.method-cell {
+  margin-bottom: var(--sp-4);
+}
+.pay-toggle {
+  width: 100%;
+}
+.pay-toggle .v-btn {
+  flex: 1 1 0;
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

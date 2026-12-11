@@ -17,6 +17,8 @@
         <div class="text-muted stored-sub">{{ t('intake.dayLine', { in: qty(a.brought), washed: qty(a.washed), out: qty(a.taken) }) }}</div>
         <div v-if="a.ready < 0 && a.stored >= 0" class="text-warning stored-sub">{{ t('intake.readyNeg', { n: qty(-a.ready) }) }}</div>
         <div v-if="a.stored < 0" class="text-error stored-sub">{{ t('intake.negative', { n: qty(-a.stored) }) }}</div>
+        <!-- the agent is already known from the card: one tap opens the drop-off form on them -->
+        <v-btn v-if="auth.can('production.manage')" variant="tonal" color="primary" size="small" prepend-icon="mdi-plus" class="card-act" @click="openForm(a.id)">{{ t('intake.new') }}</v-btn>
       </div>
     </div>
     <!-- Agents with nothing at the plant and nothing today fold into one line, so the ones that need work stay on top -->
@@ -48,6 +50,7 @@
       :loading="list.loading.value"
       class="row-click row-open"
       density="comfortable"
+      v-key-rows
       @click:row="(_, { item }) => (open = item)"
     >
       <template #item.intake_date="{ item }">
@@ -193,8 +196,8 @@ const form = reactive({});
 const picked = computed(() => agents.value.find((a) => a.id === form.customer_id));
 const afterHint = computed(() => (picked.value && Number.isInteger(form.qty) && form.qty > 0
   ? t('intake.storedAfter', { n: qty(picked.value.tanks_stored + form.qty) }) : ''));
-function openForm() {
-  Object.assign(form, { intake_date: today, customer_id: null, qty: null, note: '' });
+function openForm(customerId = null) {
+  Object.assign(form, { intake_date: today, customer_id: customerId, qty: null, note: '' });
   formError.value = '';
   check.reset();
   formOpen.value = true;
@@ -257,6 +260,9 @@ defineExpose({ openForm });
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
   padding: var(--sp-3);
+}
+.card-act {
+  margin-top: var(--sp-2);
 }
 .stored-name {
   font-weight: 600;

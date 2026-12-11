@@ -9,7 +9,7 @@ export function mobileKeep(headers, keys, { amount } = {}) {
   return headers.map((h) => {
     let cls = keep.has(h.key) ? (h.key === first ? 'm-keep m-first' : 'm-keep') : 'm-more';
     if (h.key === amount) cls += ' m-amt';
-    return { ...h, cellProps: { ...(h.cellProps || {}), class: cls } };
+    return { ...h, cellProps: { ...(h.cellProps || {}), class: [h.cellProps?.class, cls].filter(Boolean).join(' ') } };
   });
 }
 

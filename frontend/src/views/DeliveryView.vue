@@ -34,6 +34,7 @@
         class="row-click row-open"
         density="comfortable"
         mobile-breakpoint="sm"
+        v-key-rows
         @click:row="(_, { item }) => router.push(`/delivery/${item.id}`)"
       >
         <template #item.run_date="{ item }">

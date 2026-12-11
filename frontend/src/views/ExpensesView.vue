@@ -69,12 +69,15 @@
           </div>
           <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" autofocus />
           <div class="grid-2">
-            <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
-            <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
             <KipField v-model.number="form.amount" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
-            <!-- pairs with "paid from" in kip; a foreign amount adds a field, so the vehicle then takes the full row -->
-            <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable :class="{ 'span-2': form.currency !== 'LAK' }" />
+            <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable class="span-2" />
+          </div>
+          <!-- Almost everything is paid in kip; a foreign currency (caps are bought in baht) is switched on when needed -->
+          <v-switch :model-value="form.currency !== 'LAK'" :label="t('expenses.paidForeign')" color="primary" density="compact" hide-details class="mb-2" @update:model-value="form.currency = $event ? 'THB' : 'LAK'" />
+          <div v-if="form.currency !== 'LAK'" class="grid-2">
+            <v-select v-model="form.currency" :items="['THB', 'USD']" :label="t('expenses.currency')" />
+            <v-text-field v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
           </div>
         </v-card-text>
         <v-card-actions>
@@ -91,6 +94,7 @@
 </template>
 
 <script setup>
+import { accountForMethod } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useRoute, useRouter } from 'vue-router';
@@ -169,7 +173,7 @@ const formError = ref('');
 const form = reactive({});
 watch(formOpen, (open) => {
   if (!open) return;
-  Object.assign(form, { expense_date: today, category_id: null, description: '', amount: null, money_account_id: null, currency: 'LAK', foreign_amount: '', vehicle_id: null });
+  Object.assign(form, { expense_date: today, category_id: null, description: '', amount: null, money_account_id: accountForMethod(accounts.items.value, 'CASH', auth.user?.employee?.id ?? null), currency: 'LAK', foreign_amount: '', vehicle_id: null });
   formError.value = '';
   check.reset();
 });

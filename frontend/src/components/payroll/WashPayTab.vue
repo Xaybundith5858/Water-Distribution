@@ -23,7 +23,7 @@
       <template #item.amount="{ item }">
         <div class="amt-stack">
           <strong class="num">{{ kip(item.pay_amount) }}</strong>
-          <span v-if="item.carry_out" class="text-muted sub num">{{ t('washPay.carrySub', { wages: kip(item.amount + item.carry_in), carry: kip(item.carry_out) }) }}</span>
+          <span v-if="item.carry_in || item.carry_out" class="text-muted sub num">{{ carryLine(item.amount, item.carry_in, item.carry_out) }}</span>
         </div>
       </template>
       <template #item.actions="{ item }">
@@ -115,6 +115,8 @@
 </template>
 
 <script setup>
+import { useAuthStore } from '@/stores/auth';
+import { accountForMethod } from '@/utils/accounts';
 import { mobileKeep } from '@/utils/mobileCards';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -138,6 +140,8 @@ import { addDays, isSplit, kip, req, shareTanks as share, shortDate, todayISO } 
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
+// The row's sub-line uses the pay dialog's own words: wages + carried in − carried on
+const carryLine = (base, cin, cout) => [kip(base), cin ? `+ ${t('washPay.carryInShort')} ${kip(cin)}` : '', cout ? `− ${t('washPay.carryOutShort')} ${kip(cout)}` : ''].filter(Boolean).join(' ');
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const accounts = useLookup('money-accounts');
@@ -202,7 +206,7 @@ const saving = ref(false);
 const form = reactive({});
 function openPay(row) {
   payRow.value = row;
-  Object.assign(form, { paid_on: today, money_account_id: accounts.items.value.length === 1 ? accounts.items.value[0].id : null, note: '' });
+  Object.assign(form, { paid_on: today, money_account_id: accountForMethod(accounts.items.value, 'CASH', useAuthStore().user?.employee?.id ?? null), note: '' });
   payError.value = '';
   check.reset();
   payOpen.value = true;

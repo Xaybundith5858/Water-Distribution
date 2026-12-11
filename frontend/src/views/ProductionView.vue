@@ -33,6 +33,7 @@
           :loading="list.loading.value"
           class="row-click row-open compact-cards headline-cards"
           density="comfortable"
+          v-key-rows
           @click:row="(_, { item }) => (openBatch = item)"
         >
           <template #item.batch_date="{ item }">
@@ -137,6 +138,11 @@
           <div v-if="countMode === 'together' || form.worker_ids.length" class="form-section mt-5">{{ t('ux.washTanks') }}</div>
           <div v-if="countMode === 'together' || form.worker_ids.length" class="owner-box">
             <span class="field-label">{{ t('production.whoseTanks') }}</span>
+            <!-- agents' tanks waiting: a tap puts them on the first washer's rows (change the washer or number if need be) -->
+            <div v-if="countMode === 'each' && waitingAgents.length" class="waiting-note">
+              <span class="text-muted">{{ t('production.waitingTap') }}</span>
+              <v-chip v-for="a in waitingAgents" :key="a.id" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus" :disabled="rows.some((r) => r.owner === a.id)" @click="takeAgent(a)">{{ a.name }} {{ qty(a.unwashed) }}</v-chip>
+            </div>
             <template v-for="grp in rowGroups" :key="grp.emp ?? 'all'">
               <div v-if="grp.emp" class="grp-name">{{ washers.find((w) => w.id === grp.emp)?.nickname }}</div>
               <div v-for="r in grp.rows" :key="r.key" class="owner-row">
@@ -162,6 +168,7 @@
             <v-text-field v-model.number="form.caps_used" type="number" min="0" :label="t('production.capsUsed')" :error-messages="check.msg('caps_used', capsMsg)" :hint="capStock ? t('production.capsOnHand', { n: qty(capStock.stock_qty) }) : ''" persistent-hint class="hint-gap" />
             <v-text-field v-model="form.note" :label="t('common.note')" />
           </div>
+          <p v-if="capsForgot" class="text-warning text-caption caps-warn" role="status"><v-icon icon="mdi-alert-outline" size="16" />{{ capsForgot }}</p>
         </v-card-text>
         <v-card-actions>
           <span class="req-note">{{ t('check.requiredNote') }}</span>
@@ -222,7 +229,7 @@ import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
@@ -262,6 +269,7 @@ const route = useRoute();
 // Free tanks over the range (the API totals leave this column out)
 const recFree = computed(() => rec.days.reduce((n, d) => n + (d.tanks_free || 0), 0));
 const tab = ref(['batches', 'intakes', 'reconcile', 'wages'].includes(route.query.tab) ? route.query.tab : 'batches'); // ?tab=intakes from the dashboard
+const router = useRouter();
 const intakes = ref(null);
 const list = useList('/production/batches', { date_from: addDays(today, -6), date_to: today, status: null });
 
@@ -352,6 +360,16 @@ watch(() => wages.period, loadWages);
 
 // New batch
 const formOpen = ref(false);
+// ?new=1 (ບັນທຶກການລ້າງ on the dashboard) opens the form once, then leaves the address clean.
+// Checked once mounted, so the form's own watchers below are in place to fill it.
+function openFromQuery() {
+  if (route.query.new !== '1') return;
+  if (auth.can('production.manage')) formOpen.value = true;
+  const { new: _, ...rest } = route.query;
+  router.replace({ query: rest });
+}
+onMounted(openFromQuery);
+watch(() => route.query.new, openFromQuery);
 const saving = ref(false);
 const formError = ref('');
 const form = reactive({ worker_ids: [] });
@@ -363,11 +381,25 @@ const rows = reactive([]);
 let rowKey = 0;
 const PLANT = 0;
 const newRow = (emp, owner = PLANT, n = null) => ({ key: ++rowKey, emp, owner, qty: n });
+// The team rarely changes from day to day: the last count mode and washers are kept on this device and picked again
+const TEAM_KEY = 'wash.lastTeam';
+function lastTeam() {
+  try {
+    const v = JSON.parse(localStorage.getItem(TEAM_KEY) || 'null');
+    // checked against the washer list once it is loaded (a page opened straight on the form may not have it yet)
+    const ids = (v?.worker_ids || []).filter((id) => !washers.value.length || washers.value.some((w) => w.id === id));
+    return { mode: v?.mode === 'together' ? 'together' : 'each', ids };
+  } catch {
+    return { mode: 'each', ids: [] };
+  }
+}
 watch(formOpen, (open) => {
   if (!open) return;
+  const team = lastTeam();
   Object.assign(form, { batch_date: today, shift: laoHour() < 12 ? 'MORNING' : 'EVENING', caps_used: 0, worker_ids: [], note: '' });
-  countMode.value = 'each';
+  countMode.value = team.mode;
   rows.splice(0);
+  form.worker_ids = team.ids;
   formError.value = '';
   check.reset();
   loadAgents();
@@ -388,7 +420,8 @@ async function loadAgents() {
   } catch {
     agents.value = []; // the list of owners still has every active agent from the lookup
   }
-  if (countMode.value === 'together' && !rows.length) prefillTogether();
+  // counted together: fill the waiting agents in unless someone already typed a number
+  if (countMode.value === 'together' && rows.every((r) => !okQty(r.qty))) prefillTogether();
 }
 const allAgents = computed(() => customers.items.value.filter((c) => c.category === 'AGENT' && c.is_active));
 const unwashedOf = (id) => agents.value.find((a) => a.id === id)?.unwashed || 0;
@@ -422,6 +455,19 @@ watch(() => [...form.worker_ids], (ids) => {
 const rowGroups = computed(() => (countMode.value === 'each'
   ? form.worker_ids.map((id) => ({ emp: id, rows: rows.filter((r) => r.emp === id) }))
   : [{ emp: null, rows }]));
+// Counted per person the washer of an agent's tanks is not known: the waiting agents are offered as chips
+const waitingAgents = computed(() => agents.value.filter((a) => a.unwashed > 0));
+function takeAgent(a) {
+  const emp = form.worker_ids[0];
+  if (emp == null) return;
+  const blank = rows.find((r) => r.emp === emp && r.owner === PLANT && !okQty(r.qty));
+  if (blank) { blank.owner = a.id; blank.qty = a.unwashed; } else rows.push(newRow(emp, a.id, a.unwashed));
+}
+// Plant tanks washed with no caps entered: a reminder only (not every refill takes a new cap)
+const capsForgot = computed(() => {
+  const plant = rows.filter((r) => r.owner === PLANT && okQty(r.qty)).reduce((n, r) => n + r.qty, 0);
+  return plant > 0 && !form.caps_used ? t('production.capsForgot', { n: qty(plant) }) : '';
+});
 function addRow(emp) {
   const used = rows.filter((r) => r.emp === emp).map((r) => r.owner);
   const free = ownerItems.value.find((o) => !used.includes(o.value));
@@ -503,6 +549,7 @@ async function save() {
         ...(countMode.value === 'together' && { worker_ids: form.worker_ids }),
       },
     });
+    localStorage.setItem(TEAM_KEY, JSON.stringify({ mode: countMode.value, worker_ids: [...form.worker_ids] }));
     formOpen.value = false;
     notify.success(t('production.saved', { no: batch.batch_no, wage: kip(batch.wage_total) }));
     list.load();
@@ -551,6 +598,20 @@ function onVoided(updated) {
 }
 .count-toggle .v-btn {
   flex: 1 1 0;
+}
+.waiting-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.caps-warn {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: center;
+  margin: var(--sp-1) 0 0;
 }
 .mode-hint {
   font-size: var(--fs-xs);

@@ -16,6 +16,7 @@
       hide-default-footer
       density="comfortable"
       class="row-click"
+      v-key-rows
       @click:row="(_, { item }) => openEdit(item)"
     >
       <template #item.username="{ item }">

@@ -1,7 +1,7 @@
 <template>
   <v-app>
     <router-view />
-    <v-snackbar v-model="notify.show" :color="notify.color" location="top right" :timeout="notify.color === 'error' ? 6000 : 3000">
+    <v-snackbar v-model="notify.show" :color="notify.color" location="bottom" :timeout="notify.color === 'error' ? 6000 : 3000">
       {{ notify.text }}
     </v-snackbar>
   </v-app>

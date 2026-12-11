@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('nav.payments')" :subtitle="t('payments.subtitle')">
-      <v-btn v-if="auth.can('payments.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="formOpen = true">{{ t('payments.new') }}</v-btn>
+      <v-btn v-if="auth.can('payments.create')" color="primary" variant="flat" prepend-icon="mdi-plus" @click="openForm(null)">{{ t('payments.new') }}</v-btn>
       <ExportButton path="/payments" :filters="list.filters" :name="t('nav.payments')" :columns="exportCols" />
     </PageHeader>
 
@@ -32,6 +32,7 @@
         :loading="list.loading.value"
         class="row-click row-open compact-cards headline-cards"
         density="comfortable"
+        v-key-rows
         @click:row="(_, { item }) => (openId = item.id)"
       >
         <template #item.paid_at="{ item }">
@@ -52,7 +53,7 @@
       </v-data-table-server>
     </v-card>
 
-    <PaymentFormDialog v-model="formOpen" @saved="onSaved" />
+    <PaymentFormDialog v-model="formOpen" :customer-id="formCustomer" @saved="onSaved" />
 
     <v-dialog :model-value="!!openId" max-width="620" @update:model-value="!$event && (openId = null)">
       <v-card v-if="detail">
@@ -103,7 +104,7 @@
 
 <script setup>
 import { mobileKeep } from '@/utils/mobileCards';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -134,7 +135,9 @@ const accounts = useLookup('money-accounts');
 
 const today = todayISO();
 // Opened from a dashboard card: show that one day
-const linkDay = dayFromQuery(useRoute().query.date);
+const route = useRoute();
+const router = useRouter();
+const linkDay = dayFromQuery(route.query.date);
 const list = useList('/payments', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, customer_id: null, money_account_id: null, status: null });
 
 // Strip above the table: every payment the filters match, split cash / transfer (void ones not counted)
@@ -146,6 +149,20 @@ const sum = useListSum(list, '/payments', (rows) => {
 onMounted(list.load);
 
 const formOpen = ref(false);
+const formCustomer = ref(null);
+function openForm(customerId) {
+  formCustomer.value = customerId;
+  formOpen.value = true;
+}
+// ?customer=<id> (ຮັບເງິນ from a debt on the dashboard, receivables or customers) opens the form on that customer,
+// then leaves the address clean
+watch(() => route.query.customer, (v) => {
+  const id = Number(v);
+  if (!Number.isInteger(id) || id <= 0) return;
+  if (auth.can('payments.create')) openForm(id);
+  const { customer: _, ...rest } = route.query;
+  router.replace({ query: rest });
+}, { immediate: true });
 const openId = ref(null);
 const detail = ref(null);
 const detailError = ref('');

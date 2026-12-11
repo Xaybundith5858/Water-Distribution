@@ -41,9 +41,10 @@
                   {{ shortDate(c.oldest_bill) }}
                   <span :class="c.overdue ? 'age warn' : 'age'">{{ t('reports.daysAgo', { n: Math.max(0, c.days_oldest) }) }}</span>
                 </td>
-                <td class="num strong">{{ kip(c.owing) }}</td>
+                <td class="num strong card-amt">{{ kip(c.owing) }}</td>
                 <td>
                   <span class="row-acts">
+                    <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id } }" />
                     <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" @click="$emit('statement', c.customer_id)" />
                   </span>
                 </td>
@@ -75,6 +76,7 @@ import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import RowAction from '@/components/RowAction.vue';
+import { useAuthStore } from '@/stores/auth';
 import ReportSection from './ReportSection.vue';
 import ShareList from './ShareList.vue';
 import { useReport } from './useReport';
@@ -84,6 +86,7 @@ import { ICON } from '@/utils/icons';
 
 defineEmits(['statement']);
 const { t } = useI18n();
+const canPay = useAuthStore().can('payments.create');
 const { data, error, load } = useReport(() => '/reports/receivables');
 const rows = computed(() => data.value?.customers || []);
 const overdue = computed(() => rows.value.filter((c) => c.overdue));

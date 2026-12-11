@@ -29,8 +29,7 @@
             <div class="text-muted sub">{{ item.code }} · {{ t(`settings.kinds.${item.kind}`) }}</div>
           </template>
           <template #item.stock_qty="{ item }">
-            <span class="num strong" :class="{ 'text-error': item.low }">{{ qty(item.stock_qty) }}</span>
-            <span class="text-muted sub"> {{ item.unit }}</span>
+            <span class="nobr"><span class="num strong" :class="{ 'text-error': item.low }">{{ qty(item.stock_qty) }}</span><span class="text-muted sub unit-gap">{{ item.unit }}</span></span>
             <!-- the low-stock mark rides along with the quantity, so the minimum sits right beside it -->
             <v-chip v-if="item.low" color="warning" size="small" variant="tonal" label class="ml-2">{{ t('stock.low') }}</v-chip>
           </template>
@@ -78,8 +77,7 @@
           <template #item.product="{ item }">{{ item.product.name }}</template>
           <template #item.type="{ value }">{{ t(`stock.types.${value}`) }}</template>
           <template #item.qty="{ item }">
-            <span class="num strong" :class="item.qty < 0 ? 'text-error' : 'text-success'">{{ item.qty > 0 ? '+' : '' }}{{ qty(item.qty) }}</span>
-            <span class="text-muted sub"> {{ item.product.unit }}</span>
+            <span class="nobr"><span class="num strong" :class="item.qty < 0 ? 'text-error' : 'text-success'">{{ item.qty > 0 ? '+' : '' }}{{ qty(item.qty) }}</span><span class="text-muted sub unit-gap">{{ item.product.unit }}</span></span>
           </template>
           <template #no-data>
             <EmptyState icon="mdi-swap-vertical" :title="t('stock.noMoves')" />

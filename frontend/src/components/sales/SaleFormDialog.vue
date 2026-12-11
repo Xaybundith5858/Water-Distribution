@@ -3,7 +3,7 @@
     <v-card>
       <DialogHeader :title="t('sales.new')" :subtitle="t('dlg.sale')" :icon="ICON.sale" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
-        <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
+        <v-alert v-if="error" ref="errorBox" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
         <div class="form-grid">
           <v-autocomplete
@@ -14,7 +14,7 @@
             :label="req(t('sales.customer'))"
             :loading="customers.loading.value"
             :item-props="(c) => ({ subtitle: c.category === 'AGENT' ? t('customers.agent') : t('customers.retail') })"
-            autofocus
+            :autofocus="!customerId"
             class="span-2"
             :error-messages="check.msg('customer_id')"
           />
@@ -57,8 +57,16 @@
               <v-icon icon="mdi-warehouse" size="18" />
               <span>
                 {{ t('intake.saleLine', { before: quote.stored.before, take: quote.stored.take, after: quote.stored.after }) }}
-                <template v-if="quote.stored.ready != null && quote.stored.take > quote.stored.ready"> · <span class="text-warning">{{ t('intake.saleUnwashed', { n: quote.stored.ready < 0 ? 0 : quote.stored.ready }) }}</span></template>
               </span>
+            </div>
+            <!-- Fewer of their tanks washed than this bill takes: the wash is recorded first (the server checks the same) -->
+            <div v-if="quote.stored && quote.stored.after >= 0 && unwashedShort > 0" class="stored-missing">
+              <v-icon icon="mdi-water-sync" size="18" />
+              <span class="grow">
+                <b>{{ t('intake.saleWashFirst', { name: customerName, ready: Math.max(0, quote.stored.ready), take: quote.stored.take }) }}</b>
+                <span class="d-block text-muted">{{ t('intake.saleWashFirstSub', { n: unwashedShort }) }}</span>
+              </span>
+              <v-btn v-if="canIntake" size="small" variant="flat" color="warning" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1' } }">{{ t('intake.washBtn') }}</v-btn>
             </div>
             <!-- More taken than the drop-offs recorded: say it plainly and let the drop-off be recorded from here -->
             <div v-else-if="quote.stored" class="stored-missing">
@@ -115,12 +123,18 @@
 
         <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
 
-        <v-checkbox v-model="payNow" :label="t('sales.payNow')" hide-details density="compact" :disabled="!quote || quote.totals.grand_total === 0" />
+        <!-- Same three choices as the delivery stop: cash / transfer / pay later. A non-agent sale starts on cash
+             (most village sales are paid at once); agents pay in instalments, so they start on later -->
+        <template v-if="quote && quote.totals.grand_total > 0">
+          <span class="field-label">{{ t('payments.method') }}</span>
+          <v-btn-toggle v-model="payMode" mandatory divided variant="outlined" color="primary" class="pay-toggle">
+            <v-btn value="CASH">{{ t('method.CASH') }}</v-btn>
+            <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
+            <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
+          </v-btn-toggle>
+        </template>
         <template v-if="payNow">
-          <div class="form-grid">
-            <v-select v-model="pay.method" :items="methodItems" :label="t('payments.method')" />
-            <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
-          </div>
+          <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
           <PayAmount v-model="pay.amount" v-model:part="pay.part" :total="quote?.totals.grand_total ?? null" :label="req(t('common.amount'))" :error-messages="check.msg('pay_amount')" class="pay-box" />
         </template>
       </v-card-text>
@@ -130,7 +144,7 @@
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
-      <ConfirmMoney v-model="confirming" :title="t('pay.confirmTitle')" :rows="confirmRows" @confirm="save" />
+      <ConfirmMoney v-model="confirming" :title="payNow ? t('pay.confirmTitle') : t('sales.confirmUnpaidTitle')" :rows="confirmRows" @confirm="save" />
     </v-card>
   </v-dialog>
 </template>
@@ -139,7 +153,7 @@
 import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -154,12 +168,17 @@ import DateField from '@/components/DateField.vue';
 import PayAmount from '@/components/PayAmount.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
-const props = defineProps({ modelValue: Boolean });
+const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
 // Discounts and gift tanks lower the set price; only roles with sales.discount see them (the API enforces it too)
 const canDiscount = useAuthStore().can('sales.discount');
 const canIntake = useAuthStore().can('production.manage');
+// agent tanks this bill takes beyond the ones recorded washed
+const unwashedShort = computed(() => {
+  const s = quote.value?.stored;
+  return s && s.ready != null && s.take > s.ready ? s.take - Math.max(0, s.ready) : 0;
+});
 const toMessage = useApiError();
 const notify = useNotifyStore();
 
@@ -177,7 +196,6 @@ const customerItems = computed(() =>
 const KIND_ORDER = { WATER: 0, FILL: 1 };
 const productItems = computed(() => products.items.value.filter((p) => p.is_sellable).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)));
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
-const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
 
 const blank = () => ({
   customer_id: null,
@@ -189,15 +207,19 @@ const blank = () => ({
   items: [{ product_id: null, qty: null, gift_qty: 0 }],
 });
 const form = reactive(blank());
-const payNow = ref(false);
+const payMode = ref('LATER'); // CASH / TRANSFER / LATER (the toggle)
 const pay = reactive({ method: 'CASH', money_account_id: null, amount: null, part: false });
 const confirming = ref(false);
 const quote = ref(null);
+const payNow = computed(() => payMode.value !== 'LATER' && !!quote.value && quote.value.totals.grand_total > 0);
 const quoteError = ref('');
 const tanksBad = ref(false); // more empties typed than the customer holds
 const quoting = ref(false);
 const saving = ref(false);
 const error = ref('');
+// a rejected save on a long phone form: bring the message into view
+const errorBox = ref(null);
+watch(error, (msg) => { if (msg) nextTick(() => errorBox.value?.$el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); });
 
 const customer = computed(() => customers.items.value.find((c) => c.id === form.customer_id));
 // Cash and transfers may land in the same account: every active account is offered
@@ -212,6 +234,7 @@ function defaultProduct(category) {
 // Agents always buy through the AGENT channel; others default to weekend on Sat/Sun
 watch(customer, (c) => {
   form.tanks_returned = null;
+  payMode.value = c && c.category !== 'AGENT' ? 'CASH' : 'LATER';
   if (!c) return;
   if (c.category === 'AGENT') form.channel = 'AGENT';
   else {
@@ -221,10 +244,10 @@ watch(customer, (c) => {
   if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
 });
 
-watch(() => props.modelValue, (open) => {
+function onOpen(open) {
   if (!open) return;
-  Object.assign(form, blank());
-  payNow.value = false;
+  Object.assign(form, blank(), { customer_id: props.customerId });
+  payMode.value = customer.value && customer.value.category !== 'AGENT' ? 'CASH' : 'LATER';
   Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
   confirming.value = false;
   quote.value = null;
@@ -232,11 +255,15 @@ watch(() => props.modelValue, (open) => {
   quoteError.value = '';
   check.reset();
   form.items[0].product_id = defaultProduct('RETAIL');
-});
+}
+watch(() => props.modelValue, onOpen);
+// a page may open the form (?new=1, ?customer=) before this dialog is mounted: fill it once everything is set up
+onMounted(() => onOpen(props.modelValue));
 
 // Paying in full is the default each time; PayAmount keeps the amount equal to the bill total
 // (quantity, discount, tanks) so an old total is never saved by mistake as a part payment
 watch(() => pay.method, (m) => { if (pay.money_account_id && !fitsMethod(accountItems.value, pay.money_account_id, m)) pay.money_account_id = accountForMethod(accountItems.value, m, myEmployee); });
+watch(payMode, (m) => { if (m !== 'LATER') pay.method = m; });
 watch(payNow, (on) => {
   if (on) {
     pay.part = false;
@@ -328,17 +355,20 @@ const check = useFormCheck(() => {
   return out;
 });
 
-// A part payment leaves a debt: show taken / total / still owed once more before saving
+// A part payment, or a non-agent sale left unpaid, leaves a debt: show taken / total / still owed once more
+// before saving (agents pay in instalments, so their unpaid bills are normal and not asked about)
+const unpaidRetail = computed(() => !payNow.value && !!quote.value && quote.value.totals.grand_total > 0 && customer.value?.category !== 'AGENT');
 const confirmRows = computed(() => {
   const total = quote.value?.totals.grand_total ?? 0;
+  const taken = payNow.value ? pay.amount || 0 : 0;
   return [
     { label: t('sales.grandTotal'), amount: total },
-    { label: t('pay.taken'), amount: pay.amount || 0 },
-    { label: t('pay.stillOwed'), amount: total - (pay.amount || 0), strong: true },
+    { label: t('pay.taken'), amount: taken },
+    { label: t('pay.stillOwed'), amount: total - taken, strong: true },
   ];
 });
 function trySave() {
-  if (payNow.value && pay.part) confirming.value = true;
+  if ((payNow.value && pay.part) || unpaidRetail.value) confirming.value = true;
   else save();
 }
 
@@ -364,6 +394,13 @@ function close() {
 </script>
 
 <style scoped>
+.pay-toggle {
+  width: 100%;
+  margin-bottom: var(--sp-3);
+}
+.pay-toggle .v-btn {
+  flex: 1 1 0;
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

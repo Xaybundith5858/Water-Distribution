@@ -8,6 +8,8 @@ import { setUnauthorizedHandler } from './api/http';
 import { useAuthStore } from './stores/auth';
 import { installWholeInput } from './utils/wholeInput';
 import { vMobileMore, vCardTable } from './utils/mobileCards';
+import { vKeyRows } from './utils/keyRows';
+import { installFocusReturn } from './utils/focusReturn';
 import './styles/tokens.css';
 import './styles/app.css';
 
@@ -16,6 +18,8 @@ const pinia = createPinia();
 app.use(pinia).use(router).use(vuetify).use(i18n);
 app.directive('mobile-more', vMobileMore);
 app.directive('card-table', vCardTable);
+app.directive('key-rows', vKeyRows);
+installFocusReturn();
 
 // Expired session anywhere -> back to login, keeping where the user was
 setUnauthorizedHandler(() => {

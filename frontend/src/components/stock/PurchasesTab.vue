@@ -22,6 +22,7 @@
       :loading="list.loading.value"
       class="row-click row-open"
       density="comfortable"
+      v-key-rows
       @click:row="(_, { item }) => openDetail(item)"
     >
       <template #item.purchased_at="{ item }">
@@ -130,6 +131,8 @@
 </template>
 
 <script setup>
+import { useAuthStore } from '@/stores/auth';
+import { accountForMethod } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -189,7 +192,7 @@ const addItem = () => form.items.push(newItem());
 
 function openForm() {
   const material = categories.items.value.find((c) => c.code === 'MATERIAL');
-  Object.assign(form, { purchased_at: today, supplier_id: null, category_id: material?.id ?? null, money_account_id: null, currency: 'LAK', foreign_amount: '', note: '', items: [newItem()] });
+  Object.assign(form, { purchased_at: today, supplier_id: null, category_id: material?.id ?? null, money_account_id: accountForMethod(accounts.items.value, 'CASH', useAuthStore().user?.employee?.id ?? null), currency: 'LAK', foreign_amount: '', note: '', items: [newItem()] });
   formError.value = '';
   check.reset();
   formOpen.value = true;

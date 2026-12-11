@@ -1,7 +1,7 @@
 <template>
   <div>
     <PageHeader :title="t('nav.sales')" :subtitle="t('sales.subtitle')">
-      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" @click="formOpen = true">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
+      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" @click="formCustomer = null; formOpen = true">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
       <v-btn v-if="auth.can('settings.manage')" variant="text" prepend-icon="mdi-book-clock-outline" @click="openingOpen = true">{{ t('opening.title') }}</v-btn>
       <ExportButton path="/sales" :filters="list.filters" :name="t('nav.sales')" :columns="exportCols" />
     </PageHeader>
@@ -36,6 +36,7 @@
           :loading="list.loading.value"
           class="row-click row-open compact-cards headline-cards"
           density="comfortable"
+          v-key-rows
           @click:row="(_, { item }) => (openId = item.id)"
         >
           <template #item.sale_date="{ item }">
@@ -58,7 +59,7 @@
       <BonusPanel v-else />
     </v-card>
 
-    <SaleFormDialog v-model="formOpen" @saved="onSaved" />
+    <SaleFormDialog v-model="formOpen" :customer-id="formCustomer" @saved="onSaved" />
     <OpeningDebtDialog v-model="openingOpen" @saved="onSaved" />
     <SaleDetailDialog :sale-id="openId" @close="openId = null" @changed="list.load()" />
   </div>
@@ -101,11 +102,15 @@ const today = todayISO();
 const route = useRoute();
 const router = useRouter();
 const linkDay = dayFromQuery(route.query.date);
-// ?new=1 (the N shortcut) opens the new-sale form once, then leaves the address clean
+// ?new=1 (the N shortcut) opens the new-sale form once, then leaves the address clean;
+// &customer=<id> (ຂາຍ on a customer row) opens it on that customer
+const formCustomer = ref(null);
 watch(() => route.query.new, (v) => {
   if (v !== '1') return;
+  const id = Number(route.query.customer);
+  formCustomer.value = Number.isInteger(id) && id > 0 ? id : null;
   if (auth.can('sales.create')) formOpen.value = true;
-  const { new: _, ...rest } = route.query;
+  const { new: _, customer: __, ...rest } = route.query;
   router.replace({ query: rest });
 }, { immediate: true });
 const list = useList('/sales', { date_from: linkDay || addDays(today, -6), date_to: linkDay || today, customer_id: null, channel: null, payment_status: null });

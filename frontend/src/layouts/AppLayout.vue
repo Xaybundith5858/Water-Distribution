@@ -36,7 +36,7 @@
     <v-app-bar-nav-icon v-if="!mdAndUp" :aria-label="t('ux.menu')" :aria-expanded="drawer" @click="drawer = !drawer" />
     <nav class="crumb" :aria-label="t('app.name')">
       <span class="d-none d-sm-inline">{{ groupTitle }}</span>
-      <v-icon icon="mdi-chevron-right" size="16" class="d-none d-sm-inline" />
+      <v-icon v-if="pageTitle" icon="mdi-chevron-right" size="16" class="d-none d-sm-inline" />
       <b>{{ pageTitle }}</b>
     </nav>
     <v-spacer />
@@ -106,7 +106,9 @@ const visibleGroups = computed(() =>
   })).filter((g) => g.items.length),
 );
 
-const pageTitle = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : ''));
+// the 404 and forbidden pages have no menu title: they name themselves, so the trail never ends in a bare ›
+const ERROR_TITLE = { 'not-found': 'error.notFound', forbidden: 'error.forbidden' };
+const pageTitle = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : ERROR_TITLE[route.name] ? t(ERROR_TITLE[route.name]) : ''));
 const groupTitle = computed(() => {
   const group = NAV_GROUPS.find((g) => g.items.includes(route.meta.navName || route.name));
   return group ? t(`nav.${group.key}`) : t('app.name');

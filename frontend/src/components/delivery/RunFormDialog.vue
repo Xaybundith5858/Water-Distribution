@@ -96,6 +96,7 @@ import { nowLocalInput, todayISO, shortDate, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
+import { useAuthStore } from '@/stores/auth';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -110,6 +111,7 @@ const vehicleItems = computed(() => vehicles.items.value.map((v) => ({ ...v, lab
 // Only staff ticked "can drive" on the employee form
 const driverItems = computed(() => employees.items.value.filter((e) => e.is_driver));
 // A truck or driver still on an open run cannot start another (the API refuses too)
+const myEmployee = useAuthStore().user?.employee?.id ?? null; // a driver opening their own trip
 const busy = ref([]);
 const busyProps = (key) => (item) => {
   const run = busy.value.find((b) => b[key] === item.id);
@@ -182,6 +184,16 @@ watch(() => props.modelValue, async (open) => {
     pool.value = r.tank_pool;
     full.value = r.full;
     for (const key of ['vehicle_id', 'driver_id']) if (busy.value.some((b) => b[key] === form[key])) form[key] = null;
+    // Only one truck or one driver free: pick it. A driver opening their own trip is picked first.
+    const free = (items, key) => items.filter((x) => !busy.value.some((b) => b[key] === x.id));
+    const freeVehicles = free(vehicleItems.value, 'vehicle_id');
+    const freeDrivers = free(driverItems.value, 'driver_id');
+    if (!form.vehicle_id && freeVehicles.length === 1) form.vehicle_id = freeVehicles[0].id;
+    if (!form.driver_id) {
+      const me = freeDrivers.find((d) => d.id === myEmployee);
+      if (me) form.driver_id = me.id;
+      else if (freeDrivers.length === 1) form.driver_id = freeDrivers[0].id;
+    }
     carry.value = c.data;
     carryIds.value = c.data.map((s) => s.id);
   } catch (err) {

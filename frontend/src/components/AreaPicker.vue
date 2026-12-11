@@ -100,13 +100,41 @@ async function changed(level) {
   }
   if (child[level]) await load(child[level]);
   emit('update:modelValue', picked.VILLAGE);
+  remember();
+}
+
+// New customers are mostly from the same district: the last province and district picked here are offered again
+const LAST_KEY = 'area.last';
+function remember() {
+  if (picked.PROVINCE) localStorage.setItem(LAST_KEY, JSON.stringify({ province: picked.PROVINCE, district: picked.DISTRICT }));
+}
+function lastArea() {
+  try {
+    return JSON.parse(localStorage.getItem(LAST_KEY) || 'null') || {};
+  } catch {
+    return {};
+  }
 }
 
 async function seed() {
-  picked.PROVINCE = props.provinceId;
-  picked.DISTRICT = props.districtId;
+  const fresh = !props.provinceId && !props.districtId && !props.modelValue; // a new customer: start where the last one was
+  const last = fresh ? lastArea() : {};
+  picked.PROVINCE = fresh ? last.province ?? null : props.provinceId;
+  picked.DISTRICT = fresh ? last.district ?? null : props.districtId;
   picked.VILLAGE = props.modelValue;
   await Promise.all(levels.map((l) => load(l.level)));
+  // a remembered place that was removed since: drop it rather than show an id
+  if (fresh && picked.PROVINCE && !options.PROVINCE.some((x) => x.id === picked.PROVINCE)) { picked.PROVINCE = null; picked.DISTRICT = null; options.DISTRICT = []; options.VILLAGE = []; }
+  if (fresh && picked.DISTRICT && !options.DISTRICT.some((x) => x.id === picked.DISTRICT)) { picked.DISTRICT = null; options.VILLAGE = []; }
+  // only one province or one district to choose from: take it
+  if (fresh) {
+    for (const level of ['PROVINCE', 'DISTRICT']) {
+      if (!picked[level] && options[level].length === 1) {
+        picked[level] = options[level][0].id;
+        if (child[level]) await load(child[level]);
+      }
+    }
+  }
 }
 seed();
 watch(() => [props.provinceId, props.districtId], seed);

@@ -19,6 +19,7 @@
       :loading="list.loading.value"
       :class="['compact-cards', { 'row-click': canWrite }]"
       density="comfortable"
+      v-key-rows
       @click:row="(_, { item }) => canWrite && edit(item)"
     >
       <template v-for="c in columns" :key="c.key" #[`item.${c.key}`]="{ item }">
@@ -89,8 +90,10 @@
                 :persistent-hint="!!f.hint"
                 :class="{ 'span-2': f.wide, 'has-hint': f.hint }"
                 :error-messages="check.msg(f.key)"
+                :autofocus="f.key === firstTyped"
               />
             </template>
+            <v-btn v-if="moreFields.length" variant="text" size="small" class="span-2 more-toggle" :prepend-icon="moreShown ? 'mdi-chevron-up' : 'mdi-chevron-down'" @click="moreOpen = !moreOpen">{{ moreShown ? t('common.fewerFields') : t('common.moreFields') }}</v-btn>
           </div>
           <v-switch v-if="editing" v-model="form.is_active" :label="t('master.active')" color="primary" hide-details density="compact" />
         </v-card-text>
@@ -128,7 +131,9 @@ import RowAction from '@/components/RowAction.vue';
 //           readonly? (shown in the form, never sent: system codes), format?(item, t) for the table cell,
 //           type 'phone': optional phone number checked for digits,
 //           rule?(value, form) => problem for a check of the parent's own (useFormCheck problem format),
-//           type 'slot': the form shows the parent's #field-<key> slot with { form, editing, check } }]
+//           type 'slot': the form shows the parent's #field-<key> slot with { form, editing, check },
+//           showIf?(form) => drawn only when true (still sent), more? => folded under "more details" until opened
+//           (opened by itself when it holds a value or an error) }]
 const props = defineProps({
   entity: { type: String, required: true },
   title: { type: String, required: true },
@@ -154,7 +159,16 @@ const filterFields = computed(() => props.fields.filter((f) => f.filter));
 const columns = computed(() => props.fields.filter((f) => f.column));
 const formFields = computed(() => props.fields.filter((f) => !f.display));
 // hidden: sent but drawn by another field's slot; a createOnly slot is not shown when editing
-const shownFields = computed(() => formFields.value.filter((f) => !f.hidden && !(f.type === 'slot' && f.createOnly && editing.value)));
+const moreOpen = ref(false);
+// the first field to type in gets the cursor when the form opens (the code is made by the system)
+const firstTyped = computed(() => shownFields.value.find((f) => !f.readonly && !f.options && f.type !== 'slot' && f.type !== 'bool')?.key);
+const moreFields = computed(() => formFields.value.filter((f) => f.more));
+const filled = (v) => v !== null && v !== undefined && String(v).trim() !== '';
+const moreShown = computed(() => moreOpen.value || moreFields.value.some((f) => filled(form.value[f.key]) || check.msg(f.key).length));
+const shownFields = computed(() => formFields.value.filter((f) => !f.hidden
+  && !(f.type === 'slot' && f.createOnly && editing.value)
+  && (!f.showIf || f.showIf(form.value))
+  && (!f.more || moreShown.value)));
 const formKey = ref(0);
 const list = useList(`/master/${props.entity}`, { q: '', active: 'true', ...Object.fromEntries(props.fields.filter((f) => f.filter).map((f) => [f.key, null])) });
 onMounted(list.load);
@@ -182,7 +196,9 @@ const activeItems = computed(() => [
 ]);
 // Phone cards keep the first two columns, the active mark and the buttons; tap shows the rest (or opens the edit form)
 const headers = computed(() => mobileKeep([
-  ...columns.value.map((c) => ({ title: t(c.label), key: c.key, sortable: false, align: ['lak', 'int', 'bp'].includes(c.type) ? 'end' : 'start' })),
+  // `tabletHide`: a column left out between phone cards and a wide screen (tablets), where it squeezes the names
+  ...columns.value.map((c) => ({ title: t(c.label), key: c.key, sortable: false, align: ['lak', 'int', 'bp'].includes(c.type) ? 'end' : 'start',
+    ...(c.tabletHide ? { headerProps: { class: 'tablet-hide' }, cellProps: { class: 'tablet-hide' } } : {}) })),
   { title: '', key: 'is_active', sortable: false },
   ...props.extraHeaders,
   // icon buttons sit at the row end; edit is always the last one
@@ -228,6 +244,7 @@ function edit(row) {
   // Extra row values a slot field may need (e.g. a customer's district for the place picker)
   for (const k of props.formExtras) next[k] = row ? row[k] ?? null : null;
   form.value = next;
+  moreOpen.value = false;
   formKey.value += 1;
   dialog.value = true;
 }

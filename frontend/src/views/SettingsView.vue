@@ -25,18 +25,19 @@
           <v-select v-model="tab" :items="pickItems" :label="t('settings.section')" hide-details density="comfortable" />
         </div>
         <CompanyPanel v-if="canCompany && tab === 'company'" />
+        <!-- only the open section is built (all eight tables used to load for any tab) -->
+        <template v-for="s in sections" :key="s.entity">
         <MasterCrud
-          v-for="s in sections"
-          v-show="tab === s.entity"
-          :key="s.entity"
+          v-if="tab === s.entity"
           :entity="s.entity"
           :title="t(s.title)"
           :icon="s.icon"
           :write-permission="s.write"
           :fields="s.fields"
         />
+        </template>
         <PlacesPanel v-if="canPlaces && tab === 'places'" />
-        <UsersPanel v-if="canUsers" v-show="tab === 'users'" />
+        <UsersPanel v-if="canUsers && tab === 'users'" />
         <RolesPanel v-if="canUsers && tab === 'roles'" />
       </div>
     </v-card>
