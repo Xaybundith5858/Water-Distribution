@@ -33,7 +33,7 @@ export default {
   ux: { otherAccounts: 'บัญชีอื่น ({n})', none: 'ไม่มี', slipDeposit: 'มัดจำถัง', yes: 'ใช่', no: 'ไม่', washWhen: 'วันที่และคนล้าง', washTanks: 'ถังที่ล้าง', washOther: 'ฝาและหมายเหตุ', moneyIn: 'เงินเข้า', moneyOut: 'เงินออก', balanceNow: 'คงเหลือตอนนี้', balanceAfter: 'คงเหลือ', tanksTotal: 'รวมถัง', runs: 'เที่ยว', tanksLoaded: 'ถังขึ้นรถ', qtyIn: 'เข้า', qtyOut: 'ออก', pickProduct: 'เลือกสินค้าเพื่อดูรวมเข้า-ออก', countItems: 'รายการ', showPassword: 'แสดงรหัสผ่าน', hidePassword: 'ซ่อนรหัสผ่าน', skipToContent: 'ไปที่เนื้อหา', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
   common: {
     exportExcel: 'ดาวน์โหลด Excel', export: 'ส่งออก', exportPdf: 'บันทึก PDF', exporting: 'กำลังเตรียมไฟล์...', nothingToExport: 'ไม่มีข้อมูลให้ดาวน์โหลด', pdfHint: 'หน้าต่างพิมพ์จะเปิด: เลือก Save as PDF หรือ Microsoft Print to PDF',
-    logout: 'ออกจากระบบ', manual: 'คู่มือการใช้งาน', language: 'ภาษา', loading: 'กำลังโหลด...',
+    logout: 'ออกจากระบบ', manual: 'คู่มือการใช้งาน', noChanges: 'ยังไม่มีการแก้ไข', language: 'ภาษา', loading: 'กำลังโหลด...',
     retry: 'ลองใหม่', time: 'เวลา', done: 'ตกลง', badDate: 'วันที่ไม่ถูกต้อง (วัน/เดือน/ปี)', dateOutOfRange: 'วันที่ต้องอยู่ระหว่าง {min} ถึง {max}', reset: 'ล้าง', print: 'พิมพ์', exportCsv: 'ดาวน์โหลด CSV', showAll: 'ดูทั้งหมด {n}', showLess: 'ย่อลง',
     save: 'บันทึก', cancel: 'ยกเลิก', close: 'ปิด', add: 'เพิ่ม', edit: 'แก้ไข', remove: 'ลบรายการ', search: 'ค้นหา',
     date: 'วันที่', from: 'ตั้งแต่', to: 'ถึง', amount: 'จำนวนเงิน', note: 'หมายเหตุ', status: 'สถานะ', total: 'รวม',
@@ -71,7 +71,7 @@ export default {
   },
   dashboard: {
     receivedSplit: 'สด {cash} · โอน {transfer}', billsBy: '{list} บิล', ch: { AGENT: 'สาขา {n}', WEEKEND: 'ส่ง {n}', VILLAGE: 'ในบ้าน {n}' }, depositToday: '+ มัดจำถัง {n} (ไม่นับเป็นรายได้)', receivedFor: 'บิลวันนี้ {today} · หนี้เก่า {old}', hintSales: 'ยอดบิลขายของวันนี้ ไม่รวมมัดจำถังและหนี้ยกมา · ขาย + มัดจำ = รับจากบิลวันนี้ + ยังค้างจากวันนี้ · กดเพื่อดูบิล', hintReceived: 'เงินที่รับวันนี้ทั้งหมด รวมรับหนี้เก่าและมัดจำถัง · กดเพื่อดูรายการรับเงิน', hintOwingToday: 'ส่วนที่ลูกค้ายังไม่จ่าย ของบิลที่ขายวันนี้', hintOwing: 'หนี้ค้างทุกบิลของลูกค้าทุกคน ถึงตอนนี้ · กดเพื่อดูรายคน', expenseToday: 'รายจ่ายวันนี้', emptiesBack: 'ถังเปล่ารับคืน {n}', skippedWhy: 'ข้าม: {list}', owingToday: 'ยังค้างจากวันนี้', allPaid: 'จ่ายครบทุกบิล',
-    chartTitle: 'รายรับ รายจ่าย กำไร', income: 'รายรับ', expense: 'รายจ่าย', profit: 'กำไร', vsPrev: 'เทียบช่วงก่อน',
+    chartTitle: 'รายรับ รายจ่าย กำไร', showCharts: 'แสดงกราฟ และเงินสด/โอน', hideCharts: 'ซ่อนกราฟ', income: 'รายรับ', expense: 'รายจ่าย', profit: 'กำไร', vsPrev: 'เทียบช่วงก่อน',
     noMoney: 'ไม่มีรายรับหรือรายจ่ายในช่วงนี้', chartHint: 'รายรับ = ยอดขาย (ไม่รวมหนี้ยกมาและมัดจำ) รายจ่ายนับตามวันที่จ่าย เช่น เงินเดือนจ่ายสิ้นเดือน จึงดูยอดรวมของช่วงเป็นหลัก', profitPartial: 'เดือนยังไม่จบ เงินเดือนจ่ายสิ้นเดือน',
     range: { 7: '7 วัน', 30: '30 วัน', month: 'เดือนนี้' },
     methodTitle: 'เงินที่รับ: สด / โอน', cash: 'เงินสด', transfer: 'โอน / QR', total: 'รวม', noReceivedRange: 'ไม่มีการรับเงินในช่วงนี้',
@@ -307,7 +307,7 @@ export default {
     advEmptyTitle: 'ยังไม่มีการเบิก', advEmptyBody: 'เงินที่พนักงานเบิกก่อน จะหักออกตอนจ่ายเงินเดือน',
     payTitle: 'จ่าย {name} เดือน {period}', extra: 'เงินเพิ่ม / โบนัส',
     advancesDeducted: 'หักเบิกล่วงหน้า', paidOn: 'วันที่จ่าย', payConfirm: 'จ่าย {n} กีบ',
-    overAdvanced: 'เบิกเกินค่าแรง', paid: 'จ่ายแล้ว {no}', advanceSaved: 'บันทึกการเบิกแล้ว',
+    overAdvanced: 'เบิกเกินค่าแรง', payAtWash: 'จ่ายที่แท็บค่าล้าง', paid: 'จ่ายแล้ว {no}', advanceSaved: 'บันทึกการเบิกแล้ว',
     voidTitle: 'ยกเลิกใบจ่าย {no}', advVoidTitle: 'ยกเลิกการเบิกของ {name}',
   },
   opening: {
@@ -455,7 +455,7 @@ export default {
     newRun: 'เปิดเที่ยวส่ง', back: 'เที่ยวทั้งหมด', run: 'เที่ยว',
     vehicle: 'รถ', driver: 'คนขับ', loaded: 'ถังขึ้นรถ', returned: 'ถังเต็มกลับมา',
     district: 'เมือง', villages: 'หมู่บ้าน', noDistrict: 'ไม่ระบุเมือง', noVillage: 'ไม่ระบุหมู่บ้าน', people: '{n} คน',
-    route: 'เส้นทาง', queue: 'คิวลูกค้า', queueHint: 'เรียงตามคิว กดลูกศรเพื่อย้าย เอาเครื่องหมายออกสำหรับคนที่ไม่ไป', queueSaved: 'ลำดับใหม่จะบันทึกเป็นคิวเมื่อเปิดเที่ยว', moveUp: 'ย้ายขึ้น', moveDown: 'ย้ายลง',
+    route: 'เส้นทาง', queue: 'คิวลูกค้า', queueHint: 'เรียงตามคิว กดลูกศรเพื่อย้าย เอาเครื่องหมายออกสำหรับคนที่ไม่ไป', queueSaved: 'ลำดับใหม่จะบันทึกเป็นคิวเมื่อเปิดเที่ยว', moveUp: 'ย้ายขึ้น', moveDown: 'ย้ายลง', reorder: 'ย้ายลำดับ',
     carryover: 'ค้างจากเที่ยวก่อน', carryHint: 'จะอยู่ต้นคิว', fromRun: 'จาก {no}',
     selected: 'จุดส่ง {n} จุด', noCustomers: 'ไม่มีลูกค้าในหมู่บ้านที่เลือก',
     noRoute: 'ยังไม่มีลูกค้า (ไม่ใช่ตัวแทน) ที่ใช้งาน เพิ่มได้ที่หน้าตัวแทนและลูกค้า พร้อมเมืองและหมู่บ้าน',

@@ -24,6 +24,7 @@
         </v-alert>
 
         <div class="actions">
+          <span v-if="!dirty" class="text-muted no-change">{{ t('common.noChanges') }}</span>
           <v-btn variant="text" :disabled="!dirty || saving" @click="reset">{{ t('roles.undo') }}</v-btn>
           <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" :disabled="!dirty" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
         </div>

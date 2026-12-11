@@ -3,6 +3,7 @@
     <div class="filter-bar">
       <p class="text-muted hint">{{ t('roles.hint') }}</p>
       <v-spacer />
+      <span v-if="!dirty" class="text-muted no-change">{{ t('common.noChanges') }}</span>
       <v-btn variant="text" :disabled="!dirty || saving" @click="reset">{{ t('roles.undo') }}</v-btn>
       <v-btn color="primary" variant="flat" prepend-icon="mdi-content-save-outline" :loading="saving" :disabled="!dirty" @click="save">{{ t('common.save') }}</v-btn>
     </div>

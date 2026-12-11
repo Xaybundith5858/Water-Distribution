@@ -23,7 +23,7 @@
         :form-extras="['province_id', 'district_id']"
         :dialog-width="760"
         header-add
-        :mobile-keys="['name', 'phone', 'place', 'balance_due']"
+        :mobile-keys="['name', 'phone', 'place', 'tanks_held', 'balance_due']"
         @saved="loadDupes"
       >
         <template #field-village_id="{ form }">
@@ -40,9 +40,9 @@
           />
         </template>
         <template #row-actions="{ item }">
-          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" @click="tankFor = item" />
-          <RowAction v-else ghost />
-          <RowAction :icon="ICON.price" :tip="t('customers.prices')" @click="priceFor = item" />
+          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" label-on-phone @click="tankFor = item" />
+          <RowAction v-else ghost label-on-phone />
+          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone @click="priceFor = item" />
         </template>
       </MasterCrud>
     </v-card>

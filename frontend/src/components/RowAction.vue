@@ -1,5 +1,7 @@
 <template>
-  <span v-if="ghost" class="row-act-ghost" aria-hidden="true" />
+  <span v-if="ghost" class="row-act-ghost" :class="{ 'on-phone': labelOnPhone }" aria-hidden="true" />
+  <!-- On a phone an icon alone is a guess, so the button says what it does -->
+  <v-btn v-else-if="labelOnPhone && xs" :prepend-icon="icon" :to="to" :href="href" :disabled="disabled" variant="tonal" size="small" class="row-act-text" :class="{ danger }" @click.stop="$emit('click', $event)">{{ tip }}</v-btn>
   <v-tooltip v-else :text="tip" location="top" open-delay="250">
     <template #activator="{ props: tipProps }">
       <v-btn v-bind="tipProps" :icon="icon" :to="to" :href="href" :target="href ? '_blank' : undefined" :disabled="disabled" :aria-label="tip"
@@ -11,6 +13,9 @@
 <script setup>
 // One icon-only button in a table row, named by a tooltip. `ghost` keeps the slot empty so the
 // buttons of every row line up even when a row has fewer actions.
+import { useDisplay } from 'vuetify';
+
+const { xs } = useDisplay();
 defineProps({
   icon: { type: String, default: '' },
   tip: { type: String, default: '' },
@@ -19,6 +24,7 @@ defineProps({
   disabled: { type: Boolean, default: false },
   danger: { type: Boolean, default: false },
   ghost: { type: Boolean, default: false },
+  labelOnPhone: { type: Boolean, default: false },
 });
 defineEmits(['click']);
 </script>

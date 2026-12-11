@@ -60,8 +60,8 @@
       </div>
 
       <!-- 2. Income, expense, profit over a range  +  things to do -->
-      <div class="grid" :class="{ single: !canProfit }">
-        <v-card v-if="canProfit">
+      <div class="grid" :class="{ single: !canProfit || folded }">
+        <v-card v-if="canProfit" v-show="!folded">
           <div class="card-head wrap">
             <h2>{{ t('dashboard.chartTitle') }}</h2>
             <RangeToggle v-model="range" />
@@ -92,7 +92,7 @@
           <p class="chart-hint text-muted">{{ t('dashboard.chartHint') }}</p>
         </v-card>
 
-        <v-card>
+        <v-card class="todo-card">
           <div class="card-head">
             <h2>{{ t('dashboard.todo') }}</h2>
             <span v-if="todo.length" class="count-pill">{{ todo.length }}</span>
@@ -160,9 +160,14 @@
         </div>
       </v-card>
 
+      <!-- On a phone the chart and the cash/transfer split wait behind one button, so today's work comes first -->
+      <v-btn v-if="xs && (canProfit || canReports)" block variant="tonal" color="primary" class="mb-4" :aria-expanded="!folded" :prepend-icon="folded ? 'mdi-chart-bar' : 'mdi-chevron-up'" @click="chartsOpen = !chartsOpen">
+        {{ folded ? t('dashboard.showCharts') : t('dashboard.hideCharts') }}
+      </v-btn>
+
       <!-- 3. Cash or transfer · the plant's tanks · who holds the money -->
       <div class="trio">
-        <v-card v-if="canReports">
+        <v-card v-if="canReports" v-show="!folded">
           <div class="card-head wrap">
             <h2>{{ t('dashboard.methodTitle') }}</h2>
             <RangeToggle v-if="!canProfit" v-model="range" />
@@ -284,6 +289,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
 import { pageMemory } from '@/composables/useList';
 import { useAuthStore } from '@/stores/auth';
@@ -304,6 +310,9 @@ const { t, locale } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 const toMessage = useApiError();
+const { xs } = useDisplay();
+const chartsOpen = ref(false);
+const folded = computed(() => xs.value && !chartsOpen.value);
 
 const today = todayISO();
 const day = ref(today);
@@ -953,9 +962,12 @@ a.kv:hover b { text-decoration: underline; }
 }
 @media (max-width: 960px) {
   .grid, .grid.even, .grid.single { grid-template-columns: 1fr; }
+  .todo-card { order: -1; }
 }
 @media (max-width: 600px) {
   .kpis { gap: var(--sp-3); }
+  /* half-width cards keep one detail line; the card opens the full list */
+  .kpis :deep(.kpi-sub > div:not(:first-child)) { display: none; }
   .totals {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--sp-2);

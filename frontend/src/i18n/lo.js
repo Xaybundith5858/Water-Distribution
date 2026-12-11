@@ -33,7 +33,7 @@ export default {
   ux: { otherAccounts: 'ບັນຊີອື່ນ ({n})', none: 'ບໍ່ມີ', slipDeposit: 'ມັດຈຳຕຸກ', yes: 'ແມ່ນ', no: 'ບໍ່', washWhen: 'ວັນທີ ແລະ ຄົນລ້າງ', washTanks: 'ຕຸກທີ່ລ້າງ', washOther: 'ຝາ ແລະ ໝາຍເຫດ', moneyIn: 'ເງິນເຂົ້າ', moneyOut: 'ເງິນອອກ', balanceNow: 'ຄົງເຫຼືອຕອນນີ້', balanceAfter: 'ຄົງເຫຼືອ', tanksTotal: 'ລວມຕຸກ', runs: 'ຖ້ຽວ', tanksLoaded: 'ຕຸກຂຶ້ນລົດ', qtyIn: 'ເຂົ້າ', qtyOut: 'ອອກ', pickProduct: 'ເລືອກສິນຄ້າ ເພື່ອເບິ່ງລວມເຂົ້າ-ອອກ', countItems: 'ລາຍການ', showPassword: 'ສະແດງລະຫັດຜ່ານ', hidePassword: 'ເຊື່ອງລະຫັດຜ່ານ', skipToContent: 'ໄປທີ່ເນື້ອໃນ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
   common: {
     exportExcel: 'ດາວໂຫຼດ Excel', export: 'ສົ່ງອອກ', exportPdf: 'ບັນທຶກ PDF', exporting: 'ກຳລັງກຽມໄຟລ໌...', nothingToExport: 'ບໍ່ມີຂໍ້ມູນໃຫ້ດາວໂຫຼດ', pdfHint: 'ໜ້າຕ່າງພິມຈະເປີດ: ເລືອກ Save as PDF ຫຼື Microsoft Print to PDF',
-    logout: 'ອອກຈາກລະບົບ', manual: 'ຄູ່ມືການໃຊ້ງານ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
+    logout: 'ອອກຈາກລະບົບ', manual: 'ຄູ່ມືການໃຊ້ງານ', noChanges: 'ຍັງບໍ່ມີການແກ້ໄຂ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
     retry: 'ລອງໃໝ່', time: 'ເວລາ', done: 'ຕົກລົງ', badDate: 'ວັນທີບໍ່ຖືກ (ວັນ/ເດືອນ/ປີ)', dateOutOfRange: 'ວັນທີຕ້ອງຢູ່ລະຫວ່າງ {min} ຫາ {max}', reset: 'ລ້າງ', print: 'ພິມ', exportCsv: 'ດາວໂຫຼດ CSV', showAll: 'ເບິ່ງທັງໝົດ {n}', showLess: 'ຫຍໍ້ລົງ',
     save: 'ບັນທຶກ', cancel: 'ຍົກເລີກ', close: 'ປິດ', add: 'ເພີ່ມ', edit: 'ແກ້ໄຂ', remove: 'ລຶບລາຍການ', search: 'ຄົ້ນຫາ',
     date: 'ວັນທີ', from: 'ແຕ່', to: 'ຫາ', amount: 'ຈຳນວນເງິນ', note: 'ໝາຍເຫດ', status: 'ສະຖານະ', total: 'ລວມ',
@@ -71,7 +71,7 @@ export default {
   },
   dashboard: {
     receivedSplit: 'ສົດ {cash} · ໂອນ {transfer}', billsBy: '{list} ບິນ', ch: { AGENT: 'ສາຂາ {n}', WEEKEND: 'ສົ່ງ {n}', VILLAGE: 'ໃນບ້ານ {n}' }, depositToday: '+ ມັດຈຳຕຸກ {n} (ບໍ່ນັບເປັນລາຍໄດ້)', receivedFor: 'ບິນມື້ນີ້ {today} · ໜີ້ເກົ່າ {old}', hintSales: 'ຍອດບິນຂາຍຂອງມື້ນີ້ ບໍ່ລວມມັດຈຳຕຸກ ແລະ ໜີ້ຍົກມາ · ຂາຍ + ມັດຈຳ = ຮັບຈາກບິນມື້ນີ້ + ຍັງຄ້າງຈາກມື້ນີ້ · ກົດເພື່ອເບິ່ງບິນ', hintReceived: 'ເງິນທີ່ຮັບມື້ນີ້ທັງໝົດ ລວມທັງຮັບໜີ້ເກົ່າ ແລະ ມັດຈຳຕຸກ · ກົດເພື່ອເບິ່ງລາຍການຮັບເງິນ', hintOwingToday: 'ສ່ວນທີ່ລູກຄ້າຍັງບໍ່ຈ່າຍ ຂອງບິນທີ່ຂາຍມື້ນີ້', hintOwing: 'ໜີ້ຄ້າງທຸກບິນ ຂອງລູກຄ້າທຸກຄົນ ນັບມາຮອດຕອນນີ້ · ກົດເພື່ອເບິ່ງລາຍຄົນ', expenseToday: 'ລາຍຈ່າຍມື້ນີ້', emptiesBack: 'ຕຸກເປົ່າຮັບຄືນ {n}', skippedWhy: 'ຂ້າມ: {list}', owingToday: 'ຍັງຄ້າງຈາກມື້ນີ້', allPaid: 'ຈ່າຍຄົບທຸກບິນ',
-    chartTitle: 'ລາຍຮັບ ລາຍຈ່າຍ ກຳໄລ', income: 'ລາຍຮັບ', expense: 'ລາຍຈ່າຍ', profit: 'ກຳໄລ', vsPrev: 'ທຽບຊ່ວງກ່ອນ',
+    chartTitle: 'ລາຍຮັບ ລາຍຈ່າຍ ກຳໄລ', showCharts: 'ສະແດງກຣາຟ ແລະ ເງິນສົດ/ໂອນ', hideCharts: 'ເຊື່ອງກຣາຟ', income: 'ລາຍຮັບ', expense: 'ລາຍຈ່າຍ', profit: 'ກຳໄລ', vsPrev: 'ທຽບຊ່ວງກ່ອນ',
     noMoney: 'ບໍ່ມີລາຍຮັບ ຫຼື ລາຍຈ່າຍໃນຊ່ວງນີ້', chartHint: 'ລາຍຮັບ = ຍອດຂາຍ (ບໍ່ລວມໜີ້ຍົກມາ ແລະ ມັດຈຳ). ລາຍຈ່າຍນັບຕາມວັນທີ່ຈ່າຍ ເຊັ່ນ ເງິນເດືອນຈ່າຍທ້າຍເດືອນ ຈຶ່ງເບິ່ງຍອດລວມຂອງຊ່ວງເປັນຫຼັກ', profitPartial: 'ເດືອນຍັງບໍ່ຈົບ ເງິນເດືອນຈ່າຍທ້າຍເດືອນ',
     range: { 7: '7 ວັນ', 30: '30 ວັນ', month: 'ເດືອນນີ້' },
     methodTitle: 'ເງິນທີ່ຮັບ: ສົດ / ໂອນ', cash: 'ເງິນສົດ', transfer: 'ໂອນ / QR', total: 'ລວມ', noReceivedRange: 'ບໍ່ມີການຮັບເງິນໃນຊ່ວງນີ້',
@@ -307,7 +307,7 @@ export default {
     advEmptyTitle: 'ຍັງບໍ່ມີການເບີກ', advEmptyBody: 'ເງິນທີ່ພະນັກງານເບີກກ່ອນ ຈະຫັກອອກຕອນຈ່າຍເງິນເດືອນ',
     payTitle: 'ຈ່າຍ {name} ເດືອນ {period}', extra: 'ເງິນເພີ່ມ / ໂບນັດ',
     advancesDeducted: 'ຫັກເບີກລ່ວງໜ້າ', paidOn: 'ວັນທີຈ່າຍ', payConfirm: 'ຈ່າຍ {n} ກີບ',
-    overAdvanced: 'ເບີກເກີນຄ່າແຮງ', paid: 'ຈ່າຍແລ້ວ {no}', advanceSaved: 'ບັນທຶກການເບີກແລ້ວ',
+    overAdvanced: 'ເບີກເກີນຄ່າແຮງ', payAtWash: 'ຈ່າຍທີ່ແທັບຄ່າລ້າງ', paid: 'ຈ່າຍແລ້ວ {no}', advanceSaved: 'ບັນທຶກການເບີກແລ້ວ',
     voidTitle: 'ຍົກເລີກໃບຈ່າຍ {no}', advVoidTitle: 'ຍົກເລີກການເບີກຂອງ {name}',
   },
   opening: {
@@ -455,7 +455,7 @@ export default {
     newRun: 'ເປີດຖ້ຽວສົ່ງ', back: 'ຖ້ຽວທັງໝົດ', run: 'ຖ້ຽວ',
     vehicle: 'ລົດ', driver: 'ຄົນຂັບ', loaded: 'ຕຸກຂຶ້ນລົດ', returned: 'ຕຸກເຕັມກັບມາ',
     district: 'ເມືອງ', villages: 'ບ້ານ', noDistrict: 'ບໍ່ລະບຸເມືອງ', noVillage: 'ບໍ່ລະບຸບ້ານ', people: '{n} ຄົນ',
-    route: 'ເສັ້ນທາງ', queue: 'ຄິວລູກຄ້າ', queueHint: 'ລຽງຕາມຄິວ ກົດລູກສອນເພື່ອຍ້າຍ ເອົາເຄື່ອງໝາຍອອກສຳລັບຄົນທີ່ບໍ່ໄປ', queueSaved: 'ລຳດັບໃໝ່ຈະບັນທຶກເປັນຄິວເມື່ອເປີດຖ້ຽວ', moveUp: 'ຍ້າຍຂຶ້ນ', moveDown: 'ຍ້າຍລົງ',
+    route: 'ເສັ້ນທາງ', queue: 'ຄິວລູກຄ້າ', queueHint: 'ລຽງຕາມຄິວ ກົດລູກສອນເພື່ອຍ້າຍ ເອົາເຄື່ອງໝາຍອອກສຳລັບຄົນທີ່ບໍ່ໄປ', queueSaved: 'ລຳດັບໃໝ່ຈະບັນທຶກເປັນຄິວເມື່ອເປີດຖ້ຽວ', moveUp: 'ຍ້າຍຂຶ້ນ', moveDown: 'ຍ້າຍລົງ', reorder: 'ຍ້າຍລຳດັບ',
     carryover: 'ຄ້າງຈາກຖ້ຽວກ່ອນ', carryHint: 'ຈະຢູ່ຕົ້ນຄິວ', fromRun: 'ຈາກ {no}',
     selected: 'ຈຸດສົ່ງ {n} ຈຸດ', noCustomers: 'ບໍ່ມີລູກຄ້າໃນບ້ານທີ່ເລືອກ',
     noRoute: 'ຍັງບໍ່ມີລູກຄ້າ (ບໍ່ແມ່ນສາຂາ) ທີ່ໃຊ້ງານ ເພີ່ມໄດ້ຢູ່ໜ້າສາຂາ ແລະ ລູກຄ້າ ພ້ອມເມືອງ ແລະ ບ້ານ',

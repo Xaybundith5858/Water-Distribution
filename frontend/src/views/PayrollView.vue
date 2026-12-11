@@ -49,6 +49,8 @@
             <template #item.actions="{ item }">
               <span v-if="item.payroll" class="row-acts"><RowAction :icon="ICON.void" :tip="t('common.void')" danger @click="voidTarget = item" /></span>
               <span v-else-if="item.net_amount < 0" class="text-warning sub">{{ t('payroll.overAdvanced') }}</span>
+              <!-- Wash pay with no salary or advance is paid on the wash tab, so the same money has one place to pay it -->
+              <v-btn v-else-if="washOnly(item)" size="small" variant="text" color="primary" append-icon="mdi-arrow-right" @click="tab = 'wash'">{{ t('payroll.payAtWash') }}</v-btn>
               <v-btn v-else size="small" variant="outlined" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
             </template>
             <template #no-data>
@@ -268,6 +270,8 @@ const payOpen = ref(false);
 const payRow = ref(null);
 const payError = ref('');
 const payForm = reactive({});
+// Only wash pay this month (no salary, extra or advance to settle): the wash tab pays it
+const washOnly = (row) => row.wash_amount > 0 && !row.monthly_salary && !row.extra_amount && !row.advances;
 function openPay(row) {
   payRow.value = row;
   Object.assign(payForm, { extra_amount: null, paid_on: today, money_account_id: oneAccount(), note: '' });

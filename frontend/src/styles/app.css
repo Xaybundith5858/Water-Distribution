@@ -264,6 +264,25 @@ td .sub,
 .row-click tbody tr {
   cursor: pointer;
 }
+/* Rows that open a detail end with a quiet chevron (desktop; phone cards are tapped whole) */
+@media (min-width: 600px) {
+  .row-open tbody tr.v-data-table__tr > td:last-child::after {
+    content: '\F0142';
+    font-family: 'Material Design Icons';
+    margin-left: var(--sp-2);
+    color: var(--c-text-faint);
+    font-size: 18px;
+    vertical-align: middle;
+  }
+  .row-open tbody tr.v-data-table__tr:hover > td:last-child::after {
+    color: var(--c-primary);
+  }
+}
+/* "nothing changed yet" beside a save button that waits for an edit */
+.no-change {
+  align-self: center;
+  font-size: var(--fs-xs);
+}
 /* Lists use one fixed page size, so the per-page picker is noise */
 .v-data-table-footer__items-per-page {
   display: none !important;
@@ -736,6 +755,20 @@ tr:hover .row-act.v-btn,
   grid-column: 2;
   grid-row: 1 / span 4;
   align-self: center;
+}
+/* buttons that carry words on a phone take their own row at the foot of the card */
+.compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  margin-top: var(--sp-2);
+}
+.compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) .row-acts {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+@media (max-width: 599px) {
+  .row-act-ghost.on-phone { display: none; }
 }
 .compact-cards tr.v-data-table__tr--mobile > td:empty,
 .compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value:empty),

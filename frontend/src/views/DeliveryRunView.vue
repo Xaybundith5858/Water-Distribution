@@ -100,7 +100,7 @@
                 <template v-if="st.status === 'PENDING'">
                   <v-menu>
                     <template #activator="{ props: menu }">
-                      <v-btn v-bind="menu" icon="mdi-swap-vertical" variant="text" size="small" :aria-label="t('delivery.more')" />
+                      <v-btn v-bind="menu" icon="mdi-swap-vertical" variant="text" size="small" :aria-label="t('delivery.reorder')" />
                     </template>
                     <v-list density="compact">
                       <v-list-item prepend-icon="mdi-arrow-up" :title="t('delivery.moveUp')" @click="move(st, 'up')" />

@@ -72,7 +72,7 @@
                 <td class="num">{{ rec.totals.washed ? qty(rec.totals.washed) : '' }}</td>
                 <td class="num">{{ rec.totals.tanks_out ? qty(rec.totals.tanks_out) : '' }}</td>
                 <td class="num">{{ rec.totals.tanks_water ? qty(rec.totals.tanks_water) : '' }}</td>
-                <td class="num">{{ recFree ? qty(recFree) : '' }}</td>
+                <td v-if="recFree" class="num">{{ qty(recFree) }}</td>
                 <td class="num" :class="diffTone(rec.totals.diff)">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</td>
               </tr>
             </tfoot>
@@ -296,7 +296,7 @@ const recHeaders = computed(() => mobileKeep([
   { title: t('production.washed'), key: 'washed', align: 'end', sortable: false },
   { title: t('production.tanksOut'), key: 'tanks_out', align: 'end', sortable: false },
   { title: t('production.tanksWater'), key: 'tanks_water', align: 'end', sortable: false },
-  { title: t('production.tanksFree'), key: 'tanks_free', align: 'end', sortable: false },
+  ...(recFree.value ? [{ title: t('production.tanksFree'), key: 'tanks_free', align: 'end', sortable: false }] : []),
   { title: t('production.diff'), key: 'diff', align: 'end', sortable: false },
 ], ['date', 'washed', 'diff']));
 async function loadRec() {

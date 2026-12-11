@@ -33,7 +33,7 @@ export default {
   ux: { otherAccounts: 'Other accounts ({n})', none: 'None', slipDeposit: 'Tank deposit', yes: 'Yes', no: 'No', washWhen: 'Date and washers', washTanks: 'Tanks washed', washOther: 'Caps and note', moneyIn: 'In', moneyOut: 'Out', balanceNow: 'Balance now', balanceAfter: 'Balance', tanksTotal: 'Tanks', runs: 'Trips', tanksLoaded: 'Tanks loaded', qtyIn: 'In', qtyOut: 'Out', pickProduct: 'Pick a product to see in / out totals', countItems: 'Entries', showPassword: 'Show password', hidePassword: 'Hide password', skipToContent: 'Skip to content', voidedItems: '{n} void entries not counted', salesBills: 'Bills', salesTotal: 'Total', salesOwed: 'Owing', salesVoided: '{n} void bills not counted', recordedAt: 'Recorded at', more: 'Show more', actions: 'More', menu: 'Open menu' },
   common: {
     exportExcel: 'Download Excel', export: 'Export', exportPdf: 'Save PDF', exporting: 'Preparing the file...', nothingToExport: 'Nothing to download', pdfHint: 'The print window opens: choose Save as PDF or Microsoft Print to PDF',
-    logout: 'Sign out', manual: 'User manual', language: 'Language', loading: 'Loading...',
+    logout: 'Sign out', manual: 'User manual', noChanges: 'No changes yet', language: 'Language', loading: 'Loading...',
     retry: 'Try again', time: 'Time', done: 'Done', badDate: 'Not a valid date (DD/MM/YYYY)', dateOutOfRange: 'Date must be between {min} and {max}', reset: 'Reset', print: 'Print', exportCsv: 'Download CSV', showAll: 'Show all {n}', showLess: 'Show less',
     save: 'Save', cancel: 'Cancel', close: 'Close', add: 'Add', edit: 'Edit', remove: 'Remove', search: 'Search',
     date: 'Date', from: 'From', to: 'To', amount: 'Amount', note: 'Note', status: 'Status', total: 'Total',
@@ -71,7 +71,7 @@ export default {
   },
   dashboard: {
     receivedSplit: 'Cash {cash} · transfer {transfer}', billsBy: '{list} bills', ch: { AGENT: 'agents {n}', WEEKEND: 'delivery {n}', VILLAGE: 'village {n}' }, depositToday: '+ tank deposits {n} (not income)', receivedFor: 'today bills {today} · old debts {old}', hintSales: 'Bills sold today, without tank deposits and opening debts · sales + deposits = paid on today bills + still owing from today · click to see the bills', hintReceived: 'All money received today, including old debts and tank deposits · click to see the payments', hintOwingToday: 'The unpaid part of the bills sold today', hintOwing: 'Unpaid bills of every customer, up to now · click to see each customer', expenseToday: 'Expenses today', emptiesBack: 'Empties back {n}', skippedWhy: 'Skipped: {list}', owingToday: 'Unpaid from today', allPaid: 'All bills paid',
-    chartTitle: 'Income, expense and profit', income: 'Income', expense: 'Expense', profit: 'Profit', vsPrev: 'vs previous period',
+    chartTitle: 'Income, expense and profit', showCharts: 'Show charts and cash/transfer', hideCharts: 'Hide charts', income: 'Income', expense: 'Expense', profit: 'Profit', vsPrev: 'vs previous period',
     noMoney: 'No income or expense in this period', chartHint: 'Income = sales (opening debts and deposits left out). Expenses count on the day they are paid, such as wages at month end, so read the period totals first', profitPartial: 'Month not over; wages are paid at month end',
     range: { 7: '7 days', 30: '30 days', month: 'This month' },
     methodTitle: 'Money received: cash or transfer', cash: 'Cash', transfer: 'Transfer / QR', total: 'Total', noReceivedRange: 'No money received in this period',
@@ -307,7 +307,7 @@ export default {
     advEmptyTitle: 'No advances yet', advEmptyBody: 'Money taken in advance is deducted when the month is paid',
     payTitle: 'Pay {name} for {period}', extra: 'Extra / bonus',
     advancesDeducted: 'Advances deducted', paidOn: 'Paid on', payConfirm: 'Pay {n} kip',
-    overAdvanced: 'Advanced more than earned', paid: 'Paid {no}', advanceSaved: 'Advance recorded',
+    overAdvanced: 'Advanced more than earned', payAtWash: 'Pay on the wash tab', paid: 'Paid {no}', advanceSaved: 'Advance recorded',
     voidTitle: 'Void payslip {no}', advVoidTitle: 'Void advance of {name}',
   },
   opening: {
@@ -454,7 +454,7 @@ export default {
     newRun: 'Open a run', back: 'All runs', run: 'Run',
     vehicle: 'Vehicle', driver: 'Driver', loaded: 'Tanks loaded', returned: 'Full tanks back',
     district: 'District', villages: 'Villages', noDistrict: 'No district', noVillage: 'No village', people: '{n} people',
-    route: 'Route', queue: 'Customer queue', queueHint: 'In queue order. Use the arrows to move, untick anyone not visited', queueSaved: 'The new order is saved as the queue when the run opens', moveUp: 'Move up', moveDown: 'Move down',
+    route: 'Route', queue: 'Customer queue', queueHint: 'In queue order. Use the arrows to move, untick anyone not visited', queueSaved: 'The new order is saved as the queue when the run opens', moveUp: 'Move up', moveDown: 'Move down', reorder: 'Reorder',
     carryover: 'Left from earlier runs', carryHint: 'Goes to the front', fromRun: 'from {no}',
     selected: '{n} stops', noCustomers: 'No customers in the chosen villages',
     noRoute: 'No active customers (non-agents) yet. Add them with district and village under Agents & customers',

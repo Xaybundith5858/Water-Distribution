@@ -34,10 +34,10 @@
             </thead>
             <tbody>
               <tr v-for="c in lim.shown.value" :key="c.customer_id">
-                <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
+                <td><div>{{ c.name }}</div><div class="text-muted code sub">{{ c.code }}</div></td>
                 <td><a v-if="c.phone" :href="`tel:${c.phone}`" class="tel-link">{{ phoneText(c.phone) }}</a></td>
                 <td class="num">{{ qty(c.open_bills) }}</td>
-                <td>
+                <td class="nowrap">
                   {{ shortDate(c.oldest_bill) }}
                   <span :class="c.overdue ? 'age warn' : 'age'">{{ t('reports.daysAgo', { n: Math.max(0, c.days_oldest) }) }}</span>
                 </td>
@@ -118,6 +118,9 @@ defineExpose({
 </script>
 
 <style scoped>
+.nowrap {
+  white-space: nowrap;
+}
 .age {
   font-size: var(--fs-xs);
   color: var(--c-text-muted);
