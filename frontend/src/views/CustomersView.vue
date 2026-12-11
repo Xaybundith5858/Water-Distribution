@@ -55,7 +55,7 @@
           <v-alert v-if="priceError" type="error" density="compact" class="mb-3">{{ priceError }}</v-alert>
           <div v-if="auth.can('customers.manage')" class="price-form">
             <v-select v-model="newPrice.product_id" :items="sellable" item-title="name" item-value="id" :label="req(t('sales.product'))" density="compact" hide-details="auto" :error-messages="priceCheck.msg('product_id')" />
-            <v-text-field v-model.number="newPrice.price" type="number" min="0" :label="req(t('sales.unitPrice'))" :suffix="t('common.kip')" density="compact" hide-details="auto" :error-messages="priceCheck.msg('price')" />
+            <KipField v-model.number="newPrice.price" :label="req(t('sales.unitPrice'))" :suffix="t('common.kip')" density="compact" hide-details="auto" :error-messages="priceCheck.msg('price')" />
             <DateField v-model="newPrice.effective_from" :label="req(t('customers.effectiveFrom'))" density="compact" hide-details="auto" :error-messages="priceCheck.msg('effective_from')" />
             <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="priceSaving" @click="priceCheck.submit(savePrice)">{{ t('common.save') }}</v-btn>
           </div>
@@ -83,6 +83,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber, numberIn } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

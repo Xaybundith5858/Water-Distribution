@@ -54,6 +54,7 @@
         <v-list-item class="d-sm-none">
           <LanguageSwitcher />
         </v-list-item>
+        <v-list-item prepend-icon="mdi-book-open-variant-outline" :title="t('common.manual')" href="/api/manual.pdf" target="_blank" rel="noopener" />
         <v-list-item prepend-icon="mdi-logout" :title="t('common.logout')" @click="logout" />
       </v-list>
     </v-menu>

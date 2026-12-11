@@ -98,7 +98,7 @@
             <div class="totals">
               <div v-if="canDiscount" class="total-row">
                 <span>{{ t('sales.discount') }}</span>
-                <v-text-field v-model.number="form.discount" type="number" min="0" density="compact" hide-details="auto" class="discount" :error-messages="check.msg('discount')" />
+                <KipField v-model.number="form.discount" density="compact" hide-details="auto" class="discount" :error-messages="check.msg('discount')" />
               </div>
               <div v-if="quote.totals.deposit_amount" class="total-row">
                 <span>{{ t('tanks.depositLine', { n: quote.tanks.net, rate: kip(quote.tanks.deposit_rate) }) }}</span>
@@ -136,6 +136,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';

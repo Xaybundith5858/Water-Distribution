@@ -34,7 +34,7 @@
           :items="list.rows.value"
           :items-length="list.total.value"
           :loading="list.loading.value"
-          class="row-click compact-cards"
+          class="row-click compact-cards headline-cards"
           density="comfortable"
           @click:row="(_, { item }) => (openId = item.id)"
         >
@@ -121,7 +121,7 @@ const headers = computed(() => mobileKeep([
   { title: t('sales.grandTotal'), key: 'grand_total', align: 'end', sortable: false },
   { title: t('sales.balance'), key: 'balance_due', align: 'end', sortable: false },
   { title: t('common.status'), key: 'payment_status', sortable: false },
-], ['sale_date', 'customer', 'grand_total', 'payment_status']));
+], ['customer', 'sale_date', 'grand_total', 'payment_status'], { amount: 'grand_total' }));
 
 // Strip above the table: every bill the filters match (void bills shown apart, not counted)
 const sum = useListSum(list, '/sales', (rows) => {

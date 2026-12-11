@@ -30,6 +30,10 @@
 
     <v-divider />
     <div class="field-label px-4 pt-4 mb-0">{{ t('washPay.history') }}</div>
+    <div class="filter-bar">
+      <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
+      <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
+    </div>
     <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
     <div v-if="listSum" class="summary-strip" aria-live="polite">
       <span>{{ t('ux.countItems') }}<b>{{ listSum.count.toLocaleString('en-US') }}</b></span>
@@ -116,7 +120,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
 import { ICON } from '@/utils/icons';
-import { isSplit, kip, req, shareTanks as share, shortDate, todayISO } from '@/utils/format';
+import { addDays, isSplit, kip, req, shareTanks as share, shortDate, todayISO } from '@/utils/format';
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
@@ -156,7 +160,8 @@ const headers = computed(() => mobileKeep([
   { title: '', key: 'actions', align: 'end', sortable: false },
 ], ['nickname', 'amount']));
 
-const list = useList('/wash-pay', {});
+// Washers are paid every week or two, so the history opens on the last 30 days (a 7-day view would often be empty)
+const list = useList('/wash-pay', { date_from: addDays(today, -29), date_to: today });
 
 // Strip above the table: every wash payment (void ones not counted)
 const listSum = useListSum(list, '/wash-pay', (rows) => {

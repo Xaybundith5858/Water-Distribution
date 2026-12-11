@@ -1,5 +1,5 @@
 <template>
-  <div class="dlg-head">
+  <div ref="root" class="dlg-head">
     <span v-if="icon" class="dlg-ic" :class="`tone-${tone}`"><v-icon :icon="icon" size="20" /></span>
     <div class="dlg-head-text">
       <div class="dlg-head-title">{{ title }}<span v-if="$slots.default" class="dlg-head-extra"><slot /></span></div>
@@ -11,10 +11,13 @@
 
 <script setup>
 // Top of every dialog: subject icon, title, one line on what saving does, and a close button
+// Esc: form dialogs are persistent so a stray key never loses typed work, but a dialog nothing was
+// typed or picked in yet closes on Esc like any other (only when it is the top overlay, not under a menu).
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ICON } from '@/utils/icons';
 
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   icon: { type: String, default: '' },
@@ -22,8 +25,39 @@ defineProps({
   closable: { type: Boolean, default: true },
   disabled: { type: Boolean, default: false },
 });
-defineEmits(['close']);
+const emit = defineEmits(['close']);
 const { t } = useI18n();
+
+const root = ref(null);
+let box = null;
+let touched = false;
+let watcher = null; // dialogs stay mounted between opens: a closed dialog starts untouched again
+const markKey = (e) => { if (!['Escape', 'Tab', 'Shift'].includes(e.key)) touched = true; };
+const markPick = (e) => { if (e.target.closest('.v-field, .v-btn-toggle, .v-selection-control, .v-btn:not(.dlg-x)')) touched = true; };
+function onEsc(e) {
+  if (e.key !== 'Escape' || touched || !props.closable || props.disabled || !box) return;
+  const open = [...document.querySelectorAll('.v-overlay--active')];
+  if (open[open.length - 1] !== box.closest('.v-overlay')) return;
+  e.stopPropagation();
+  e.preventDefault();
+  emit('close');
+}
+onMounted(() => {
+  box = root.value?.closest('.v-overlay__content');
+  if (!box) return;
+  box.addEventListener('keydown', markKey, true);
+  box.addEventListener('pointerdown', markPick, true);
+  window.addEventListener('keydown', onEsc, true);
+  const overlay = box.closest('.v-overlay');
+  watcher = new MutationObserver(() => { if (!overlay.classList.contains('v-overlay--active')) touched = false; });
+  watcher.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+});
+onBeforeUnmount(() => {
+  box?.removeEventListener('keydown', markKey, true);
+  box?.removeEventListener('pointerdown', markPick, true);
+  window.removeEventListener('keydown', onEsc, true);
+  watcher?.disconnect();
+});
 </script>
 
 <style scoped>

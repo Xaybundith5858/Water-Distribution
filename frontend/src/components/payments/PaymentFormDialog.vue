@@ -23,7 +23,7 @@
         <div class="form-grid">
           <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="check.msg('tank_count', overMsg)" class="has-hint" />
           <div v-else>
-            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="debtAfterText" persistent-hint :error-messages="check.msg('amount', overMsg)" class="has-hint" />
+            <KipField v-model.number="form.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="debtAfterText" persistent-hint :error-messages="check.msg('amount', overMsg)" class="has-hint" />
             <v-btn v-if="customer && owed > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.amount = owed">{{ t('pay.payAll', { amount: kip(owed) }) }}</v-btn>
           </div>
           <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :error-messages="check.msg('paid_at')" />
@@ -70,6 +70,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
@@ -246,8 +247,9 @@ function close() {
   font-weight: 600;
   color: var(--c-navy);
 }
+/* the hint under the field (debt after / tanks × price) can wrap to two lines: keep it clear of the next label */
 .has-hint {
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-5);
 }
 .pay-all {
   margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);

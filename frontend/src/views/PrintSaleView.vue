@@ -34,7 +34,7 @@
       <!-- the grand total includes the tank deposit: shown apart so the customer sees what is a deposit -->
       <div v-if="sale.deposit_amount" class="row"><span>{{ t('ux.slipDeposit') }}</span><span>{{ kip(sale.deposit_amount) }}</span></div>
       <div class="row total"><span>{{ t('sales.grandTotal') }}</span><span>{{ kip(sale.grand_total) }} {{ t('common.kip') }}</span></div>
-      <div class="row"><span>{{ t('sales.paid') }}</span><span>{{ kip(sale.paid_amount) }}</span></div>
+      <div class="row"><span>{{ t('sales.paid') }}<template v-if="paidBy"> ({{ paidBy }})</template></span><span>{{ kip(sale.paid_amount) }}</span></div>
       <div class="row"><span>{{ t('sales.balance') }}</span><span>{{ kip(sale.balance_due) }}</span></div>
       <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter', { date: shortDate(todayISO()) }) }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
       <div class="rule" />
@@ -48,7 +48,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -62,6 +62,12 @@ const toMessage = useApiError();
 const sale = ref(null);
 const company = ref(null);
 const error = ref('');
+
+// How the bill was paid (cash, transfer or both), from its live payments
+const paidBy = computed(() => {
+  const methods = [...new Set((sale.value?.allocations || []).filter((a) => a.Payment?.status !== 'VOID').map((a) => a.Payment?.method).filter(Boolean))];
+  return methods.map((m) => t(`method.${m}`)).join(' + ');
+});
 
 const print = () => window.print();
 

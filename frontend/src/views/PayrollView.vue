@@ -116,7 +116,7 @@
           </div>
           <v-alert v-if="payNet < 0" type="error" variant="tonal" density="compact" class="mb-3">{{ t('errors.ADVANCE_EXCEEDS') }}</v-alert>
           <v-alert v-else-if="payFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ payFundsMsg }}</v-alert>
-          <v-text-field v-model.number="payForm.extra_amount" type="number" min="0" :label="t('payroll.extra')" :suffix="t('common.kip')" :error-messages="payCheck.msg('extra_amount')" />
+          <KipField v-model.number="payForm.extra_amount" :label="t('payroll.extra')" :suffix="t('common.kip')" :error-messages="payCheck.msg('extra_amount')" />
           <div class="grid-2">
             <DateField v-model="payForm.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="payCheck.msg('paid_on')" />
             <v-select v-if="accounts.items.value.length > 1 && payNet > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="payCheck.msg('money_account_id')" />
@@ -140,7 +140,7 @@
           <v-select v-model="advForm.employee_id" :items="activeEmployees.items.value" :item-title="empTitle" item-value="id" :label="req(t('payroll.employee'))" :error-messages="advCheck.msg('employee_id')" />
           <div class="grid-2">
             <DateField v-model="advForm.advanced_at" :label="req(t('common.date'))" :max="today" :error-messages="advCheck.msg('advanced_at')" />
-            <v-text-field v-model.number="advForm.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="advCheck.msg('amount')" />
+            <KipField v-model.number="advForm.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="advCheck.msg('amount')" />
           </div>
           <v-select v-if="accounts.items.value.length > 1" v-model="advForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="advCheck.msg('money_account_id')" />
           <v-alert v-if="advFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ advFundsMsg }}</v-alert>
@@ -160,6 +160,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';

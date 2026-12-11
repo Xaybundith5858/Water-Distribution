@@ -30,7 +30,7 @@
         :items="list.rows.value"
         :items-length="list.total.value"
         :loading="list.loading.value"
-        class="row-click"
+        class="row-click compact-cards headline-cards"
         density="comfortable"
         @click:row="(_, { item }) => (openId = item.id)"
       >
@@ -169,7 +169,7 @@ const headers = computed(() => mobileKeep([
   { title: t('payments.account'), key: 'account', sortable: false },
   { title: t('common.tanks'), key: 'tank_count', align: 'end', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
-], ['paid_at', 'customer', 'amount']));
+], ['customer', 'paid_at', 'amount'], { amount: 'amount' }));
 
 watch(openId, async (id) => {
   detail.value = null;

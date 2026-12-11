@@ -8,7 +8,7 @@
         <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" :error-messages="check.msg('customer_id')" />
         <div class="grid-2">
           <DateField v-model="form.sale_date" :label="req(t('opening.asOf'))" :max="today" :error-messages="check.msg('sale_date')" />
-          <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('opening.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
+          <KipField v-model.number="form.amount" :label="req(t('opening.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
         </div>
         <v-text-field v-model="form.note" :label="t('common.note')" />
       </v-card-text>
@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 // Debt from before the system (ໜີ້ຍົກມາ): a bill without items, owed and paid like any bill, not revenue
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';

@@ -11,11 +11,9 @@
       :error-messages="tanksError"
       @update:model-value="setTanks"
     />
-    <v-text-field
+    <KipField
       v-if="depositRequired"
       :model-value="deposit"
-      type="number"
-      min="0"
       :label="t('tanks.depositHeld')"
       :suffix="t('common.kip')"
       :readonly="locked"
@@ -30,11 +28,12 @@
         <v-btn v-if="locked" icon="mdi-pencil-outline" size="small" density="comfortable" variant="tonal" color="primary" :aria-label="t('tanks.editDeposit')" :title="t('tanks.editDeposit')" @click="typed = true" />
         <v-btn v-else icon="mdi-restore" size="small" density="comfortable" variant="text" :aria-label="t('tanks.autoDeposit')" :title="t('tanks.autoDeposit')" @click="useRate" />
       </template>
-    </v-text-field>
+    </KipField>
   </div>
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 // Tanks a new retail customer already holds. For deposit customers the deposit is locked to
 // tanks x the shop's deposit rate; "edit" unlocks it for someone who paid an older rate.
 import { computed, ref, watch } from 'vue';

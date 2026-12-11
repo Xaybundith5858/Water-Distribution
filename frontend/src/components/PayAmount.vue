@@ -16,12 +16,9 @@
       persistent-hint
       class="locked"
     />
-    <v-text-field
+    <KipField
       v-else
       v-model.number="amount"
-      type="number"
-      min="1"
-      inputmode="numeric"
       :label="label"
       :suffix="t('common.kip')"
       :hint="left != null ? t('pay.leftAfter', { amount: kip(left) }) : ''"
@@ -34,6 +31,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 // Money taken against a bill. "Pay in full" locks the amount to the server-computed total, so it follows
 // every change to the bill and cannot be mistyped; "Pay part" opens the field and shows what stays owed.
 import { computed, watch } from 'vue';

@@ -672,6 +672,11 @@ tr:hover .row-act.v-btn,
   display: none;
 }
 .tel-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px; /* a mouse target of 28px (the text is 19px) without making the table row taller */
+  margin-block: -4px;
+  padding-inline: 2px;
   color: var(--c-primary);
   text-decoration: none;
   white-space: nowrap;
@@ -695,9 +700,33 @@ tr:hover .row-act.v-btn,
   content: ':';
 }
 .compact-cards tr.v-data-table__tr--mobile > td.m-first {
+  order: -1;
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--c-text);
+}
+.compact-cards tr.v-data-table__tr--mobile > td.m-first .sub {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+/* Headline cards (payments, sales): name on top, amount at its right, the date/number lines as one sub-line */
+.compact-cards tr.v-data-table__tr--mobile > td.m-amt {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--c-text);
+}
+.compact-cards tr.v-data-table__tr--mobile > td.m-amt .v-data-table__td-title,
+.headline-cards tr.v-data-table__tr--mobile > td.m-keep .v-data-table__td-title {
+  display: none;
+}
+.headline-cards tr.v-data-table__tr--mobile > td:not(.m-first) > .v-data-table__td-value > div {
+  display: inline;
+}
+.headline-cards tr.v-data-table__tr--mobile > td:not(.m-first) > .v-data-table__td-value > div + div::before {
+  content: ' · ';
 }
 .compact-cards tr.v-data-table__tr--mobile > td.m-first .v-data-table__td-title,
 .compact-cards tr.v-data-table__tr--mobile > td:not(.m-more, .m-keep) .v-data-table__td-title {

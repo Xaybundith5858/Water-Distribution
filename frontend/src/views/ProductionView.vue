@@ -41,8 +41,8 @@
           </template>
           <template #item.workers="{ item }">{{ item.workers.map((w) => w.employee.nickname).join(', ') }}</template>
           <template #item.qty_washed="{ value }"><span class="num">{{ qty(value) }}</span></template>
-          <template #item.wage_total="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.wage_total) }}</span></template>
-          <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
+          <!-- Only a void batch has a status worth showing: beside the struck-out wage, no column of its own -->
+          <template #item.wage_total="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.wage_total) }}</span></template>
           <template #no-data>
             <EmptyState icon="mdi-water-sync" :title="t('production.emptyTitle')" :body="t('production.emptyBody')" />
           </template>
@@ -285,7 +285,6 @@ const batchHeaders = computed(() => [
   { title: t('production.workers'), key: 'workers', sortable: false },
   { title: t('production.qtyWashed'), key: 'qty_washed', align: 'end', sortable: false },
   { title: t('production.wageTotal'), key: 'wage_total', align: 'end', sortable: false },
-  { title: t('common.status'), key: 'status', sortable: false },
 ]);
 
 // Reconcile

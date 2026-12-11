@@ -69,7 +69,7 @@
           <div class="grid-2">
             <v-select v-model="form.currency" :items="['LAK', 'THB', 'USD']" :label="t('expenses.currency')" />
             <v-text-field v-if="form.currency !== 'LAK'" v-model="form.foreign_amount" :label="req(t('expenses.foreignAmount'))" :suffix="form.currency" :error-messages="check.msg('foreign_amount')" />
-            <v-text-field v-model.number="form.amount" type="number" min="1" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
+            <KipField v-model.number="form.amount" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
           </div>
           <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable />
@@ -88,6 +88,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useRoute, useRouter } from 'vue-router';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';

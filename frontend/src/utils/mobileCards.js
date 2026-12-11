@@ -1,12 +1,14 @@
 // Phone cards (v-data-table below 600px) list every column as a line, so long rows need a lot of scrolling.
 // mobileKeep(headers, keys) keeps the given columns (and the row buttons) on the card and marks the rest
 // 'm-more'; they show when the card is tapped (rows that open a detail on tap show everything there).
-// The desktop table is unchanged.
-export function mobileKeep(headers, keys) {
+// The desktop table is unchanged. keys[0] is the card title (moved to the top even when it is not the first
+// column); { amount } names a column shown at the title's right (compact-cards tables).
+export function mobileKeep(headers, keys, { amount } = {}) {
   const keep = new Set([...keys, 'actions', 'data-table-expand']);
   const first = keys[0];
   return headers.map((h) => {
-    const cls = keep.has(h.key) ? (h.key === first ? 'm-keep m-first' : 'm-keep') : 'm-more';
+    let cls = keep.has(h.key) ? (h.key === first ? 'm-keep m-first' : 'm-keep') : 'm-more';
+    if (h.key === amount) cls += ' m-amt';
     return { ...h, cellProps: { ...(h.cellProps || {}), class: cls } };
   });
 }

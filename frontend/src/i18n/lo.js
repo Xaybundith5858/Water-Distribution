@@ -33,7 +33,7 @@ export default {
   ux: { otherAccounts: 'ບັນຊີອື່ນ ({n})', none: 'ບໍ່ມີ', slipDeposit: 'ມັດຈຳຕຸກ', yes: 'ແມ່ນ', no: 'ບໍ່', washWhen: 'ວັນທີ ແລະ ຄົນລ້າງ', washTanks: 'ຕຸກທີ່ລ້າງ', washOther: 'ຝາ ແລະ ໝາຍເຫດ', moneyIn: 'ເງິນເຂົ້າ', moneyOut: 'ເງິນອອກ', balanceNow: 'ຄົງເຫຼືອຕອນນີ້', balanceAfter: 'ຄົງເຫຼືອ', tanksTotal: 'ລວມຕຸກ', runs: 'ຖ້ຽວ', tanksLoaded: 'ຕຸກຂຶ້ນລົດ', qtyIn: 'ເຂົ້າ', qtyOut: 'ອອກ', pickProduct: 'ເລືອກສິນຄ້າ ເພື່ອເບິ່ງລວມເຂົ້າ-ອອກ', countItems: 'ລາຍການ', showPassword: 'ສະແດງລະຫັດຜ່ານ', hidePassword: 'ເຊື່ອງລະຫັດຜ່ານ', skipToContent: 'ໄປທີ່ເນື້ອໃນ', voidedItems: 'ບໍ່ນັບ {n} ລາຍການທີ່ຍົກເລີກ', salesBills: 'ບິນ', salesTotal: 'ຍອດລວມ', salesOwed: 'ຍັງຄ້າງ', salesVoided: 'ບໍ່ນັບ {n} ບິນທີ່ຍົກເລີກ', recordedAt: 'ບັນທຶກເມື່ອ', more: 'ເບິ່ງເພີ່ມ', actions: 'ເພີ່ມເຕີມ', menu: 'ເປີດເມນູ' },
   common: {
     exportExcel: 'ດາວໂຫຼດ Excel', export: 'ສົ່ງອອກ', exportPdf: 'ບັນທຶກ PDF', exporting: 'ກຳລັງກຽມໄຟລ໌...', nothingToExport: 'ບໍ່ມີຂໍ້ມູນໃຫ້ດາວໂຫຼດ', pdfHint: 'ໜ້າຕ່າງພິມຈະເປີດ: ເລືອກ Save as PDF ຫຼື Microsoft Print to PDF',
-    logout: 'ອອກຈາກລະບົບ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
+    logout: 'ອອກຈາກລະບົບ', manual: 'ຄູ່ມືການໃຊ້ງານ', language: 'ພາສາ', loading: 'ກຳລັງໂຫຼດ...',
     retry: 'ລອງໃໝ່', time: 'ເວລາ', done: 'ຕົກລົງ', badDate: 'ວັນທີບໍ່ຖືກ (ວັນ/ເດືອນ/ປີ)', dateOutOfRange: 'ວັນທີຕ້ອງຢູ່ລະຫວ່າງ {min} ຫາ {max}', reset: 'ລ້າງ', print: 'ພິມ', exportCsv: 'ດາວໂຫຼດ CSV', showAll: 'ເບິ່ງທັງໝົດ {n}', showLess: 'ຫຍໍ້ລົງ',
     save: 'ບັນທຶກ', cancel: 'ຍົກເລີກ', close: 'ປິດ', add: 'ເພີ່ມ', edit: 'ແກ້ໄຂ', remove: 'ລຶບລາຍການ', search: 'ຄົ້ນຫາ',
     date: 'ວັນທີ', from: 'ແຕ່', to: 'ຫາ', amount: 'ຈຳນວນເງິນ', note: 'ໝາຍເຫດ', status: 'ສະຖານະ', total: 'ລວມ',

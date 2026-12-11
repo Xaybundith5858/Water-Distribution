@@ -11,6 +11,10 @@
         <rect :x="barX(i, 1)" :y="y(d.expenses)" :width="bw" :height="Math.max(y(0) - y(d.expenses), 0)" rx="2" class="exp" />
         <!-- Profit is a bar too: up from 0 when money was made, down below 0 (red) when expenses were bigger -->
         <rect :x="barX(i, 2)" :y="y(Math.max(d.profit, 0))" :width="bw" :height="Math.abs(y(0) - y(d.profit))" rx="2" :class="d.profit < 0 ? 'loss' : 'pro'" />
+        <!-- A bar cut at the top or bottom line (one day far bigger than the rest): a white break near its end -->
+        <template v-for="(v, k) in [d.revenue, d.expenses, d.profit]" :key="k">
+          <line v-if="v > scale.top || v < scale.bottom" :x1="barX(i, k) - 1" :x2="barX(i, k) + bw + 1" :y1="v > 0 ? y(scale.top) + 7 : y(scale.bottom) - 7" :y2="v > 0 ? y(scale.top) + 4 : y(scale.bottom) - 4" class="cut" />
+        </template>
         <text v-if="i % labelStep === 0" :x="PL + i * step + step / 2" :y="H - 8" class="tick" text-anchor="middle">{{ d.date.slice(8, 10) }}/{{ d.date.slice(5, 7) }}</text>
       </g>
     </svg>
@@ -54,10 +58,14 @@ const bw = computed(() => Math.max(2, Math.min(12, step.value * 0.26)));
 const barX = (i, k) => PL + i * step.value + step.value / 2 - 1.5 * bw.value + k * bw.value;
 const labelStep = computed(() => Math.max(1, Math.ceil(props.days.length / Math.max(3, Math.floor((width.value - PL) / 56)))));
 
-// A round top and bottom so the grid reads in plain numbers; the bottom goes below 0 only for a loss
+// A round top and bottom so the grid reads in plain numbers; the bottom goes below 0 only for a loss.
+// One day far bigger than every other (a payroll day) would flatten the rest, so the scale stops at
+// 1.5 × the next biggest day and that day's bars are cut (the tooltip keeps the real numbers).
 const scale = computed(() => {
-  const hi = Math.max(0, ...props.days.flatMap((d) => [d.revenue, d.expenses, d.profit]));
-  const lo = Math.min(0, ...props.days.map((d) => d.profit));
+  const big = props.days.map((d) => Math.max(d.revenue, d.expenses, Math.abs(d.profit))).sort((a, b) => b - a);
+  const cap = big.length > 2 && big[1] > 0 && big[0] > 2.5 * big[1] ? big[1] * 1.5 : Infinity;
+  const hi = Math.min(cap, Math.max(0, ...props.days.flatMap((d) => [d.revenue, d.expenses, d.profit])));
+  const lo = Math.max(-cap, Math.min(0, ...props.days.map((d) => d.profit)));
   const span = hi - lo || 6000; // no money at all: a plain 0–1K grid instead of fractions of a kip
   const raw = span / 6; // about 6 grid steps with the finer units below, so the top and bottom lines sit close to the bars
   const mag = 10 ** Math.floor(Math.log10(raw));
@@ -71,7 +79,8 @@ const ticks = computed(() => {
 });
 const y = (v) => {
   const { top, bottom } = scale.value;
-  return 8 + ((top - v) / (top - bottom || 1)) * (H - PB - 8);
+  const c = Math.min(top, Math.max(bottom, v)); // a cut bar stops at the top or bottom line
+  return 8 + ((top - c) / (top - bottom || 1)) * (H - PB - 8);
 };
 
 const compact = (v) => {
@@ -175,5 +184,9 @@ svg {
 }
 .neg {
   color: var(--c-error);
+}
+.cut {
+  stroke: var(--c-surface, #fff);
+  stroke-width: 2.5;
 }
 </style>

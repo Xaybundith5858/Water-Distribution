@@ -56,7 +56,7 @@
           <div v-for="(it, i) in form.items" :key="it.key" class="item-row">
             <v-select v-model="it.product_id" :items="productItems" item-title="title" item-value="value" :label="req(t('sales.product'))" density="compact" hide-details="auto" class="prod" :error-messages="check.msg(`p${i}`)" />
             <v-text-field v-model="it.qty" type="number" min="1" :label="req(t('sales.qty'))" density="compact" hide-details="auto" class="small" :error-messages="check.msg(`q${i}`)" />
-            <v-text-field v-model="it.unit_cost" type="number" min="0" :label="req(t('purchases.unitCost'))" :suffix="t('common.kip')" density="compact" hide-details="auto" class="small" :error-messages="check.msg(`c${i}`)" />
+            <KipField v-model="it.unit_cost" :label="req(t('purchases.unitCost'))" :suffix="t('common.kip')" density="compact" hide-details="auto" class="small" :error-messages="check.msg(`c${i}`)" />
             <span class="num line">{{ lineTotal(it) === null ? '' : kip(lineTotal(it)) }}</span>
             <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
           </div>
@@ -130,6 +130,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';

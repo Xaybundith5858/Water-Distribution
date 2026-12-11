@@ -45,10 +45,8 @@
             <p class="text-muted hint">{{ t('tanks.adjustHint') }}</p>
             <div class="form-row">
               <v-text-field v-model.number="adj.tanks_held" type="number" min="0" :label="`${t('tanks.held')} *`" hide-details="auto" :error-messages="adjCheck.msg('tanks_held')" />
-              <v-text-field
+              <KipField
                 v-model.number="adj.deposit_balance"
-                type="number"
-                min="0"
                 :label="`${t('tanks.depositHeld')} *`"
                 :error-messages="adjCheck.msg('deposit_balance')"
                 :suffix="t('common.kip')"
@@ -63,7 +61,7 @@
                   <v-btn v-if="adjLocked" icon="mdi-pencil-outline" size="small" density="comfortable" variant="tonal" color="primary" :aria-label="t('tanks.editDeposit')" :title="t('tanks.editDeposit')" @click="adjTyped = true" />
                   <v-btn v-else icon="mdi-restore" size="small" density="comfortable" variant="text" :aria-label="t('tanks.autoDeposit')" :title="t('tanks.autoDeposit')" @click="adjUseRate" />
                 </template>
-              </v-text-field>
+              </KipField>
               <v-text-field v-model="adj.note" :label="`${t('common.note')} *`" hide-details="auto" :error-messages="adjCheck.msg('note')" />
             </div>
             <div class="panel-actions">
@@ -98,6 +96,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

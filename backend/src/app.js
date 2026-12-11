@@ -16,6 +16,10 @@ app.use((req, res, next) => {
 app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '1mb' }));
 
+// The Lao user manual (docs/manual, built by build-pdf.js): opened from the user menu, no login needed
+const manual = path.join(__dirname, '../../docs/manual/User-Manual-LO.pdf');
+app.get('/api/manual.pdf', (req, res, next) => res.sendFile(manual, { headers: { 'Cache-Control': 'no-cache' } }, (err) => err && next()));
+
 app.use('/api', routes);
 
 // Production: one process serves the built UI too, so the browser calls /api on the same origin

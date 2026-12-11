@@ -132,7 +132,7 @@
           <template v-if="action.kind === 'transfer'">
             <v-select v-model="action.from" :items="accountItems" item-title="label" item-value="id" :label="req(t('money.from'))" :error-messages="check.msg('from')" />
             <v-select v-model="action.to" :items="accountItems.filter((a) => a.id !== action.from)" item-title="label" item-value="id" :label="req(t('money.to'))" :error-messages="check.msg('to')" />
-            <v-text-field v-model.number="action.amount" type="number" min="1" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
+            <KipField v-model.number="action.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
           </template>
           <template v-else-if="action.kind === 'adjust'">
             <v-select v-model="action.account" :items="accountItems" item-title="label" item-value="id" :label="req(t('money.account'))" :error-messages="check.msg('account')" />
@@ -140,11 +140,11 @@
               <v-btn value="OPENING">{{ t('money.source.OPENING') }}</v-btn>
               <v-btn value="ADJUST">{{ t('money.source.ADJUST') }}</v-btn>
             </v-btn-toggle>
-            <v-text-field v-model.number="action.amount" type="number" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint :error-messages="check.msg('amount', fundsMsg)" />
+            <KipField signed v-model.number="action.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="action.source === 'ADJUST' ? t('money.adjustSign') : ''" persistent-hint :error-messages="check.msg('amount', fundsMsg)" />
           </template>
           <template v-else>
             <v-select v-model="action.account" :items="accountItems.filter((a) => a.type === 'CASH')" item-title="label" item-value="id" :label="req(t('money.account'))" :error-messages="check.msg('account')" />
-            <v-text-field v-model.number="action.amount" type="number" min="0" :label="req(t('money.counted'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
+            <KipField v-model.number="action.amount" :label="req(t('money.counted'))" :suffix="t('common.kip')" :error-messages="check.msg('amount')" />
           </template>
           <v-text-field v-model="action.note" :label="action.kind === 'adjust' ? req(t('common.note')) : t('common.note')" class="mt-2" :error-messages="check.msg('note')" />
         </v-card-text>
@@ -161,6 +161,7 @@
 </template>
 
 <script setup>
+import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';

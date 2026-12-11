@@ -33,7 +33,7 @@ export default {
   ux: { otherAccounts: 'บัญชีอื่น ({n})', none: 'ไม่มี', slipDeposit: 'มัดจำถัง', yes: 'ใช่', no: 'ไม่', washWhen: 'วันที่และคนล้าง', washTanks: 'ถังที่ล้าง', washOther: 'ฝาและหมายเหตุ', moneyIn: 'เงินเข้า', moneyOut: 'เงินออก', balanceNow: 'คงเหลือตอนนี้', balanceAfter: 'คงเหลือ', tanksTotal: 'รวมถัง', runs: 'เที่ยว', tanksLoaded: 'ถังขึ้นรถ', qtyIn: 'เข้า', qtyOut: 'ออก', pickProduct: 'เลือกสินค้าเพื่อดูรวมเข้า-ออก', countItems: 'รายการ', showPassword: 'แสดงรหัสผ่าน', hidePassword: 'ซ่อนรหัสผ่าน', skipToContent: 'ไปที่เนื้อหา', voidedItems: 'ไม่นับ {n} รายการที่ยกเลิก', salesBills: 'บิล', salesTotal: 'ยอดรวม', salesOwed: 'ยังค้าง', salesVoided: 'ไม่นับ {n} บิลที่ยกเลิก', recordedAt: 'บันทึกเมื่อ', more: 'ดูเพิ่ม', actions: 'เพิ่มเติม', menu: 'เปิดเมนู' },
   common: {
     exportExcel: 'ดาวน์โหลด Excel', export: 'ส่งออก', exportPdf: 'บันทึก PDF', exporting: 'กำลังเตรียมไฟล์...', nothingToExport: 'ไม่มีข้อมูลให้ดาวน์โหลด', pdfHint: 'หน้าต่างพิมพ์จะเปิด: เลือก Save as PDF หรือ Microsoft Print to PDF',
-    logout: 'ออกจากระบบ', language: 'ภาษา', loading: 'กำลังโหลด...',
+    logout: 'ออกจากระบบ', manual: 'คู่มือการใช้งาน', language: 'ภาษา', loading: 'กำลังโหลด...',
     retry: 'ลองใหม่', time: 'เวลา', done: 'ตกลง', badDate: 'วันที่ไม่ถูกต้อง (วัน/เดือน/ปี)', dateOutOfRange: 'วันที่ต้องอยู่ระหว่าง {min} ถึง {max}', reset: 'ล้าง', print: 'พิมพ์', exportCsv: 'ดาวน์โหลด CSV', showAll: 'ดูทั้งหมด {n}', showLess: 'ย่อลง',
     save: 'บันทึก', cancel: 'ยกเลิก', close: 'ปิด', add: 'เพิ่ม', edit: 'แก้ไข', remove: 'ลบรายการ', search: 'ค้นหา',
     date: 'วันที่', from: 'ตั้งแต่', to: 'ถึง', amount: 'จำนวนเงิน', note: 'หมายเหตุ', status: 'สถานะ', total: 'รวม',

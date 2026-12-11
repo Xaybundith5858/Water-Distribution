@@ -33,7 +33,7 @@ export default {
   ux: { otherAccounts: 'Other accounts ({n})', none: 'None', slipDeposit: 'Tank deposit', yes: 'Yes', no: 'No', washWhen: 'Date and washers', washTanks: 'Tanks washed', washOther: 'Caps and note', moneyIn: 'In', moneyOut: 'Out', balanceNow: 'Balance now', balanceAfter: 'Balance', tanksTotal: 'Tanks', runs: 'Trips', tanksLoaded: 'Tanks loaded', qtyIn: 'In', qtyOut: 'Out', pickProduct: 'Pick a product to see in / out totals', countItems: 'Entries', showPassword: 'Show password', hidePassword: 'Hide password', skipToContent: 'Skip to content', voidedItems: '{n} void entries not counted', salesBills: 'Bills', salesTotal: 'Total', salesOwed: 'Owing', salesVoided: '{n} void bills not counted', recordedAt: 'Recorded at', more: 'Show more', actions: 'More', menu: 'Open menu' },
   common: {
     exportExcel: 'Download Excel', export: 'Export', exportPdf: 'Save PDF', exporting: 'Preparing the file...', nothingToExport: 'Nothing to download', pdfHint: 'The print window opens: choose Save as PDF or Microsoft Print to PDF',
-    logout: 'Sign out', language: 'Language', loading: 'Loading...',
+    logout: 'Sign out', manual: 'User manual', language: 'Language', loading: 'Loading...',
     retry: 'Try again', time: 'Time', done: 'Done', badDate: 'Not a valid date (DD/MM/YYYY)', dateOutOfRange: 'Date must be between {min} and {max}', reset: 'Reset', print: 'Print', exportCsv: 'Download CSV', showAll: 'Show all {n}', showLess: 'Show less',
     save: 'Save', cancel: 'Cancel', close: 'Close', add: 'Add', edit: 'Edit', remove: 'Remove', search: 'Search',
     date: 'Date', from: 'From', to: 'To', amount: 'Amount', note: 'Note', status: 'Status', total: 'Total',

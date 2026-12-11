@@ -8,7 +8,7 @@
 //
 // Wages in a month already settled by a monthly payslip are not offered here, and a payslip leaves out the
 // wages already paid here (payrollService.washFor), so nothing is paid twice.
-const { QueryTypes } = require('sequelize');
+const { Op, QueryTypes } = require('sequelize');
 const m = require('../models');
 const v = require('../utils/validate');
 const AppError = require('../utils/AppError');
@@ -144,6 +144,11 @@ async function get(id) {
 
 async function list(query, { limit, offset }) {
   const where = {};
+  const from = v.date(query.date_from, 'date_from', { optional: true });
+  const to = v.date(query.date_to, 'date_to', { optional: true });
+  if (from || to) {
+    where.paid_at = { ...(from && { [Op.gte]: `${from} 00:00:00` }), ...(to && { [Op.lte]: `${to} 23:59:59` }) };
+  }
   if (query.employee_id) where.employee_id = v.id(query.employee_id, 'employee_id');
   if (query.status) where.status = v.oneOf(query.status, 'status', ['ACTIVE', 'VOID']);
   return WashPayment.findAndCountAll({ where, include, order: [['paid_at', 'DESC'], ['id', 'DESC']], limit, offset });
