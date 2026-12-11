@@ -72,7 +72,7 @@ export default {
   dashboard: {
     receivedSplit: 'Cash {cash} · transfer {transfer}', billsBy: '{list} bills', ch: { AGENT: 'agents {n}', WEEKEND: 'delivery {n}', VILLAGE: 'village {n}' }, depositToday: '+ tank deposits {n} (not income)', receivedFor: 'today bills {today} · old debts {old}', hintSales: 'Bills sold today, without tank deposits and opening debts · sales + deposits = paid on today bills + still owing from today · click to see the bills', hintReceived: 'All money received today, including old debts and tank deposits · click to see the payments', hintOwingToday: 'The unpaid part of the bills sold today', hintOwing: 'Unpaid bills of every customer, up to now · click to see each customer', expenseToday: 'Expenses today', emptiesBack: 'Empties back {n}', skippedWhy: 'Skipped: {list}', owingToday: 'Unpaid from today', allPaid: 'All bills paid',
     chartTitle: 'Income, expense and profit', showCharts: 'Show charts and cash/transfer', hideCharts: 'Hide charts', income: 'Income', expense: 'Expense', profit: 'Profit', vsPrev: 'vs previous period',
-    noMoney: 'No income or expense in this period', chartHint: 'Income = sales (opening debts and deposits left out). Expenses count on the day they are paid, such as wages at month end, so read the period totals first', profitPartial: 'Month not over; wages are paid at month end',
+    noMoney: 'No income or expense in this period', chartHint: 'Income = sales (opening debts and deposits left out). Expenses count on the day they are paid, such as wages at month end, so read the period totals first', profitPartial: 'Month not over; wages are paid at month end', lossDay: 'Loss day',
     range: { 7: '7 days', 30: '30 days', month: 'This month' },
     methodTitle: 'Money received: cash or transfer', cash: 'Cash', transfer: 'Transfer / QR', total: 'Total', noReceivedRange: 'No money received in this period',
     tanksTitle: "The plant's tanks", tanksAll: '{n} in all', atPlant: 'At the plant', atCustomers: 'With customers', onTrucks: 'On trucks',
@@ -435,7 +435,7 @@ export default {
   expenses: {
     subtitle: 'Money paid out, by category and by who paid',
     new: 'New expense', category: 'Category', description: 'Description', paidFrom: 'Paid from',
-    amountLak: 'Amount in kip', voidAtSource: 'Made by {doc} · open it to void there', currency: 'Paid in', foreignAmount: 'Original amount', vehicle: 'Vehicle',
+    amountLak: 'Amount in kip', voidAtSource: 'Made by {doc} · open it to void there', atSource: 'Source', currency: 'Paid in', foreignAmount: 'Original amount', vehicle: 'Vehicle',
     saved: 'Saved {no}', voidTitle: 'Void {no}',
     emptyTitle: 'No expenses in this period', emptyBody: 'Record fuel, wages paid, materials and other costs here',
   },

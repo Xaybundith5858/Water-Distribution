@@ -3,7 +3,10 @@
     <!-- Wash wages not paid yet, per washer: paid whenever the owner pays (hired by the tank, not by the month) -->
     <div class="filter-bar">
       <div class="day-field"><DateField v-model="upTo" :label="t('washPay.upTo')" :max="today" density="compact" hide-details /></div>
-      <span class="text-muted sub grow">{{ t('washPay.hint') }}<template v-if="anySplit"> · {{ t('washPay.splitNote') }}</template></span>
+      <div class="text-muted sub grow">
+        <div>{{ t('washPay.hint') }}</div>
+        <div v-if="anySplit">{{ t('washPay.splitNote') }}</div>
+      </div>
     </div>
     <ErrorState v-if="error" :message="error" class="ma-4" @retry="load()" />
     <v-data-table :headers="headers" class="compact-cards headline-cards" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="data?.people || []" :loading="loading" :items-per-page="-1" density="comfortable" hide-default-footer>

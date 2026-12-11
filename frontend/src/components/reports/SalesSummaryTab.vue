@@ -41,7 +41,7 @@
               <th class="num sortable" @click="cs.by('bills')">{{ t('reports.bills') }} <v-icon :icon="cs.icon('bills')" size="14" /></th>
               <th class="num sortable" @click="cs.by('fill_out')">{{ t('reports.fillOut') }} <v-icon :icon="cs.icon('fill_out')" size="14" /></th>
               <th class="num">{{ t('reports.bonus') }}</th>
-              <th class="num">{{ t('reports.gift') }}</th>
+              <th v-if="hasGift" class="num">{{ t('reports.gift') }}</th>
               <th class="num sortable" @click="cs.by('revenue')">{{ t('reports.revenue') }} <v-icon :icon="cs.icon('revenue')" size="14" /></th>
               <th class="num sortable" @click="cs.by('owing')">{{ t('reports.owing') }} <v-icon :icon="cs.icon('owing')" size="14" /></th>
             </tr>
@@ -52,7 +52,7 @@
               <td class="num">{{ qty(c.bills) }}</td>
               <td class="num">{{ c.fill_out ? qty(c.fill_out) : '' }}</td>
               <td class="num">{{ c.fill_bonus ? qty(c.fill_bonus) : '' }}</td>
-              <td class="num">{{ c.gift ? qty(c.gift) : '' }}</td>
+              <td v-if="hasGift" class="num">{{ c.gift ? qty(c.gift) : '' }}</td>
               <td class="num">{{ kip(c.revenue) }}</td>
               <td class="num" :class="{ 'text-error': c.owing > 0 }">{{ c.owing ? kip(c.owing) : '' }}</td>
             </tr>
@@ -63,7 +63,7 @@
               <td class="num">{{ qty(data.totals.bills) }}</td>
               <td class="num">{{ qty(data.totals.fill_out) }}</td>
               <td class="num">{{ data.totals.fill_bonus ? qty(data.totals.fill_bonus) : '' }}</td>
-              <td class="num">{{ data.totals.gift ? qty(data.totals.gift) : '' }}</td>
+              <td v-if="hasGift" class="num">{{ data.totals.gift ? qty(data.totals.gift) : '' }}</td>
               <td class="num">{{ kip(data.totals.revenue) }}</td>
               <td class="num">{{ data.totals.owing ? kip(data.totals.owing) : '' }}</td>
             </tr>
@@ -77,7 +77,7 @@
         </template>
         <v-table v-card-table density="compact">
           <thead>
-            <tr><th>{{ t('common.date') }}</th><th class="num">{{ t('reports.bills') }}</th><th class="num">{{ t('reports.fillOut') }}</th><th class="num">{{ t('reports.bonus') }}</th><th class="num">{{ t('reports.gift') }}</th><th class="num">{{ t('reports.revenue') }}</th><th class="num">{{ t('reports.owing') }}</th></tr>
+            <tr><th>{{ t('common.date') }}</th><th class="num">{{ t('reports.bills') }}</th><th class="num">{{ t('reports.fillOut') }}</th><th class="num">{{ t('reports.bonus') }}</th><th v-if="hasGift" class="num">{{ t('reports.gift') }}</th><th class="num">{{ t('reports.revenue') }}</th><th class="num">{{ t('reports.owing') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="d in days.shown.value" :key="d.date">
@@ -85,7 +85,7 @@
               <td class="num">{{ qty(d.bills) }}</td>
               <td class="num">{{ d.fill_out ? qty(d.fill_out) : '' }}</td>
               <td class="num">{{ d.fill_bonus ? qty(d.fill_bonus) : '' }}</td>
-              <td class="num">{{ d.gift ? qty(d.gift) : '' }}</td>
+              <td v-if="hasGift" class="num">{{ d.gift ? qty(d.gift) : '' }}</td>
               <td class="num">{{ kip(d.revenue) }}</td>
               <td class="num" :class="{ 'text-error': d.owing > 0 }">{{ d.owing ? kip(d.owing) : '' }}</td>
             </tr>
@@ -96,7 +96,7 @@
               <td class="num">{{ qty(data.totals.bills) }}</td>
               <td class="num">{{ qty(data.totals.fill_out) }}</td>
               <td class="num">{{ data.totals.fill_bonus ? qty(data.totals.fill_bonus) : '' }}</td>
-              <td class="num">{{ data.totals.gift ? qty(data.totals.gift) : '' }}</td>
+              <td v-if="hasGift" class="num">{{ data.totals.gift ? qty(data.totals.gift) : '' }}</td>
               <td class="num">{{ kip(data.totals.revenue) }}</td>
               <td class="num">{{ data.totals.owing ? kip(data.totals.owing) : '' }}</td>
             </tr>
@@ -151,6 +151,8 @@ const channelBars = computed(() => data.value.channels.map((c) => ({ key: c.chan
 
 const custRows = computed(() => data.value?.customers || []);
 const cs = useSort(custRows);
+// the free-tank column shows only when the range has any (the Excel/CSV keeps it)
+const hasGift = computed(() => !!data.value?.totals.gift);
 const cust = useLimit(cs.sorted);
 // newest day first, so today is always in the first rows even before "show all"
 const days = useLimit(computed(() => [...(data.value?.days || [])].reverse()));

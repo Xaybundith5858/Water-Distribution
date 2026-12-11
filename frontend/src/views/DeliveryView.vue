@@ -46,6 +46,8 @@
         </template>
         <template #item.progress="{ item }">
           <span class="num">{{ item.stop_counts.delivered }} / {{ item.stop_counts.total }}</span>
+          <!-- the same progress bar as the run page: delivered out of all stops -->
+          <v-progress-linear v-if="item.stop_counts.total" :model-value="(item.stop_counts.delivered / item.stop_counts.total) * 100" color="success" bg-color="#d9e0e8" bg-opacity="1" height="4" rounded class="run-bar" :aria-label="`${item.stop_counts.delivered} / ${item.stop_counts.total}`" />
           <div v-if="item.stop_counts.skipped || item.stop_counts.carried" class="cell-sub">
             <span v-if="item.stop_counts.skipped">{{ t('status.SKIPPED') }} {{ item.stop_counts.skipped }}</span>
             <span v-if="item.stop_counts.skipped && item.stop_counts.carried"> · </span>
@@ -122,3 +124,13 @@ function onSaved(run) {
   router.push(`/delivery/${run.id}`);
 }
 </script>
+
+<style scoped>
+.run-bar {
+  width: 72px;
+  margin: 4px 0 0 auto;
+}
+.range-hint {
+  align-self: center;
+}
+</style>

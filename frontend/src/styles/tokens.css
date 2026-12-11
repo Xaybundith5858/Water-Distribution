@@ -55,6 +55,7 @@
   --c-chart-income: #3478c6;
   --c-chart-expense: #e05d4f;
   --c-chart-profit: #16a34a;
+  --c-chart-loss: #8c1d18; /* dark red with stripes: never mistaken for the expense bar */
   --c-chart-cash: #2f9e6e;
   --c-chart-transfer: #3b74c4;
   --c-chart-truck: #e3a857;

@@ -1,6 +1,12 @@
 <template>
   <div ref="root" class="money-chart" role="img" :aria-label="label">
     <svg :width="width" :height="H" :viewBox="`0 0 ${width} ${H}`" @mousemove="hover" @mouseleave="active = null" @click="hover">
+      <defs>
+        <pattern id="mc-loss" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="5" height="5" class="loss-bg" />
+          <line x1="0" y1="0" x2="0" y2="5" class="loss-line" />
+        </pattern>
+      </defs>
       <g v-for="tk in ticks" :key="tk">
         <line :x1="PL" :x2="width - PR" :y1="y(tk)" :y2="y(tk)" :class="tk === 0 ? 'axis' : 'grid'" />
         <text :x="PL - 6" :y="y(tk) + 4" class="tick" text-anchor="end">{{ compact(tk) }}</text>
@@ -137,7 +143,14 @@ svg {
   fill: var(--c-chart-profit);
 }
 .loss {
-  fill: var(--c-error);
+  fill: url(#mc-loss);
+}
+.loss-bg {
+  fill: var(--c-chart-loss);
+}
+.loss-line {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 2;
 }
 .tip {
   position: absolute;
@@ -181,7 +194,7 @@ svg {
   background: var(--c-chart-profit);
 }
 .sw.loss {
-  background: var(--c-error);
+  background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, #b9504a 3px 5px);
 }
 .neg {
   color: var(--c-error);

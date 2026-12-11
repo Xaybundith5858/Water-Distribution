@@ -82,6 +82,8 @@
               <span class="tot-lbl"><span class="sw pro" />{{ t('dashboard.profit') }}</span>
               <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0 && !monthOpen, soft: (profit?.profit ?? 0) < 0 && monthOpen, pos: (profit?.profit ?? 0) > 0 }">{{ kip(profit?.profit ?? 0) }}</span>
               <span v-if="(profit?.profit ?? 0) < 0 && monthOpen" class="tot-sub">{{ t('dashboard.profitPartial') }}</span>
+              <!-- a loss day is drawn below 0 in striped dark red, unlike the expense bar -->
+              <span v-if="hasLossDay" class="tot-sub loss-key"><span class="sw loss" />{{ t('dashboard.lossDay') }}</span>
             </div>
           </div>
           <div class="chart-box">
@@ -122,7 +124,8 @@
           <h2>{{ t('prep.title') }}</h2>
           <span class="prep-verdict" :class="`tone-${verdict.tone}`"><v-icon :icon="verdict.icon" size="18" />{{ verdict.text }}</span>
         </div>
-        <div class="prep-grid">
+        <!-- "what runs usually take" shows only once there are past runs; until then three cells fill the row -->
+        <div class="prep-grid" :class="{ three: !prep.usual }">
           <div class="prep-cell">
             <span class="prep-label">{{ t('fullTanks.ready') }}</span>
             <b class="num prep-big" :class="{ neg: prep.full.counted && prep.full.qty < 0 }">{{ prep.full.counted ? qty(prep.full.qty) : '—' }}</b>
@@ -140,7 +143,7 @@
             <b class="num prep-big">{{ qty(prep.waiting.stops) }} <small>{{ t('prep.stopsUnit') }}</small></b>
             <span class="prep-sub text-muted">{{ prep.waiting.tanks ? t('prep.waitTanks', { n: qty(prep.waiting.tanks) }) : prep.waiting.stops ? t('prep.waitNoQty') : t('prep.waitNone') }}</span>
           </component>
-          <div class="prep-cell">
+          <div v-if="prep.usual" class="prep-cell">
             <span class="prep-label">{{ t('prep.usual') }}</span>
             <b class="num prep-big">{{ prep.usual ? `~${qty(prep.usual.tanks)}` : '—' }}</b>
             <span class="prep-sub text-muted">{{ prep.usual ? t('prep.usualSub', { n: prep.usual.days }) : t('prep.noUsual') }}</span>
@@ -376,6 +379,7 @@ const pctChange = (now, before) => (now && before ? { up: now >= before, pct: Ma
 // Change against the day before; only when both days had sales, so a first sale is not "+100%"
 const delta = computed(() => pctChange(money.value?.revenue, prevMoney.value?.revenue));
 const incomeDelta = computed(() => pctChange(profit.value?.revenue, prevProfit.value?.revenue));
+const hasLossDay = computed(() => !!profit.value?.by_day.some((d) => d.profit < 0));
 const hasMoneyInRange = computed(() => !!profit.value?.by_day.some((d) => d.revenue || d.expenses));
 
 // The chosen range ends on the chosen day; the previous range has the same length just before it
@@ -645,6 +649,8 @@ a.prep-sub,
 .sw.inc { background: var(--c-chart-income); }
 .sw.exp { background: var(--c-chart-expense); }
 .sw.pro { background: var(--c-chart-profit); }
+.sw.loss { background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, #b9504a 3px 5px); }
+.loss-key { display: inline-flex; align-items: center; gap: 4px; }
 .chart-box {
   position: relative;
   padding: var(--sp-3) var(--sp-4) 0;
@@ -846,6 +852,9 @@ a.kv:hover b { text-decoration: underline; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--c-border);
 }
+.prep-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .prep-cell {
   display: flex;
   flex-direction: column;
@@ -922,6 +931,9 @@ a.kv:hover b { text-decoration: underline; }
   }
   .prep-cell:nth-child(n + 3) {
     border-top: 1px solid var(--c-border);
+  }
+  .prep-grid.three .prep-cell:nth-child(3) {
+    grid-column: 1 / -1;
   }
 }
 .tone-error { background: var(--c-error-soft); color: var(--c-error); }
