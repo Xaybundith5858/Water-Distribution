@@ -91,6 +91,7 @@ import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
+import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, req } from '@/utils/format';
@@ -137,20 +138,14 @@ const error = ref('');
 
 // The account last used is remembered on this device only. Cash and transfers may land in the same
 // account, so every active account is offered whatever the method.
-const ACC_KEY = 'delivery.account';
-const remembered = () => {
-  try {
-    return Number(localStorage.getItem(ACC_KEY)) || null;
-  } catch {
-    return null;
-  }
-};
 const accountItems = computed(() => accounts.items.value);
+// Same rule as every payment: the driver's own cash account for cash, the shop's bank account for a transfer
+// (several banks: the driver picks). A pick that still fits the way of paying is kept.
+const myEmployee = auth.user?.employee?.id ?? null;
 function pickAccount() {
   const list = accountItems.value;
-  if (list.some((a) => a.id === accountId.value)) return;
-  const last = remembered();
-  accountId.value = list.find((a) => a.id === last)?.id ?? list[0]?.id ?? null;
+  if (accountId.value && fitsMethod(list, accountId.value, payMode.value)) return;
+  accountId.value = accountForMethod(list, payMode.value, myEmployee);
 }
 
 watch(() => props.stop, (stop) => {
@@ -174,7 +169,7 @@ watch(() => props.stop, (stop) => {
 watch(waterProducts, (list) => {
   if (!water.product_id && list.length) water.product_id = list[0].id;
 });
-watch(accountItems, pickAccount);
+watch([accountItems, payMode], pickAccount);
 watch(() => water.qty, (n) => {
   const planned = props.stop?.qty_planned;
   if (!owedTouched.value && planned && Number.isInteger(n)) owed.value = Math.max(0, planned - n);
@@ -279,13 +274,6 @@ async function save() {
   if (paying.value) body.payment = { method: payMode.value, money_account_id: accountId.value, amount: amount.value };
   try {
     const run = await api(`/delivery/runs/${props.run.id}/stops/${props.stop.id}/deliver`, { method: 'POST', body });
-    if (paying.value) {
-      try {
-        localStorage.setItem(ACC_KEY, String(accountId.value));
-      } catch {
-        // a private window keeps no memory; the first account is picked next time
-      }
-    }
     emit('saved', run);
   } catch (err) {
     error.value = toMessage(err);

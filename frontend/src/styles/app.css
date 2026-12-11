@@ -967,6 +967,16 @@ tr:hover .row-act.v-btn,
 .src-link:focus-visible {
   text-decoration: underline;
 }
+@media (max-width: 600px) {
+  .src-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    min-width: 44px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
 
 /* a short phrase that must not split (Lao breaks inside words when space is tight) */
 .nobr {

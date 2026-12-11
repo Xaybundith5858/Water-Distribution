@@ -91,6 +91,9 @@
         <v-data-table :headers="wageHeaders" :items="wages.rows" :loading="wages.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.share_qty_x100="{ value }"><span class="num">{{ shareTanks(value) }}</span></template>
           <template #item.wage_amount="{ value }"><span class="num">{{ kip(value) }}</span></template>
+          <template v-if="wages.rows.length" #body.append>
+            <tr class="foot"><td colspan="3">{{ t('common.total') }}</td><td class="text-end num">{{ kip(wages.rows.reduce((s, r) => s + Number(r.wage_amount || 0), 0)) }}</td></tr>
+          </template>
           <template #no-data>
             <EmptyState icon="mdi-account-cash-outline" :title="t('production.wagesEmpty')" :body="t('production.wagesEmptyBody')" />
           </template>

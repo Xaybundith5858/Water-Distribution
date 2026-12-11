@@ -155,7 +155,8 @@ const headers = computed(() => [
   { title: t('common.date'), key: 'intake_date', sortable: false },
   { title: t('customers.agent'), key: 'customer', sortable: false },
   { title: t('intake.qty'), key: 'qty', align: 'end', sortable: false },
-  { title: t('common.status'), key: 'status', sortable: false },
+  // a column of empty cells says nothing: shown only when the page has a voided intake
+  ...(list.rows.value.some((r) => r.status !== 'ACTIVE') ? [{ title: t('common.status'), key: 'status', sortable: false }] : []),
 ]);
 
 // Stored per agent on the chosen day

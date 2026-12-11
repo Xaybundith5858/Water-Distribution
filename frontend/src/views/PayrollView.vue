@@ -47,11 +47,11 @@
               <StatusChip v-else value="PENDING" :text="t('payroll.unpaid')" />
             </template>
             <template #item.actions="{ item }">
-              <span v-if="item.payroll" class="row-acts"><RowAction :icon="ICON.void" :tip="t('common.void')" danger label-on-phone @click="voidTarget = item" /></span>
+              <span v-if="item.payroll" class="row-acts"><RowAction :icon="ICON.void" :tip="t('common.void')" danger labelled label-on-phone @click="voidTarget = item" /></span>
               <span v-else-if="item.net_amount < 0" class="text-warning sub">{{ t('payroll.overAdvanced') }}</span>
               <!-- Wash pay with no salary or advance is paid on the wash tab, so the same money has one place to pay it -->
               <v-btn v-else-if="washOnly(item)" size="small" variant="tonal" color="primary" append-icon="mdi-arrow-right" @click="tab = 'wash'">{{ t('payroll.payAtWash') }}</v-btn>
-              <v-btn v-else size="small" variant="flat" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
+              <v-btn v-else size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('payroll.pay') }}</v-btn>
             </template>
             <template #no-data>
               <EmptyState icon="mdi-account-cash-outline" :title="t('payroll.emptyTitle')" :body="t('payroll.emptyBody')" />
@@ -94,7 +94,7 @@
               <v-chip v-else size="small" variant="tonal" color="warning">{{ t('payroll.open') }}</v-chip>
             </template>
             <template #item.actions="{ item }">
-              <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && !item.payroll_id" :icon="ICON.void" :tip="t('common.void')" danger label-on-phone @click="advVoidTarget = item" /></span>
+              <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE' && !item.payroll_id" :icon="ICON.void" :tip="t('common.void')" danger labelled label-on-phone @click="advVoidTarget = item" /></span>
             </template>
             <template #no-data>
               <EmptyState icon="mdi-cash-minus" :title="t('payroll.advEmptyTitle')" :body="t('payroll.advEmptyBody')" />

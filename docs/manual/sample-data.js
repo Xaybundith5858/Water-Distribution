@@ -296,7 +296,7 @@ const pick = (a, b) => a + Math.floor(rnd() * (b - a + 1));
     if (wd === 6 && d !== today) {
       const unpaid = await get(`/wash-pay/unpaid?up_to=${addDays(d, -1)}`);
       for (const r of unpaid.people) {
-        if (r.amount > 0) await post('/wash-pay', { employee_id: r.employee_id, money_account_id: A.tim.id, paid_on: d, up_to: addDays(d, -1), expected_amount: r.amount });
+        if (r.pay_amount > 0) await post('/wash-pay', { employee_id: r.employee_id, money_account_id: A.tim.id, paid_on: d, up_to: addDays(d, -1), expected_amount: r.pay_amount });
       }
     }
     // Evening cash count, now and then

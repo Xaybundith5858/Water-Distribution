@@ -40,7 +40,7 @@
           <tbody>
             <tr v-for="c in srt.sorted.value" :key="c.customer_id">
               <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
-              <td class="text-muted">{{ c.village || '' }}</td>
+              <td class="text-muted nobr">{{ c.village || '' }}</td>
               <td class="num strong">{{ c.held ? qty(c.held) : '' }}</td>
               <td class="num">{{ c.out ? qty(c.out) : '' }}</td>
               <td class="num">{{ c.returned ? qty(c.returned) : '' }}</td>

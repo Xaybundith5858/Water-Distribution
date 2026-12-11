@@ -19,15 +19,20 @@
         <div class="text-muted sub">{{ t('washPay.records', { n: item.batches }) }}</div>
       </template>
       <template #item.qty_x100="{ item }"><span class="num">{{ share(item.qty_x100) }}</span></template>
-      <template #item.amount="{ item }"><strong class="num">{{ kip(item.amount) }}</strong></template>
+      <!-- what is paid now (whole thousands); the exact wages and the carried kip under it when they differ -->
+      <template #item.amount="{ item }">
+        <strong class="num">{{ kip(item.pay_amount) }}</strong>
+        <div v-if="item.carry_out" class="text-muted sub num">{{ t('washPay.carrySub', { wages: kip(item.amount + item.carry_in), carry: kip(item.carry_out) }) }}</div>
+      </template>
       <template #item.actions="{ item }">
-        <v-btn size="small" variant="flat" color="primary" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>
+        <v-btn v-if="item.pay_amount" size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>
+        <span v-else class="text-muted sub">{{ t('washPay.underUnit') }}</span>
       </template>
       <template #no-data>
         <EmptyState icon="mdi-water-check-outline" :title="t('washPay.emptyTitle')" :body="t('washPay.emptyBody')" />
       </template>
       <template v-if="data?.people.length" #body.append>
-        <tr class="foot"><td colspan="3">{{ t('common.total') }}</td><td class="text-end num">{{ kip(data.total) }}</td><td /></tr>
+        <tr class="foot"><td colspan="3">{{ t('common.total') }}</td><td class="text-end num">{{ kip(data.pay_total) }}</td><td /></tr>
       </template>
     </v-data-table>
 
@@ -65,9 +70,9 @@
       </template>
       <template #item.account="{ item }">{{ item.account?.name }}</template>
       <!-- a voided payment is marked at its amount, so there is no status column that stays empty -->
-      <template #item.amount="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
+      <template #item.amount="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(paidOf(item)) }}</span></template>
       <template #item.actions="{ item }">
-        <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger label-on-phone @click="voidTarget = item" /></span>
+        <span class="row-acts"><RowAction v-if="item.status === 'ACTIVE'" :icon="ICON.void" :tip="t('common.void')" danger labelled label-on-phone @click="voidTarget = item" /></span>
       </template>
       <template #no-data>
         <EmptyState icon="mdi-history" :title="t('washPay.histEmpty')" :body="t('washPay.histEmptyBody')" />
@@ -82,8 +87,12 @@
           <v-alert v-if="payError" type="error" density="compact" class="mb-3">{{ payError }}</v-alert>
           <div class="lines">
             <div class="line"><span>{{ t('washPay.washed', { n: share(payRow.qty_x100) }) }}</span><span class="text-muted">{{ t('washPay.records', { n: payRow.batches }) }}</span></div>
-            <div class="line total"><span>{{ t('washPay.amount') }}</span><span class="num">{{ kip(payRow.amount) }} {{ t('common.kip') }}</span></div>
+            <div class="line"><span>{{ t('washPay.wagesLine') }}</span><span class="num">{{ kip(payRow.amount) }}</span></div>
+            <div v-if="payRow.carry_in" class="line"><span>+ {{ t('washPay.carryIn') }}</span><span class="num">{{ kip(payRow.carry_in) }}</span></div>
+            <div v-if="payRow.carry_out" class="line"><span>− {{ t('washPay.carryOut') }}</span><span class="num">{{ kip(payRow.carry_out) }}</span></div>
+            <div class="line total"><span>{{ t('washPay.payNow') }}</span><span class="num">{{ kip(payRow.pay_amount) }} {{ t('common.kip') }}</span></div>
           </div>
+          <p class="text-muted sub mb-3">{{ t('washPay.roundNote') }}</p>
           <v-alert v-if="fundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ fundsMsg }}</v-alert>
           <div class="grid-2">
             <DateField v-model="form.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="check.msg('paid_on')" />
@@ -95,7 +104,7 @@
           <span class="req-note">{{ t('check.requiredNote') }}</span>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="payOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(pay)">{{ t('washPay.payBtn', { n: kip(payRow.amount) }) }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(pay)">{{ t('washPay.payBtn', { n: kip(payRow.pay_amount) }) }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -164,13 +173,15 @@ const headers = computed(() => mobileKeep([
 ], ['nickname', 'days', 'amount'], { amount: 'amount' }));
 
 // Washers are paid every week or two, so the history opens on the last 30 days (a 7-day view would often be empty)
+// money that left the account: wages + kip carried in − kip carried to the next payment (whole thousands)
+const paidOf = (p) => Number(p.amount) + Number(p.carry_in || 0) - Number(p.carry_out || 0);
 const list = useList('/wash-pay', { date_from: addDays(today, -29), date_to: today });
 
 // Strip above the table: every wash payment (void ones not counted)
 const listSum = useListSum(list, '/wash-pay', (rows) => {
   const live = rows.filter((r) => r.status !== 'VOID');
   const add = (k) => live.reduce((a, r) => a + Number(r[k] || 0), 0);
-  return { count: live.length, voided: rows.length - live.length, total: add('amount') };
+  return { count: live.length, voided: rows.length - live.length, total: live.reduce((a, r) => a + paidOf(r), 0) };
 });
 onMounted(list.load);
 const histHeaders = computed(() => mobileKeep([
@@ -195,7 +206,7 @@ function openPay(row) {
   payOpen.value = true;
 }
 const shortOf = useFunds();
-const fundsMsg = computed(() => (payRow.value ? shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), payRow.value.amount) : ''));
+const fundsMsg = computed(() => (payRow.value ? shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), payRow.value.pay_amount) : ''));
 const check = useFormCheck(() => ({
   paid_on: need(form.paid_on),
   money_account_id: need(form.money_account_id),
@@ -207,10 +218,10 @@ async function pay() {
   try {
     const p = await api('/wash-pay', {
       method: 'POST',
-      body: { employee_id: payRow.value.employee_id, money_account_id: form.money_account_id, paid_on: form.paid_on, up_to: upTo.value, expected_amount: payRow.value.amount, note: form.note || undefined },
+      body: { employee_id: payRow.value.employee_id, money_account_id: form.money_account_id, paid_on: form.paid_on, up_to: upTo.value, expected_amount: payRow.value.pay_amount, note: form.note || undefined },
     });
     payOpen.value = false;
-    notify.success(t('washPay.paid', { no: p.payment_no, name: payRow.value.nickname, n: kip(p.amount) }));
+    notify.success(t('washPay.paid', { no: p.payment_no, name: payRow.value.nickname, n: kip(paidOf(p)) }));
     changed();
   } catch (err) {
     payError.value = toMessage(err);

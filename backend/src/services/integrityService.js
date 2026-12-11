@@ -111,15 +111,16 @@ const CHECKS = {
       FROM production_batches b JOIN production_workers w ON w.batch_id = b.id
       JOIN production_lines l ON l.batch_id = b.id AND l.employee_id = w.employee_id
      GROUP BY b.id, b.batch_no, w.employee_id, w.share_qty_x100 HAVING w.share_qty_x100 <> COALESCE(SUM(l.qty), 0) * 100`,
-  // A wash payment paid exactly the wages it marked and booked them as one expense; a voided one marks nothing
+  // A wash payment marked exactly its wages and booked wages + carried in - carried out as one expense
+  // (paid in whole thousands); a voided one marks nothing
   wash_payments: `
     SELECT * FROM (
-      SELECT p.id, p.payment_no, p.status, p.amount, p.qty_x100,
+      SELECT p.id, p.payment_no, p.status, p.amount, p.carry_in, p.carry_out, p.qty_x100,
              COALESCE((SELECT SUM(w.wage_amount) FROM production_workers w WHERE w.wash_payment_id = p.id), 0) AS wages,
              COALESCE((SELECT SUM(w.share_qty_x100) FROM production_workers w WHERE w.wash_payment_id = p.id), 0) AS shares,
              COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.wash_payment_id = p.id AND e.status = 'ACTIVE'), 0) AS expensed
         FROM wash_payments p) x
-     WHERE (x.status = 'ACTIVE' AND (x.wages <> x.amount OR x.shares <> x.qty_x100 OR x.expensed <> x.amount))
+     WHERE (x.status = 'ACTIVE' AND (x.wages <> x.amount OR x.shares <> x.qty_x100 OR x.expensed <> x.amount + x.carry_in - x.carry_out OR (x.amount + x.carry_in - x.carry_out) % 1000 <> 0))
         OR (x.status = 'VOID' AND (x.wages <> 0 OR x.expensed <> 0))`,
   // What each document moved in the tank ledger = what it says now (a voided one nets to zero).
   // Intakes and wash records since 2026-11-10 must have rows; runs and bills are checked once they have rows

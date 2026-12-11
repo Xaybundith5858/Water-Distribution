@@ -8,6 +8,10 @@
 //
 // Wages in a month already settled by a monthly payslip are not offered here, and a payslip leaves out the
 // wages already paid here (payrollService.washFor), so nothing is paid twice.
+//
+// Whole thousands (owner, 2026-12-11): a payment pays the wages + what the person's last payment carried, rounded
+// down to 1,000 kip; the rest (under 1,000) is carried to the next payment. Nobody loses a kip.
+//   ໜ່ອຍ 517,002 unpaid, nothing carried -> pays 517,000, carries 2. Next: 300,000 + 2 -> pays 300,000, carries 2.
 const { Op, QueryTypes } = require('sequelize');
 const m = require('../models');
 const v = require('../utils/validate');
@@ -17,6 +21,7 @@ const ledger = require('./ledgerService');
 const docNo = require('./documentNumberService');
 
 const { sequelize, WashPayment, ProductionWorker, Employee, Expense, ExpenseCategory, MoneyAccount } = m;
+const PAY_UNIT = 1000;
 const vientianeDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(d);
 const n = (x) => Number(x || 0);
 
@@ -36,11 +41,32 @@ async function unpaid(query) {
       ORDER BY e.code`,
     { replacements: { upTo }, type: QueryTypes.SELECT },
   );
-  const people = rows.map((r) => ({
-    employee_id: r.employee_id, code: r.code, nickname: r.nickname, batches: n(r.batches),
-    first_date: r.first_date, last_date: r.last_date, qty_x100: n(r.qty_x100), amount: n(r.amount),
-  }));
-  return { up_to: upTo, people, total: people.reduce((s, p) => s + p.amount, 0) };
+  const carries = await carryByEmployee(rows.map((r) => r.employee_id));
+  const people = rows.map((r) => {
+    const amount = n(r.amount);
+    const carry = carries.get(r.employee_id) || 0;
+    const { pay, carryOut } = rounded(amount + carry);
+    return {
+      employee_id: r.employee_id, code: r.code, nickname: r.nickname, batches: n(r.batches),
+      first_date: r.first_date, last_date: r.last_date, qty_x100: n(r.qty_x100), amount,
+      carry_in: carry, pay_amount: pay, carry_out: carryOut,
+    };
+  });
+  return { up_to: upTo, people, total: people.reduce((s, p) => s + p.amount, 0), pay_total: people.reduce((s, p) => s + p.pay_amount, 0) };
+}
+
+// Paid in whole thousands; the rest waits for the next payment
+const rounded = (total) => ({ pay: Math.floor(total / PAY_UNIT) * PAY_UNIT, carryOut: total % PAY_UNIT });
+
+// Kip each person has waiting from earlier payments: carried out minus carried in, over payments not voided
+async function carryByEmployee(ids, t) {
+  if (!ids.length) return new Map();
+  const rows = await sequelize.query(
+    `SELECT employee_id, SUM(carry_out) - SUM(carry_in) AS carry FROM wash_payments
+      WHERE status = 'ACTIVE' AND employee_id IN (:ids) GROUP BY employee_id`,
+    { replacements: { ids }, type: QueryTypes.SELECT, transaction: t },
+  );
+  return new Map(rows.map((r) => [r.employee_id, n(r.carry)]));
 }
 
 // One person's unpaid wash records (to see what a payment would cover)
@@ -74,13 +100,17 @@ async function pay(body, ctx) {
     const amount = rows.reduce((s, r) => s + n(r.wage_amount), 0);
     const qtyX100 = rows.reduce((s, r) => s + n(r.share_qty_x100), 0);
     if (!amount) throw AppError.conflict('Nothing to pay: no unpaid wash wages', { code: 'NOTHING_TO_PAY' });
-    if (expected != null && expected !== amount) throw AppError.conflict('The unpaid amount changed: look again before paying', { code: 'AMOUNT_CHANGED', amount });
+    const carryIn = (await carryByEmployee([emp.id], t)).get(emp.id) || 0;
+    const { pay: paid, carryOut } = rounded(amount + carryIn);
+    if (!paid) throw AppError.conflict(`Under ${PAY_UNIT} kip to pay: wait for more wash wages`, { code: 'UNDER_PAY_UNIT', amount: amount + carryIn });
+    // expected_amount is what the screen showed as the payment (wages + carry, rounded)
+    if (expected != null && expected !== paid) throw AppError.conflict('The unpaid amount changed: look again before paying', { code: 'AMOUNT_CHANGED', amount: paid });
     const account = await MoneyAccount.findByPk(accountId, { transaction: t });
     if (!account || !account.is_active) throw AppError.badRequest('money_account_id: not found or inactive', { field: 'money_account_id' });
 
     const no = await docNo.next('WP', t, paidAt);
     const payment = await WashPayment.create({
-      payment_no: no, employee_id: emp.id, paid_at: paidAt, up_to: upTo, qty_x100: qtyX100, amount,
+      payment_no: no, employee_id: emp.id, paid_at: paidAt, up_to: upTo, qty_x100: qtyX100, amount, carry_in: carryIn, carry_out: carryOut,
       money_account_id: account.id, status: 'ACTIVE', note, created_by: ctx.user.id,
     }, { transaction: t });
     await ProductionWorker.update({ wash_payment_id: payment.id }, { where: { id: rows.map((r) => r.id) }, transaction: t });
@@ -88,11 +118,11 @@ async function pay(body, ctx) {
     if (!cat) throw AppError.badRequest('Expense category WASH is missing');
     const expNo = await docNo.next('EX', t, paidAt);
     const exp = await Expense.create({
-      expense_no: expNo, expense_date: paidOn, category_id: cat.id, amount, currency: 'LAK', money_account_id: account.id,
+      expense_no: expNo, expense_date: paidOn, category_id: cat.id, amount: paid, currency: 'LAK', money_account_id: account.id,
       employee_id: emp.id, wash_payment_id: payment.id, description: `${no} ${emp.nickname} ${rows[0].batch_date}..${rows[rows.length - 1].batch_date}`.slice(0, 255),
       status: 'ACTIVE', created_by: ctx.user.id,
     }, { transaction: t });
-    await ledger.moveMoney(t, ctx, { accountId: account.id, amount: -amount, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: `${expNo} ${no}`, movedAt: paidAt });
+    await ledger.moveMoney(t, ctx, { accountId: account.id, amount: -paid, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: `${expNo} ${no}`, movedAt: paidAt });
     await audit.log(ctx, { action: 'CREATE', table: 'wash_payments', recordId: payment.id, after: { ...payment.get({ plain: true }), workers: rows.map((r) => r.id) } }, t);
     return payment.id;
   });
@@ -113,6 +143,11 @@ async function voidPayment(id, body, ctx) {
       { replacements: { id: p.id }, type: QueryTypes.SELECT, transaction: t },
     );
     if (n(settled)) throw AppError.conflict('A monthly payslip covers that month now: void the payslip first', { code: 'PAYROLL_PAID' });
+    // Its carried kip went into a later payment: void that one first, or the person would be owed twice
+    if (n(p.carry_out)) {
+      const later = await WashPayment.findOne({ where: { employee_id: p.employee_id, status: 'ACTIVE', carry_in: { [Op.gt]: 0 }, id: { [Op.gt]: p.id } }, transaction: t });
+      if (later) throw AppError.conflict(`Its carried kip is in ${later.payment_no}: void that one first`, { code: 'CARRY_USED', payment_no: later.payment_no });
+    }
     const before = p.get({ plain: true });
     const expenses = await Expense.findAll({ where: { wash_payment_id: p.id, status: 'ACTIVE' }, transaction: t, lock: t.LOCK.UPDATE });
     for (const exp of expenses) {

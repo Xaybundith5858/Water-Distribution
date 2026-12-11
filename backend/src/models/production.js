@@ -41,6 +41,8 @@ module.exports = (sequelize) => {
     up_to: { type: DataTypes.DATEONLY, allowNull: false },
     qty_x100: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     amount: money(),
+    carry_in: money(),
+    carry_out: money(),
     money_account_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     status: { ...enumOf('ACTIVE', 'VOID'), defaultValue: 'ACTIVE' },
     void_reason: DataTypes.STRING(255),

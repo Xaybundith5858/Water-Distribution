@@ -139,4 +139,52 @@ describe('wash by owner and wash pay', () => {
     assert.equal(slip.body.wash_amount, 80 * rate);
     assert.equal((await admin.get(`/wash-pay/unpaid?up_to=${D2}`)).body.people.find((p) => p.employee_id === mon.id), undefined);
   });
+
+  // Owner 2026-12-11: pay in whole thousands, the kip under 1,000 waits for the next payment
+  test('wash pay rounds down to 1,000 and carries the rest to the next payment', async () => {
+    const rate = (await models.CompanySetting.findOne()).wash_rate;
+    assert.equal(rate, 1000, 'this test reads the numbers at 1,000 a tank');
+    const team = [];
+    for (const name of ['ກ (wp)', 'ຂ (wp)', 'ຄ (wp)']) team.push((await admin.post('/master/employees', { nickname: name, is_washer: true })).body);
+    const [ka] = team;
+    const wash = async (date, qty) => {
+      const res = await admin.post('/production/batches', { batch_date: date, worker_ids: team.map((e) => e.id), qty_washed: qty, plant_qty: 0 });
+      assert.equal(res.status, 201, JSON.stringify(res.body));
+    };
+    const unpaidKa = async (upTo) => (await admin.get(`/wash-pay/unpaid?up_to=${upTo}`)).body.people.find((p) => p.employee_id === ka.id);
+
+    // 1 tank for 3 people: 334 / 333 / 333, under 1,000 -> nothing to pay yet
+    await admin.post('/tank-intakes', { intake_date: '2027-03-01', customer_id: agentA.id, qty: 301 });
+    await wash('2027-03-01', 1);
+    let u = await unpaidKa('2027-03-01');
+    assert.deepEqual([u.amount, u.carry_in, u.pay_amount, u.carry_out], [334, 0, 0, 334]);
+    assert.equal((await admin.post('/wash-pay', { employee_id: ka.id, money_account_id: acc.id, paid_on: '2027-03-01', up_to: '2027-03-01' })).body.error.code, 'UNDER_PAY_UNIT');
+
+    // + 100 tanks: 100,000 / 3 = 33,334 for ກ -> 33,668 owed, pays 33,000, carries 668
+    await wash('2027-03-02', 100);
+    u = await unpaidKa('2027-03-02');
+    assert.deepEqual([u.amount, u.pay_amount, u.carry_out], [33668, 33000, 668]);
+    const before = await balance();
+    const p1 = await admin.post('/wash-pay', { employee_id: ka.id, money_account_id: acc.id, paid_on: '2027-03-02', up_to: '2027-03-02', expected_amount: 33000 });
+    assert.equal(p1.status, 201, JSON.stringify(p1.body));
+    assert.deepEqual([p1.body.amount, p1.body.carry_in, p1.body.carry_out], [33668, 0, 668]);
+    assert.equal(before - (await balance()), 33000, 'only whole thousands leave the account');
+    assert.equal((await models.Expense.findOne({ where: { wash_payment_id: p1.body.id } })).amount, 33000);
+
+    // + 200 tanks: 66,667 for ກ + 668 carried = 67,335 -> pays 67,000, carries 335
+    await wash('2027-03-03', 200);
+    u = await unpaidKa('2027-03-03');
+    assert.deepEqual([u.amount, u.carry_in, u.pay_amount, u.carry_out], [66667, 668, 67000, 335]);
+    const p2 = await admin.post('/wash-pay', { employee_id: ka.id, money_account_id: acc.id, paid_on: '2027-03-03', up_to: '2027-03-03', expected_amount: 67000 });
+    assert.equal(p2.status, 201, JSON.stringify(p2.body));
+    assert.equal(before - (await balance()), 100000, '33,000 + 67,000');
+
+    // The first payment's carried kip is inside the second: void the second first
+    assert.equal((await admin.post(`/wash-pay/${p1.body.id}/void`, { reason: 'x' })).body.error.code, 'CARRY_USED');
+    assert.equal((await admin.post(`/wash-pay/${p2.body.id}/void`, { reason: 'x' })).status, 200);
+    assert.equal((await admin.post(`/wash-pay/${p1.body.id}/void`, { reason: 'x' })).status, 200);
+    assert.equal(await balance(), before);
+    u = await unpaidKa('2027-03-03');
+    assert.deepEqual([u.amount, u.carry_in, u.pay_amount, u.carry_out], [100335, 0, 100000, 335], 'all owed again, nothing lost');
+  });
 });

@@ -72,6 +72,7 @@
 <script setup>
 import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
+import { useAuthStore } from '@/stores/auth';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -94,7 +95,7 @@ const accounts = useLookup('money-accounts');
 
 const blank = () => ({ customer_id: props.customerId, tank_count: null, amount: null, paid_at: nowLocalInput(), method: 'CASH', money_account_id: null, transfer_ref: '', note: '' });
 const form = reactive(blank());
-const mode = ref('tanks');
+const mode = ref('amount');
 const bills = ref([]);
 const billsLoading = ref(false);
 const saving = ref(false);
@@ -107,25 +108,29 @@ const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
 const methodItems = computed(() => ['CASH', 'TRANSFER'].map((v) => ({ value: v, title: t(`method.${v}`) })));
 // Cash and transfers may land in the same account: every active account is offered
 const accountItems = computed(() => accounts.items.value);
+// the person logged in: their own cash account is the default for cash
+const myEmployee = useAuthStore().user?.employee?.id ?? null;
 
 watch(() => props.modelValue, (open) => {
   if (!open) return;
   Object.assign(form, blank());
-  mode.value = 'tanks';
+  mode.value = 'amount';
   error.value = '';
   confirming.value = false;
-  form.money_account_id = accountForMethod(accountItems.value, form.method);
+  form.money_account_id = accountForMethod(accountItems.value, form.method, myEmployee);
   check.reset();
   loadBills();
 });
-watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = accountForMethod(list, form.method); });
+watch(accountItems, (list) => { if (!form.money_account_id) form.money_account_id = accountForMethod(list, form.method, myEmployee); });
 // Cash goes to a cash account and a transfer to a bank account, unless the user already picked one that fits
-watch(() => form.method, (m) => { if (!fitsMethod(accountItems.value, form.money_account_id, m)) form.money_account_id = accountForMethod(accountItems.value, m); });
+watch(() => form.method, (m) => { if (!fitsMethod(accountItems.value, form.money_account_id, m)) form.money_account_id = accountForMethod(accountItems.value, m, myEmployee); });
 watch(() => form.customer_id, loadBills);
 
 // Open bills come from the sales list (only the ones this user may see)
 async function loadBills() {
   customer.value = customers.items.value.find((c) => c.id === form.customer_id) || null;
+  // agents pay for a number of tanks; everyone else usually pays an amount (either can be switched)
+  if (customer.value) mode.value = customer.value.category === 'AGENT' ? 'tanks' : 'amount';
   bills.value = [];
   if (!customer.value) return;
   billsLoading.value = true;

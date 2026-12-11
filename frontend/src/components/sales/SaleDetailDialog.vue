@@ -23,7 +23,7 @@
               <tr>
                 <th>{{ t('sales.product') }}</th>
                 <th class="num">{{ t('sales.qty') }}</th>
-                <th class="num">{{ t('sales.free') }}</th>
+                <th v-if="hasFree" class="num">{{ t('sales.free') }}</th>
                 <th class="num">{{ t('sales.unitPrice') }}</th>
                 <th class="num">{{ t('common.amount') }}</th>
               </tr>
@@ -35,7 +35,7 @@
                   <v-chip v-if="it.free_reason" size="x-small" label variant="tonal" :color="it.free_reason === 'BONUS' ? 'primary' : 'success'" class="ml-1">{{ t(`sales.reason.${it.free_reason}`) }}</v-chip>
                 </td>
                 <td class="num">{{ qty(it.qty_total) }}</td>
-                <td class="num">{{ it.qty_free ? qty(it.qty_free) : '' }}</td>
+                <td v-if="hasFree" class="num">{{ it.qty_free ? qty(it.qty_free) : '' }}</td>
                 <td class="num">{{ kip(it.unit_price) }}</td>
                 <td class="num">{{ kip(it.line_total) }}</td>
               </tr>
@@ -126,6 +126,8 @@ const router = useRouter();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const sale = ref(null);
+// the free column only when a line gave tanks free (most bills have none)
+const hasFree = computed(() => !!sale.value?.items.some((it) => it.qty_free));
 const error = ref('');
 const voidOpen = ref(false);
 

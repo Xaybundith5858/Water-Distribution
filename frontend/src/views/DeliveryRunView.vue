@@ -556,6 +556,11 @@ function onVoided(next) {
     flex: 1 1 auto;
     order: 9;
   }
+  /* call, navigate and move: 44px targets for a thumb on the road */
+  .acts .v-btn--icon {
+    width: 44px;
+    height: 44px;
+  }
 }
 @media (max-width: 600px) {
   .stops-head {

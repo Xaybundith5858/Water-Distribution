@@ -202,6 +202,7 @@ const error = ref('');
 const customer = computed(() => customers.items.value.find((c) => c.id === form.customer_id));
 // Cash and transfers may land in the same account: every active account is offered
 const accountItems = computed(() => accounts.items.value);
+const myEmployee = useAuthStore().user?.employee?.id ?? null; // their own cash account is the default for cash
 
 function defaultProduct(category) {
   const kind = category === 'AGENT' ? 'FILL' : 'WATER';
@@ -235,11 +236,11 @@ watch(() => props.modelValue, (open) => {
 
 // Paying in full is the default each time; PayAmount keeps the amount equal to the bill total
 // (quantity, discount, tanks) so an old total is never saved by mistake as a part payment
-watch(() => pay.method, (m) => { if (pay.money_account_id && !fitsMethod(accountItems.value, pay.money_account_id, m)) pay.money_account_id = accountForMethod(accountItems.value, m); });
+watch(() => pay.method, (m) => { if (pay.money_account_id && !fitsMethod(accountItems.value, pay.money_account_id, m)) pay.money_account_id = accountForMethod(accountItems.value, m, myEmployee); });
 watch(payNow, (on) => {
   if (on) {
     pay.part = false;
-    if (!pay.money_account_id) pay.money_account_id = accountForMethod(accountItems.value, pay.method);
+    if (!pay.money_account_id) pay.money_account_id = accountForMethod(accountItems.value, pay.method, myEmployee);
   }
 });
 
