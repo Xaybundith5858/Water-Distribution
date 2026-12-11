@@ -84,23 +84,6 @@
         </v-data-table>
       </template>
 
-      <template v-else>
-        <div class="filter-bar">
-          <MonthField v-model="wages.period" :label="t('bonus.period')" density="compact" hide-details />
-        </div>
-        <ErrorState v-if="wages.error" :message="wages.error" class="ma-4" @retry="loadWages()" />
-        <v-data-table :headers="wageHeaders" :items="wages.rows" :loading="wages.loading" :items-per-page="-1" hide-default-footer density="comfortable">
-          <template #item.share_qty_x100="{ value }"><span class="num">{{ shareTanks(value) }}</span></template>
-          <template #item.wage_amount="{ value }"><span class="num">{{ kip(value) }}</span></template>
-          <template v-if="wages.rows.length" #body.append>
-            <tr class="foot"><td colspan="3">{{ t('common.total') }}</td><td class="text-end num">{{ kip(wages.rows.reduce((s, r) => s + Number(r.wage_amount || 0), 0)) }}</td></tr>
-          </template>
-          <template #no-data>
-            <EmptyState icon="mdi-account-cash-outline" :title="t('production.wagesEmpty')" :body="t('production.wagesEmptyBody')" />
-          </template>
-        </v-data-table>
-        <p v-if="wages.rows.length" class="text-muted sub wages-note">{{ t('production.wagesRoundNote') }}</p>
-      </template>
     </v-card>
 
     <!-- New batch -->
@@ -243,11 +226,10 @@ import ExportButton from '@/components/ExportButton.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { addDays, kip, laoHour, monthISO, qty, shareTanks, shortDate, todayISO, req } from '@/utils/format';
+import { addDays, kip, laoHour, qty, shareTanks, shortDate, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
-import MonthField from '@/components/MonthField.vue';
 import TankIntakesTab from '@/components/stock/TankIntakesTab.vue';
 
 const { t } = useI18n();
@@ -257,7 +239,6 @@ const tabItems = computed(() => [
   { value: 'batches', title: t('production.tabBatches') },
   { value: 'intakes', title: t('intake.tab') },
   { value: 'reconcile', title: t('production.tabReconcile') },
-  ...(auth.can('payroll.manage') ? [{ value: 'wages', title: t('production.tabWages') }] : []),
 ]);
 const notify = useNotifyStore();
 const toMessage = useApiError();
@@ -268,8 +249,10 @@ const today = todayISO();
 const route = useRoute();
 // Free tanks over the range (the API totals leave this column out)
 const recFree = computed(() => rec.days.reduce((n, d) => n + (d.tanks_free || 0), 0));
-const tab = ref(['batches', 'intakes', 'reconcile', 'wages'].includes(route.query.tab) ? route.query.tab : 'batches'); // ?tab=intakes from the dashboard
+const tab = ref(['batches', 'intakes', 'reconcile'].includes(route.query.tab) ? route.query.tab : 'batches'); // ?tab=intakes from the dashboard
 const router = useRouter();
+// wash pay lives on the payroll page only (owner, 2026-12-11): an old ?tab=wages link goes there
+if (route.query.tab === 'wages' && auth.can('payroll.manage')) router.replace({ name: 'payroll' });
 const intakes = ref(null);
 const list = useList('/production/batches', { date_from: addDays(today, -6), date_to: today, status: null });
 
@@ -328,35 +311,11 @@ async function loadRec() {
   }
 }
 
-// Wages per month
-const wages = reactive({ period: monthISO(), rows: [], loading: false, error: '' });
-const wageHeaders = computed(() => [
-  { title: t('production.worker'), key: 'nickname', sortable: false },
-  { title: t('production.batches'), key: 'batches', align: 'end', sortable: false },
-  { title: t('production.share'), key: 'share_qty_x100', align: 'end', sortable: false },
-  { title: t('production.wage'), key: 'wage_amount', align: 'end', sortable: false },
-]);
-async function loadWages() {
-  if (!wages.period) return;
-  wages.loading = true;
-  wages.error = '';
-  try {
-    wages.rows = (await api(`/production/wages?period=${wages.period}`)).workers;
-  } catch (err) {
-    wages.rows = [];
-    wages.error = toMessage(err);
-  } finally {
-    wages.loading = false;
-  }
-}
-
-// immediate: a link straight to ?tab=reconcile or ?tab=wages loads its data too (it showed empty before)
+// immediate: a link straight to ?tab=reconcile loads its data too (it showed empty before)
 watch(tab, (v) => {
   if (v === 'reconcile') loadRec();
-  if (v === 'wages') loadWages();
 }, { immediate: true });
 watch(() => [rec.from, rec.to], loadRec);
-watch(() => wages.period, loadWages);
 
 // New batch
 const formOpen = ref(false);
@@ -584,9 +543,6 @@ function onVoided(updated) {
   font-size: var(--fs-xs);
   padding: var(--sp-2) var(--sp-4) 0;
   margin: 0;
-}
-.wages-note {
-  margin: var(--sp-2) var(--sp-4) var(--sp-4);
 }
 .foot td {
   font-weight: 600;
