@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="modelValue" max-width="720" scrollable persistent @update:model-value="close">
+  <v-dialog :fullscreen="xs" :model-value="modelValue" max-width="720" scrollable persistent @update:model-value="close">
     <v-card>
       <DialogHeader :title="t('payments.new')" :subtitle="t('dlg.payment')" :icon="ICON.payment" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import KipField from '@/components/KipField.vue';
 import { accountForMethod, fitsMethod } from '@/utils/accounts';
 import { useAuthStore } from '@/stores/auth';
@@ -95,6 +96,7 @@ import ConfirmMoney from '@/components/ConfirmMoney.vue';
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const toMessage = useApiError();
 const customers = useLookup('customers');
 const products = useLookup('products', '&active=true');

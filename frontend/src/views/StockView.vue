@@ -89,7 +89,7 @@
     </v-card>
 
     <!-- Count / damage / opening -->
-    <v-dialog v-model="adjustOpen" max-width="480" persistent>
+    <v-dialog :fullscreen="xs" v-model="adjustOpen" max-width="480" persistent>
       <v-card v-if="adjustItem">
         <DialogHeader :title="`${t('stock.adjust')} · ${adjustItem.name}`" :icon="ICON.adjust" :disabled="adjusting" @close="adjustOpen = false" />
         <v-card-text class="pt-4">
@@ -118,6 +118,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -143,6 +144,7 @@ import ExportButton from '@/components/ExportButton.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();

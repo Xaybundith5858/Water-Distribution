@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
@@ -100,6 +100,8 @@ async function submit() {
     router.replace(redirect);
   } catch (err) {
     error.value = err.status === 401 ? t('login.invalid') : err.status === 429 ? t('login.locked') : err.status === 0 ? t('login.network') : err.message;
+    // a wrong password is the usual case: back on the password, selected, so it is typed again at once
+    if (err.status === 401) nextTick(() => { const pw = document.getElementById('password'); pw?.focus(); pw?.select(); });
   } finally {
     loading.value = false;
   }

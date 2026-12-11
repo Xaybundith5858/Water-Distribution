@@ -58,7 +58,7 @@
       </v-data-table-server>
     </v-card>
 
-    <v-dialog v-model="formOpen" max-width="560" persistent>
+    <v-dialog :fullscreen="xs" v-model="formOpen" max-width="560" persistent>
       <v-card>
         <DialogHeader :title="t('expenses.new')" :subtitle="t('dlg.expense')" :icon="ICON.expense" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
@@ -94,6 +94,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { accountForMethod } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
@@ -122,6 +123,7 @@ import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();

@@ -82,7 +82,7 @@
     </v-data-table-server>
 
     <!-- Pay one washer -->
-    <v-dialog v-model="payOpen" max-width="480" persistent>
+    <v-dialog :fullscreen="xs" v-model="payOpen" max-width="480" persistent>
       <v-card v-if="payRow">
         <DialogHeader :title="t('washPay.payTitle', { name: payRow.nickname })" :subtitle="t('washPay.paySub')" :icon="ICON.payroll" :disabled="saving" @close="payOpen = false" />
         <v-card-text class="pt-4">
@@ -115,6 +115,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/auth';
 import { accountForMethod } from '@/utils/accounts';
 import { mobileKeep } from '@/utils/mobileCards';
@@ -142,6 +143,7 @@ import CarryNote from '@/components/payroll/CarryNote.vue';
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const accounts = useLookup('money-accounts');

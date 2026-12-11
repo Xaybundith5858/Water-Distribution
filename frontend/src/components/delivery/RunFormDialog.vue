@@ -10,7 +10,13 @@
         <div class="form-grid">
           <DateField v-model="form.run_date" :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
-          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :item-props="busyProps('vehicle_id')" :label="req(t('delivery.vehicle'))" :hint="lastTruckHint" persistent-hint :error-messages="check.msg('vehicle_id')" @update:model-value="vehicleTouched = true" />
+          <!-- the plate on the field (a narrow cell cut "plate · name" off); the name under it in the list.
+               "this driver's last truck" sits on the picked value itself, not under the field where it read as the next field's label -->
+          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :item-props="vehicleProps" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" @update:model-value="vehicleTouched = true">
+            <template #selection>
+              <span class="truck-pick">{{ pickedTruck }}<span v-if="lastTruckHint" class="truck-last">· {{ t('delivery.lastTruckShort') }}</span></span>
+            </template>
+          </v-select>
           <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" />
           <v-text-field v-model.number="form.qty_loaded" type="number" min="0" max="100000" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :hint="poolHint" persistent-hint :error-messages="check.msg('qty_loaded', overPlant)" />
         </div>
@@ -112,7 +118,7 @@ const toMessage = useApiError();
 const vehicles = useLookup('vehicles', '&active=true');
 const employees = useLookup('employees', '&active=true');
 const lookupsReady = computed(() => !vehicles.loading.value && !employees.loading.value);
-const vehicleItems = computed(() => vehicles.items.value.map((v) => ({ ...v, label: [v.plate_no, v.name].filter(Boolean).join(' · ') })));
+const vehicleItems = computed(() => vehicles.items.value.map((v) => ({ ...v, label: v.plate_no || v.name })));
 // Only staff ticked "can drive" on the employee form
 const driverItems = computed(() => employees.items.value.filter((e) => e.is_driver));
 // A truck or driver still on an open run cannot start another (the API refuses too)
@@ -122,6 +128,8 @@ const busyProps = (key) => (item) => {
   const run = busy.value.find((b) => b[key] === item.id);
   return run ? { disabled: true, subtitle: t('delivery.onRun', { no: run.run_no }) } : {};
 };
+const pickedTruck = computed(() => vehicleItems.value.find((v) => v.id === form.vehicle_id)?.label ?? '');
+const vehicleProps = (v) => ({ ...(v.plate_no && v.name && { subtitle: v.name }), ...busyProps('vehicle_id')(v) });
 // The plant's own tanks left at the plant (null when the tanks are not counted on the stock page)
 const pool = ref(null);
 // Full tanks ready at the plant once they are counted (stock page); before that only the plant's tanks in total
@@ -396,8 +404,16 @@ function close() {
 .pick-list {
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  max-height: 340px;
-  overflow-y: auto;
+}
+.truck-pick {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.truck-last {
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-primary);
 }
 .pick {
   display: flex;

@@ -20,12 +20,12 @@
       </div>
     </template>
 
-    <v-dialog v-model="countOpen" max-width="440" persistent>
+    <v-dialog :fullscreen="xs" v-model="countOpen" max-width="440" persistent>
       <v-card>
         <DialogHeader :title="t('fullTanks.count')" :subtitle="t('fullTanks.countSub')" :icon="ICON.count" :disabled="saving" @close="countOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="saveError" type="error" density="compact" class="mb-3">{{ saveError }}</v-alert>
-          <v-text-field v-model.number="form.counted" type="number" min="0" inputmode="numeric" :label="req(t('fullTanks.counted'))" :suffix="t('intake.tanks')" :error-messages="check.msg('counted')" autofocus class="mb-3" />
+          <v-text-field v-model.number="form.counted" type="number" min="0" inputmode="numeric" :label="req(t('fullTanks.counted'))" :suffix="t('intake.tanks')" :error-messages="check.msg('counted')" :hint="data?.full?.counted ? t('fullTanks.nowHint', { n: qty(data.full.qty) }) : ''" persistent-hint autofocus class="mb-3" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
           <p v-if="data?.at_plant != null" class="text-muted text-caption mb-1">{{ t('fullTanks.maxHint', { n: qty(Math.max(0, data.at_plant)) }) }}</p>
           <p v-if="preview" class="preview">{{ preview }}</p>
@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -55,6 +56,7 @@ import { qty, req, shortDateTime } from '@/utils/format';
 
 const emit = defineEmits(['changed']);
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
@@ -94,7 +96,7 @@ async function save() {
   try {
     data.value = await api('/tank-stock/count', { method: 'POST', body: { counted: form.counted, note: form.note.trim() || undefined } });
     countOpen.value = false;
-    notify.success(t('common.saved'));
+    notify.success(t('common.savedCount', { n: qty(form.counted) }));
     emit('changed');
   } catch (err) {
     saveError.value = toMessage(err);

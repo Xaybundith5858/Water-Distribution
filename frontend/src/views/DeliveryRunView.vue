@@ -143,7 +143,7 @@
     </v-dialog>
 
     <!-- Add an on-call stop -->
-    <v-dialog v-model="addOpen" max-width="480">
+    <v-dialog :fullscreen="xs" v-model="addOpen" max-width="480">
       <v-card>
         <DialogHeader :title="t('delivery.addStop')" :icon="ICON.customer" :disabled="saving" @close="addOpen = false" />
         <v-card-text>
@@ -188,6 +188,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
@@ -209,6 +210,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const route = useRoute();
 const auth = useAuthStore();
 const notify = useNotifyStore();

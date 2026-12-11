@@ -66,7 +66,7 @@
     </v-data-table-server>
 
     <!-- New drop-off -->
-    <v-dialog v-model="formOpen" max-width="480" persistent>
+    <v-dialog :fullscreen="xs" v-model="formOpen" max-width="480" persistent>
       <v-card>
         <DialogHeader :title="t('intake.new')" :subtitle="t('intake.newSub')" icon="mdi-truck-delivery-outline" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
@@ -118,6 +118,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -138,6 +139,7 @@ import { ICON } from '@/utils/icons';
 import { addDays, customerLabel, qty, req, shortDate, todayISO } from '@/utils/format';
 
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();

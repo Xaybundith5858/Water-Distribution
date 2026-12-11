@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="!!customer" max-width="680" scrollable @update:model-value="!$event && $emit('close')">
+  <v-dialog :fullscreen="xs" :model-value="!!customer" max-width="680" scrollable @update:model-value="!$event && $emit('close')">
     <v-card v-if="customer">
       <DialogHeader :title="`${t('tanks.title')} · ${customer.name}`" :icon="ICON.tanks" @close="$emit('close')" />
       <v-card-text>
@@ -96,6 +96,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
@@ -115,6 +116,7 @@ import { ICON } from '@/utils/icons';
 const props = defineProps({ customer: { type: Object, default: null } });
 const emit = defineEmits(['close', 'changed']);
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
@@ -203,7 +205,7 @@ async function run(path, body) {
   error.value = '';
   try {
     data.value = await api(`/customers/${props.customer.id}/tanks/${path}`, { method: 'POST', body });
-    notify.success(t('common.saved'));
+    notify.success(t('common.savedNamed', { name: props.customer.name }));
     emit('changed');
     reset();
   } catch (err) {

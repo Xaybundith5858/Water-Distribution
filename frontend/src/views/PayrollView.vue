@@ -111,7 +111,7 @@
     </v-card>
 
     <!-- Pay one person for the month -->
-    <v-dialog v-model="payOpen" max-width="520" persistent>
+    <v-dialog :fullscreen="xs" v-model="payOpen" max-width="520" persistent>
       <v-card v-if="payRow">
         <DialogHeader :title="t('payroll.payTitle', { name: payRow.nickname, period: shownPeriod })" :subtitle="t('dlg.payrollPay')" :icon="ICON.payroll" :disabled="saving" @close="payOpen = false" />
         <v-card-text class="pt-4">
@@ -147,7 +147,7 @@
     </v-dialog>
 
     <!-- Advance (ເບີກລ່ວງໜ້າ) -->
-    <v-dialog v-model="advOpen" max-width="520" persistent>
+    <v-dialog :fullscreen="xs" v-model="advOpen" max-width="520" persistent>
       <v-card>
         <DialogHeader :title="t('payroll.newAdvance')" :subtitle="t('dlg.advance')" :icon="ICON.payroll" :disabled="saving" @close="advOpen = false" />
         <v-card-text class="pt-4">
@@ -175,6 +175,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/auth';
 import { accountForMethod } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
@@ -207,6 +208,7 @@ import CarryNote from '@/components/payroll/CarryNote.vue';
 
 // Monthly pay: wash wages + salary + extra − open advances. Paying books the expenses; the account loses the net.
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const accounts = useLookup('money-accounts');

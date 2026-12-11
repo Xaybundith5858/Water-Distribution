@@ -32,7 +32,7 @@
         <span v-else-if="c.type === 'bp'">{{ item[c.key] / 100 }}%</span>
         <!-- yes = green tick with a name for screen readers; no = a faint dash, so a blank cell is never ambiguous -->
         <v-icon v-else-if="c.type === 'bool' && item[c.key]" icon="mdi-check" size="18" color="success" :aria-label="t('ux.yes')" role="img" />
-        <span v-else-if="c.type === 'bool'" class="text-muted" :aria-label="t('ux.no')">–</span>
+        <span v-else-if="c.type === 'bool'" class="text-muted" :aria-label="t('ux.no')">—</span>
         <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
         <span v-else-if="c.format">{{ c.format(item, t) }}</span>
         <span v-else-if="c.type === 'int'" class="num">{{ item[c.key] }}</span>
@@ -56,10 +56,11 @@
       </template>
     </v-data-table-server>
 
-    <v-dialog v-model="dialog" :max-width="dialogWidth" persistent>
+    <v-dialog :fullscreen="xs" v-model="dialog" :max-width="dialogWidth" persistent>
       <v-card>
         <DialogHeader :title="`${editing ? t('common.edit') : t('common.add')} · ${title}`" :icon="icon || (editing ? ICON.edit : ICON.add)" :disabled="saving" @close="dialog = false" />
-        <v-card-text class="pt-4">
+        <!-- Enter in a text box saves these short forms (not in a list picker, where Enter picks an item) -->
+        <v-card-text class="pt-4" @keydown.enter="enterSave">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div :key="formKey" class="grid-2">
             <template v-for="f in shownFields" :key="f.key">
@@ -109,6 +110,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber, phoneNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
@@ -150,6 +152,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['saved']);
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
@@ -265,6 +268,13 @@ function payload() {
   return out;
 }
 
+function enterSave(e) {
+  const el = e.target;
+  if (saving.value || e.isComposing || el.tagName !== 'INPUT' || el.closest('.v-select, .v-autocomplete, .v-combobox')) return;
+  e.preventDefault();
+  check.submit(save);
+}
+
 async function save() {
   saving.value = true;
   formError.value = '';
@@ -274,7 +284,9 @@ async function save() {
       ? await api(`/master/${props.entity}/${editing.value.id}`, { method: 'PATCH', body })
       : await api(`/master/${props.entity}`, { method: 'POST', body });
     dialog.value = false;
-    notify.success(t('common.saved'));
+    // the toast names what was saved (the new code is made by the system, so it is news to the user)
+    const name = [row?.code || row?.plate_no, row?.name || row?.nickname].filter(Boolean).join(' · ');
+    notify.success(name ? t('common.savedNamed', { name }) : t('common.saved'));
     emit('saved', row);
     list.load();
   } catch (err) {

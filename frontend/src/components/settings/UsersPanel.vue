@@ -40,7 +40,7 @@
     </v-data-table>
 
     <!-- Add / edit account -->
-    <v-dialog v-model="dialog" max-width="520" persistent>
+    <v-dialog :fullscreen="xs" v-model="dialog" max-width="520" persistent>
       <v-card>
         <DialogHeader :title="editing ? `${t('common.edit')} · ${editing.username}` : t('users.add')" :icon="ICON.user" :disabled="saving" @close="dialog = false" />
         <v-card-text class="pt-4">
@@ -79,6 +79,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need } from '@/composables/useFormCheck';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -98,6 +99,7 @@ import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
 
 const { t, te } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
@@ -188,7 +190,7 @@ async function save() {
       await api('/users', { method: 'POST', body: { ...form.value, username: form.value.username.trim() } });
     }
     dialog.value = false;
-    notify.success(t('common.saved'));
+    notify.success(t('common.savedNamed', { name: editing.value?.username || form.value.username.trim() }));
     list.load();
   } catch (err) {
     formError.value = toMessage(err);

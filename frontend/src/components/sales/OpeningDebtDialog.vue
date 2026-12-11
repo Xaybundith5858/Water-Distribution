@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="modelValue" max-width="520" persistent @update:model-value="$emit('update:modelValue', $event)">
+  <v-dialog :fullscreen="xs" :model-value="modelValue" max-width="520" persistent @update:model-value="$emit('update:modelValue', $event)">
     <v-card>
       <DialogHeader :title="t('opening.title')" :subtitle="t('dlg.openingDebt')" :icon="ICON.openingDebt" :disabled="saving" @close="$emit('update:modelValue', false)" />
       <v-card-text class="pt-4">
@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import KipField from '@/components/KipField.vue';
 // Debt from before the system (ໜີ້ຍົກມາ): a bill without items, owed and paid like any bill, not revenue
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
@@ -39,6 +40,7 @@ import DateField from '@/components/DateField.vue';
 const props = defineProps({ modelValue: { type: Boolean, default: false } });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
+const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const toMessage = useApiError();
 const customers = useLookup('customers');
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));

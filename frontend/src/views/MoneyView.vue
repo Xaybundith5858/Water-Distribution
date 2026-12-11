@@ -134,7 +134,7 @@
     </v-card>
 
     <!-- Transfer / adjust / count -->
-    <v-dialog v-model="action.open" max-width="480" persistent>
+    <v-dialog :fullscreen="xs" v-model="action.open" max-width="480" persistent>
       <v-card>
         <DialogHeader :title="t(`money.${action.kind}`)" :icon="ICON[action.kind] || ICON.money" :disabled="action.saving" @close="action.open = false" />
         <v-card-text class="pt-4">
@@ -172,6 +172,7 @@
 </template>
 
 <script setup>
+import { mainCash } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
@@ -240,7 +241,8 @@ async function loadSummary() {
     if (!selected.value) {
       const me = auth.user?.employee?.id;
       const own = me != null && summary.value.accounts.find((a) => (a.holder_employee_id ?? a.holder?.id) === me);
-      selectedId.value = (own || summary.value.accounts[0])?.id ?? null;
+      const cash = summary.value.accounts.filter((a) => a.type === 'CASH');
+      selectedId.value = (own || mainCash(cash) || summary.value.accounts[0])?.id ?? null;
     }
   } catch (err) {
     summaryError.value = toMessage(err);
