@@ -235,15 +235,32 @@ function defaultProduct(category) {
   return productItems.value.find((p) => p.kind === kind)?.id ?? null;
 }
 
-// Agents always buy through the AGENT channel; others default to weekend on Sat/Sun
+// Agents always buy through the AGENT channel. Others start on the channel of their last bill (owner, 2026-12-12:
+// a village customer buying on a Saturday is still a village sale); with no bill yet, weekend on Sat/Sun.
+// Opening-debt bills (no items) and void bills say nothing about how the customer buys, so they are skipped.
+let channelAsk = 0;
+async function lastChannel(c) {
+  const ask = ++channelAsk;
+  const dayDefault = form.channel;
+  try {
+    const res = await api(`/sales?customer_id=${c.id}&status=COMPLETED&limit=10`);
+    const last = (res.data || []).find((s) => ['WEEKEND', 'VILLAGE'].includes(s.channel) && !Number(s.opening_amount));
+    // only if nothing changed meanwhile: same customer, and the user has not picked a channel themself
+    if (last && ask === channelAsk && customer.value?.id === c.id && form.channel === dayDefault) form.channel = last.channel;
+  } catch {
+    // the weekday default stays: this only picks a starting value
+  }
+}
 watch(customer, (c) => {
   form.tanks_returned = null;
   payMode.value = c && c.category !== 'AGENT' ? 'CASH' : 'LATER';
+  channelAsk += 1;
   if (!c) return;
   if (c.category === 'AGENT') form.channel = 'AGENT';
   else {
     const day = new Date(`${form.sale_date}T12:00:00Z`).getUTCDay();
     form.channel = day === 0 || day === 6 ? 'WEEKEND' : 'VILLAGE';
+    if (useAuthStore().can('sales.view')) lastChannel(c);
   }
   if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
 });
@@ -282,6 +299,7 @@ function onOpen(open) {
     Object.assign(form, draft.form);
     // the customer watcher resets channel, empties and payment when the customer is set: put the draft's back after it
     nextTick(() => {
+      channelAsk += 1; // the draft's channel wins over a last-bill lookup still on its way
       Object.assign(form, { channel: draft.form.channel, tanks_returned: draft.form.tanks_returned });
       payMode.value = draft.payMode;
       Object.assign(pay, draft.pay);
