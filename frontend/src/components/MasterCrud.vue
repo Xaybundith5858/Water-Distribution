@@ -78,6 +78,18 @@
                 :class="['readonly-field', { 'span-2': f.wide }]"
               />
               <v-switch v-else-if="f.type === 'bool'" v-model="form[f.key]" :label="t(f.label)" :hint="f.hint ? t(f.hint) : ''" :persistent-hint="!!f.hint" :hide-details="!f.hint" color="primary" density="compact" class="span-2 mb-2" />
+              <!-- kip amounts read "1,500,000" while typing, like every other money field -->
+              <KipField
+                v-else-if="f.type === 'lak'"
+                v-model.number="form[f.key]"
+                :label="label(f)"
+                :suffix="t('common.kip')"
+                :hint="f.hint ? t(f.hint) : ''"
+                :persistent-hint="!!f.hint"
+                :class="{ 'span-2': f.wide, 'has-hint': f.hint }"
+                :error-messages="check.msg(f.key)"
+                :autofocus="f.key === firstTyped"
+              />
               <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :class="{ 'span-2': f.wide }" :error-messages="check.msg(f.key)" />
               <v-text-field
                 v-else
@@ -127,6 +139,7 @@ import { kip, phoneText } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
+import KipField from '@/components/KipField.vue';
 
 // fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
 //           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?, hidden? (sent, not drawn),

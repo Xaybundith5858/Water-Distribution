@@ -7,6 +7,8 @@
         <v-alert v-if="lookupsReady && !vehicleItems.length" type="warning" density="compact" class="mb-4">{{ t('delivery.noVehicle') }}</v-alert>
         <v-alert v-else-if="lookupsReady && !driverItems.length" type="warning" density="compact" class="mb-4">{{ t('delivery.noDriver') }}</v-alert>
 
+        <!-- its own line above the fields: under the driver field it read as if it were about the driver shown there -->
+        <v-alert v-if="myBusyRun" type="info" variant="tonal" density="compact" class="mb-4 me-busy">{{ t('delivery.meBusy', { no: myBusyRun.run_no }) }}</v-alert>
         <div class="form-grid">
           <DateField v-model="form.run_date" :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
@@ -17,7 +19,7 @@
               <span class="truck-pick">{{ pickedTruck }}<span v-if="lastTruckHint" class="truck-last">· {{ t('delivery.lastTruckShort') }}</span></span>
             </template>
           </v-select>
-          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" :hint="myBusyRun ? t('delivery.meBusy', { no: myBusyRun.run_no }) : ''" persistent-hint :class="{ 'me-busy': myBusyRun }" />
+          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" />
           <v-text-field v-model.number="form.qty_loaded" type="number" min="0" max="100000" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :hint="poolHint" persistent-hint :error-messages="check.msg('qty_loaded', overPlant)" />
         </div>
         <!-- what the ticked stops usually take: their last bills + what is still owed; a suggestion to fill in, the count on the truck is typed -->
@@ -352,9 +354,6 @@ function close() {
 </script>
 
 <style scoped>
-.me-busy :deep(.v-messages__message) {
-  color: var(--c-warning-strong);
-}
 .suggest {
   display: flex;
   flex-wrap: wrap;

@@ -134,7 +134,8 @@
           <div v-if="todo.length > TODO_MAX" class="todo-more">
             <v-btn variant="text" size="small" @click="todoAll = !todoAll">{{ todoAll ? t('common.showLess') : t('common.showAll', { n: todo.length }) }}</v-btn>
           </div>
-          <EmptyState v-if="!todo.length" compact icon="mdi-check-circle-outline" :title="t('dashboard.todoNone')" />
+          <!-- the driver's open trip is the card at the top of the page; here it only says there is nothing besides it -->
+          <EmptyState v-if="!todo.length" compact icon="mdi-check-circle-outline" :title="myRun?.stop_counts?.pending > 0 ? t('dashboard.todoOnlyRun') : t('dashboard.todoNone')" />
         </v-card>
       </div>
 
@@ -281,7 +282,8 @@
           </v-table>
         </v-card>
 
-        <v-card v-if="runs?.length">
+        <!-- not repeated for a driver whose one trip of the day is already the card at the top -->
+        <v-card v-if="runs?.length && !(myRun && runs.length === 1 && runs[0].id === myRun.id)">
           <div class="card-head">
             <h2>{{ t('dashboard.deliveryTitle') }}</h2>
             <router-link :to="{ name: 'delivery' }" class="inline-link">{{ t('nav.delivery') }}</router-link>
@@ -476,15 +478,6 @@ const compact = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : kip(v));
 // Only what needs someone to act, each with the place to act
 const todo = computed(() => {
   const items = [];
-  // The driver's own trip with stops still waiting (an earlier-day trip is listed below as unsettled instead)
-  const run = myRun.value;
-  if (run?.stop_counts?.pending > 0 && !staleRuns.value.some((r) => r.id === run.id)) {
-    items.push({
-      key: `myrun-${run.id}`, icon: 'mdi-truck-delivery-outline', tone: 'primary', to: { name: 'delivery-run', params: { id: run.id } }, action: t('dashboard.goRun'),
-      title: t('dashboard.todoStops', { n: qty(run.stop_counts.pending), no: run.run_no }),
-      sub: `${run.vehicle?.plate_no ? `${run.vehicle.plate_no} · ` : ''}${t('dashboard.myRunStops', { done: qty(run.stop_counts.delivered), total: qty(run.stop_counts.total) })}`,
-    });
-  }
   const overdue = (receivables.value?.customers || []).filter((c) => c.overdue);
   for (const c of overdue.slice(0, 3)) {
     items.push({

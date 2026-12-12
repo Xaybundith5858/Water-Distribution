@@ -48,7 +48,7 @@
       :items="list.rows.value"
       :items-length="list.total.value"
       :loading="list.loading.value"
-      class="row-click row-open"
+      class="row-click row-open compact-cards headline-cards"
       density="comfortable"
       v-key-rows
       @click:row="(_, { item }) => (open = item)"
@@ -58,7 +58,7 @@
         <div class="text-muted sub">{{ item.intake_no }}</div>
       </template>
       <template #item.customer="{ item }">{{ item.customer?.name }}</template>
-      <template #item.qty="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ qty(item.qty) }}</span></template>
+      <template #item.qty="{ item }"><span class="nobr"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ qty(item.qty) }}</span><span class="text-muted sub d-sm-none"> {{ t('intake.tanks') }}</span></span></template>
       <template #item.status="{ value }"><StatusChip v-if="value !== 'ACTIVE'" :value="value" /></template>
       <template #no-data>
         <EmptyState icon="mdi-truck-delivery-outline" :title="t('intake.emptyTitle')" :body="t('intake.emptyBody')" />
@@ -119,6 +119,7 @@
 
 <script setup>
 import { useDisplay } from 'vuetify';
+import { mobileKeep } from '@/utils/mobileCards';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -156,13 +157,14 @@ const listSum = useListSum(list, '/tank-intakes', (rows) => {
   return { count: live.length, voided: rows.length - live.length, qty: add('qty') };
 });
 onMounted(list.load);
-const headers = computed(() => [
+// phone: one headline card per intake (agent · tanks on the right · date and TI number under), like expenses
+const headers = computed(() => mobileKeep([
   { title: t('common.date'), key: 'intake_date', sortable: false },
   { title: t('customers.agent'), key: 'customer', sortable: false },
   { title: t('intake.qty'), key: 'qty', align: 'end', sortable: false },
   // a column of empty cells says nothing: shown only when the page has a voided intake
   ...(list.rows.value.some((r) => r.status !== 'ACTIVE') ? [{ title: t('common.status'), key: 'status', sortable: false }] : []),
-]);
+], ['customer', 'intake_date', 'qty', 'status'], { amount: 'qty' }));
 
 // Stored per agent on the chosen day
 const day = ref(today);
