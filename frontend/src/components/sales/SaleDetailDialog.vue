@@ -14,6 +14,8 @@
             <dt>{{ t('common.date') }}</dt><dd v-if="sale.opening_amount">{{ shortDate(sale.sale_date) }} · {{ t('opening.title') }}</dd>
             <dd v-else>{{ shortDate(sale.sale_date) }} · {{ t(`shift.${sale.shift}`) }} · {{ t(`channel.${sale.channel}`) }}</dd>
             <dt>{{ t('common.recordedBy') }}</dt><dd>{{ sale.creator?.username }} · {{ shortDateTime(sale.createdAt) }}</dd>
+            <!-- the plant's tanks this bill sent out and took back, as the printed slip says -->
+            <template v-if="sale.status !== 'VOID' && (sale.tanks?.out || sale.tanks?.returned)"><dt>{{ t('ux.slipTanks') }}</dt><dd>{{ t('ux.slipTankMove', { out: qty(sale.tanks.out), back: qty(sale.tanks.returned) }) }}</dd></template>
             <template v-if="sale.note"><dt>{{ t('common.note') }}</dt><dd>{{ sale.note }}</dd></template>
             <template v-if="sale.status === 'VOID'"><dt>{{ t('void.reason') }}</dt><dd class="text-error">{{ sale.void_reason }}</dd></template>
           </dl>

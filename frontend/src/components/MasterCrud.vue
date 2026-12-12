@@ -18,6 +18,7 @@
       :items-length="list.total.value"
       :loading="list.loading.value"
       :class="['compact-cards', { 'row-click': canWrite }]"
+      :row-props="({ item }) => (item.id === justSaved ? { class: 'row-new' } : {})"
       density="comfortable"
       v-key-rows
       @click:row="(_, { item }) => canWrite && edit(item)"
@@ -88,7 +89,7 @@
                 :suffix="t('common.kip')"
                 :hint="f.hint ? t(f.hint) : ''"
                 :persistent-hint="!!f.hint"
-                :class="{ 'span-2': f.wide, 'has-hint': f.hint }"
+                :class="{ 'span-2': f.wide, 'has-hint': f.hint, 'mc-first': f.key === firstTyped }"
                 :error-messages="check.msg(f.key)"
                 :autofocus="f.key === firstTyped"
               />
@@ -103,7 +104,7 @@
                 :suffix="f.type === 'lak' ? t('common.kip') : f.type === 'bp' ? '%' : ''"
                 :hint="f.hint ? t(f.hint) : ''"
                 :persistent-hint="!!f.hint"
-                :class="{ 'span-2': f.wide, 'has-hint': f.hint }"
+                :class="{ 'span-2': f.wide, 'has-hint': f.hint, 'mc-first': f.key === firstTyped }"
                 :error-messages="check.msg(f.key)"
                 :autofocus="f.key === firstTyped"
               />
@@ -229,6 +230,12 @@ const labelOf = (f, v) => optionsOf(f).find((o) => o.value === v)?.title ?? v;
 const label = (f) => `${t(f.label)}${f.required ? ' *' : ''}`;
 
 const dialog = ref(false);
+const justSaved = ref(null);
+// the first field to type in gets the cursor once the dialog has settled (the autofocus attribute alone was lost
+// in some dialogs, e.g. the customer form)
+watch(dialog, (open) => {
+  if (open) setTimeout(() => document.querySelector('.v-overlay--active .mc-first input')?.focus(), 350);
+});
 const editing = ref(null);
 const form = ref({});
 const saving = ref(false);
@@ -304,7 +311,14 @@ async function save() {
     const name = [row?.code || row?.plate_no, row?.name || row?.nickname].filter(Boolean).join(' · ');
     notify.success(name ? t('common.savedNamed', { name }) : t('common.saved'));
     emit('saved', row);
-    list.load();
+    const added = !editing.value && row?.id;
+    await list.load();
+    if (added) {
+      // a new row may sort onto a later page: show it at the top of this page for now, tinted for a few seconds
+      if (!list.rows.value.some((r) => r.id === row.id)) list.rows.value = [row, ...list.rows.value];
+      justSaved.value = row.id;
+      setTimeout(() => { if (justSaved.value === row.id) justSaved.value = null; }, 5000);
+    }
   } catch (err) {
     check.fromServer(err);
     formError.value = toMessage(err);

@@ -887,6 +887,19 @@ tr:hover .row-act.v-btn,
 @media (max-width: 599px) {
   .row-act-ghost.on-phone { display: none; }
 }
+/* the pay button on a phone card takes the full row under the amount, at a thumb-sized height */
+.compact-cards tr.v-data-table__tr--mobile > td:has(.pay-btn) {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-self: stretch;
+  margin-top: var(--sp-2);
+}
+.compact-cards tr.v-data-table__tr--mobile > td:has(.pay-btn) > .v-data-table__td-value { width: 100%; }
+.compact-cards tr.v-data-table__tr--mobile .pay-btn.v-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--fs-sm);
+}
 .compact-cards tr.v-data-table__tr--mobile > td:empty,
 .compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value:empty),
 .compact-cards tr.v-data-table__tr--mobile > td:has(> .v-data-table__td-value > span:only-child:empty),
@@ -1070,4 +1083,18 @@ tr:hover .row-act.v-btn,
 /* a short phrase that must not split (Lao breaks inside words when space is tight) */
 .nobr {
   white-space: nowrap;
+}
+
+/* a row just added (MasterCrud): tinted, fading out over five seconds */
+@keyframes row-new-fade {
+  from { background: var(--c-primary-soft); }
+  to { background: transparent; }
+}
+.v-data-table tr.row-new > td,
+.v-data-table tr.row-new.v-data-table__tr--mobile {
+  animation: row-new-fade 5s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-data-table tr.row-new > td,
+  .v-data-table tr.row-new.v-data-table__tr--mobile { animation: none; background: var(--c-primary-soft); }
 }

@@ -34,7 +34,7 @@
             </thead>
             <tbody>
               <tr v-for="c in lim.shown.value" :key="c.customer_id">
-                <td><div>{{ c.name }}</div><div class="text-muted code sub">{{ c.code }}</div></td>
+                <td class="cust-cell"><div>{{ c.name }}</div><div class="text-muted code sub">{{ c.code }}</div></td>
                 <td><a v-if="c.phone" :href="`tel:${c.phone}`" class="tel-link">{{ phoneText(c.phone) }}</a></td>
                 <td class="num">{{ qty(c.open_bills) }}</td>
                 <td class="nowrap">
@@ -125,6 +125,12 @@ defineExpose({
 </script>
 
 <style scoped>
+/* a long name keeps at most two lines on a wide screen (it broke into three while other columns had room) */
+@media (min-width: 600px) {
+  .cust-cell {
+    min-width: 170px;
+  }
+}
 .nowrap {
   white-space: nowrap;
 }

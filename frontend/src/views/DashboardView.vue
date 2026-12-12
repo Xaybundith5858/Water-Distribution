@@ -5,7 +5,8 @@
       <div class="day-input"><DateField v-model="day" :max="today" hide-details :aria-label="t('common.date')" /></div>
       <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
       <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1', back: '/' } }">{{ t('production.new') }}</v-btn>
-      <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
+      <!-- a driver on an open trip: the trip card below is the main action, so the sale button steps back to outlined -->
+      <v-btn v-if="auth.can('sales.create')" color="primary" :variant="myRun ? 'outlined' : 'flat'" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
     </PageHeader>
 
     <ErrorState v-if="error" :message="error" class="mb-4" @retry="load(day)" />
@@ -478,7 +479,8 @@ const compact = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : kip(v));
 // Only what needs someone to act, each with the place to act
 const todo = computed(() => {
   const items = [];
-  const overdue = (receivables.value?.customers || []).filter((c) => c.overdue);
+  // oldest debt first (the list arrives by amount owed): the to-do reads 44, 41, 34 days, not 41, 34, 44
+  const overdue = (receivables.value?.customers || []).filter((c) => c.overdue).sort((a, b) => b.days_oldest - a.days_oldest);
   for (const c of overdue.slice(0, 3)) {
     items.push({
       key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error',

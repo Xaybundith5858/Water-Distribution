@@ -73,6 +73,7 @@
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <DateField v-model="form.intake_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('intake_date')" class="mb-3" />
           <v-autocomplete
+            ref="agentField"
             v-model="form.customer_id"
             :items="agents"
             :item-title="customerLabel"
@@ -201,6 +202,7 @@ const picked = computed(() => agents.value.find((a) => a.id === form.customer_id
 const afterHint = computed(() => (picked.value && Number.isInteger(form.qty) && form.qty > 0
   ? t('intake.storedAfter', { n: qty(picked.value.tanks_stored + form.qty) }) : ''));
 const qtyField = ref(null);
+const agentField = ref(null);
 // The quantity is the one thing left to type once the agent is known: put the caret there
 // (after the dialog's opening transition, or after the agent is picked from the list)
 const focusQty = () => setTimeout(() => qtyField.value?.focus(), 350);
@@ -210,6 +212,7 @@ function openForm(customerId = null) {
   check.reset();
   formOpen.value = true;
   if (customerId) focusQty();
+  else setTimeout(() => agentField.value?.focus(), 350); // no agent yet: the agent is the first thing to pick
 }
 watch(() => form.customer_id, (id, was) => { if (formOpen.value && id && id !== was && !form.qty) focusQty(); });
 const check = useFormCheck(() => ({

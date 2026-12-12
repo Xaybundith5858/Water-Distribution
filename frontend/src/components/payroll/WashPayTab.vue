@@ -27,7 +27,7 @@
         </div>
       </template>
       <template #item.actions="{ item }">
-        <v-btn v-if="item.pay_amount" size="small" variant="tonal" color="primary" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>
+        <v-btn v-if="item.pay_amount" size="small" variant="tonal" color="primary" class="pay-btn" @click="openPay(item)">{{ t('washPay.pay') }}</v-btn>
         <span v-else class="text-muted sub">{{ t('washPay.underUnit') }}</span>
       </template>
       <template #no-data>

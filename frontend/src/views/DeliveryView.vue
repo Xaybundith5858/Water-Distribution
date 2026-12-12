@@ -149,7 +149,10 @@ function onSaved(run) {
   width: 72px;
   margin: 4px 0 0 auto;
 }
+/* the note goes under the filters on its own line: in the middle of the row it pushed the truck filter to a second line */
 .range-hint {
-  align-self: center;
+  order: 99;
+  flex-basis: 100%;
+  margin-top: calc(-1 * var(--sp-2));
 }
 </style>
