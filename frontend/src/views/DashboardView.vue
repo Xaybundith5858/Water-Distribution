@@ -908,7 +908,7 @@ a.kv:hover b { text-decoration: underline; }
   place-items: center;
 }
 .tone-info { background: var(--c-info-soft); color: var(--c-info); }
-.tone-success { background: var(--c-success-soft, rgba(46, 125, 50, 0.1)); color: var(--c-success, #2e7d32); }
+.tone-success { background: var(--c-success-soft, rgba(46, 125, 50, 0.1)); color: var(--c-success-strong); }
 .prep {
   margin-bottom: var(--sp-4);
 }

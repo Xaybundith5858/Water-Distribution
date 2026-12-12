@@ -164,7 +164,22 @@
           <span class="req-note">{{ t('check.requiredNote') }}</span>
           <v-spacer />
           <v-btn variant="text" :disabled="saving" @click="formOpen = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- The duplicate and caps reminders sit low in a long form; ask once before saving so they are not missed -->
+    <v-dialog v-model="warnOpen" max-width="440" persistent>
+      <v-card>
+        <DialogHeader :title="t('production.checkTitle')" icon="mdi-alert-outline" tone="warning" @close="warnOpen = false" />
+        <v-card-text class="pt-4">
+          <p v-for="w in warnings" :key="w" class="warn-line">{{ w }}</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="warnOpen = false">{{ t('pay.back') }}</v-btn>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-check" autofocus @click="warnOpen = false; save()">{{ t('production.saveAnyway') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -552,6 +567,12 @@ const check = useFormCheck(() => {
   return out;
 });
 
+const warnOpen = ref(false);
+const warnings = computed(() => [dupWarn.value, capsForgot.value].filter(Boolean));
+function trySave() {
+  if (warnings.value.length) warnOpen.value = true;
+  else save();
+}
 async function save() {
   saving.value = true;
   formError.value = '';
@@ -620,6 +641,9 @@ function onVoided(updated) {
   gap: var(--sp-2);
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-sm);
+}
+.warn-line {
+  margin: 0 0 var(--sp-2);
 }
 .caps-warn {
   display: flex;

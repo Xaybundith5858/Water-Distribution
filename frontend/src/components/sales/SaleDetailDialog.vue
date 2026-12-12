@@ -98,6 +98,8 @@
         </template>
         <v-spacer />
         <v-btn variant="text" prepend-icon="mdi-printer-outline" :href="printHref" target="_blank">{{ t('reports.print') }}</v-btn>
+        <!-- An unpaid bill leads straight to taking the money (payment form opens on this customer) -->
+        <v-btn v-if="canReceive" color="primary" variant="flat" prepend-icon="mdi-cash-check" @click="receive">{{ t('payments.new') }}</v-btn>
       </v-card-actions>
     </v-card>
     <VoidDialog v-model="voidOpen" :title="t('sales.voidTitle', { no: sale?.sale_no })" :action="doVoid" @done="onVoided" />
@@ -142,6 +144,12 @@ watch(() => props.saleId, async (id) => {
   }
 }, { immediate: true });
 
+const canReceive = computed(() => sale.value && sale.value.status !== 'VOID' && Number(sale.value.balance_due) > 0 && auth.can('payments.create'));
+function receive() {
+  const customer = sale.value.customer_id ?? sale.value.customer?.id;
+  emit('close');
+  router.push({ name: 'payments', query: { customer } });
+}
 const printHref = computed(() => router.resolve({ name: 'print-sale', params: { id: props.saleId } }).href);
 
 const doVoid = (reason) => api(`/sales/${props.saleId}/void`, { method: 'POST', body: { reason } });
