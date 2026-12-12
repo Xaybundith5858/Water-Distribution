@@ -34,6 +34,8 @@
         <v-icon v-else-if="c.type === 'bool' && item[c.key]" icon="mdi-check" size="18" color="success" :aria-label="t('ux.yes')" role="img" />
         <span v-else-if="c.type === 'bool'" class="text-muted" :aria-label="t('ux.no')">—</span>
         <span v-else-if="c.options">{{ labelOf(c, item[c.key]) }}</span>
+        <!-- parts: names that must not break inside themselves ("ໄຊທານີ" cut to "ໄຊ / ທານີ"); lines break only between them -->
+        <span v-else-if="c.parts"><template v-for="(part, i) in c.parts(item)" :key="i">{{ i ? ', ' : '' }}<span class="nobr">{{ part }}</span></template></span>
         <span v-else-if="c.format">{{ c.format(item, t) }}</span>
         <span v-else-if="c.type === 'int'" class="num">{{ item[c.key] }}</span>
         <!-- phoneSub: a small second fact beside the card title on phones (the desktop has its own column) -->

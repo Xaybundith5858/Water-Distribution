@@ -238,8 +238,11 @@ html, body {
   font-size: var(--fs-sm);
   border-bottom-color: var(--c-divider) !important;
 }
-.v-table > .v-table__wrapper > table > tbody > tr:hover > td {
-  background: var(--c-hover);
+/* only where a pointer really hovers: on a touch screen the row under the last tap stayed grey ("sticky hover") */
+@media (hover: hover) {
+  .v-table > .v-table__wrapper > table > tbody > tr:hover > td {
+    background: var(--c-hover);
+  }
 }
 .v-table > .v-table__wrapper > table > tbody > tr:last-child > td {
   border-bottom: 0 !important;
@@ -860,10 +863,20 @@ tr:hover .row-act.v-btn,
   grid-row: auto;
   justify-self: stretch;
 }
+/* phone card buttons: two equal buttons per row, an odd last one fills its row
+   (a short label made a narrower button than its neighbours; four in a row cut the longer labels) */
 .compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) .row-acts {
-  justify-content: flex-start;
+  display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+  width: 100%;
+}
+.compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) > .v-data-table__td-value {
+  width: 100%;
+}
+.compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) .row-acts > .v-btn {
+  flex: 1 1 calc(50% - var(--sp-2));
+  min-width: 0;
 }
 @media (max-width: 599px) {
   .row-act-ghost.on-phone { display: none; }

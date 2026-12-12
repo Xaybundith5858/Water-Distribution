@@ -286,7 +286,8 @@ const moveHeaders = computed(() => mobileKeep([
   { title: t('common.note'), key: 'note', sortable: false },
   { title: t('common.amount'), key: 'amount', align: 'end', sortable: false },
   { title: t('ux.balanceAfter'), key: 'balance_after', align: 'end', sortable: false },
-], ['source', 'moved_at', 'amount'], { amount: 'amount' }));
+  // phone card: the note (the document number, e.g. PM-…) stays on the card instead of under ເບິ່ງເພີ່ມ
+], ['source', 'moved_at', 'note', 'amount'], { amount: 'amount' }));
 const transferHeaders = computed(() => mobileKeep([
   { title: t('common.date'), key: 'transferred_at', sortable: false },
   { title: t('money.route'), key: 'route', sortable: false },

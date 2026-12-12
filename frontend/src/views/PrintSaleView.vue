@@ -42,6 +42,8 @@
         <div class="row"><span>{{ t('ux.slipTanks') }}</span><span>{{ t('ux.slipTankMove', { out: qty(sale.tanks.out), back: qty(sale.tanks.returned) }) }}</span></div>
         <div class="row"><span>{{ t('ux.slipTanksHeld') }}</span><span>{{ qty(sale.customer.tanks_held) }} {{ t('common.tanks') }}</span></div>
       </template>
+      <!-- an agent's own tanks still left at the plant (now), so they know what they can take next time -->
+      <div v-if="sale.status !== 'VOID' && sale.customer.category === 'AGENT' && sale.customer.tanks_stored != null" class="row"><span>{{ t('ux.slipStored') }}</span><span>{{ qty(sale.customer.tanks_stored) }} {{ t('common.tanks') }}</span></div>
       <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter', { date: shortDate(todayISO()) }) }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
       <div class="rule" />
 

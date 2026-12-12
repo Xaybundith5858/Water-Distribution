@@ -65,9 +65,10 @@
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-2">
             <DateField v-model="form.expense_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('expense_date')" />
-            <v-select v-model="form.category_id" :items="categoryItems" item-title="name" item-value="id" :item-props="categoryProps" :label="req(t('expenses.category'))" :error-messages="check.msg('category_id')" :hint="autoPostedPicked ? t('expenses.autoPostedHint') : ''" persistent-hint :class="{ 'auto-posted': autoPostedPicked }" />
+            <v-select v-model="form.category_id" :items="categoryItems" item-title="name" item-value="id" :item-props="categoryProps" :label="req(t('expenses.category'))" :error-messages="check.msg('category_id')" :hint="autoPostedPicked ? t('expenses.autoPostedHint') : ''" persistent-hint :class="{ 'auto-posted': autoPostedPicked }" ref="catField" />
           </div>
-          <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" autofocus />
+          <!-- the first empty required field takes focus: the category on a first expense, the description once one is remembered -->
+          <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" ref="descField" />
           <div class="grid-2">
             <KipField v-model.number="form.amount" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
@@ -177,6 +178,12 @@ const headers = computed(() => mobileKeep([
 ], ['description', 'expense_date', 'account', 'amount'], { amount: 'amount' }));
 
 const formOpen = ref(false);
+// once the dialog is in place: focus the first empty required field (an autofocus attribute was lost in the opening dialog)
+const catField = ref(null);
+const descField = ref(null);
+watch(formOpen, (open) => {
+  if (open) setTimeout(() => (form.category_id ? descField : catField).value?.focus(), 350);
+});
 const saving = ref(false);
 const formError = ref('');
 const form = reactive({});

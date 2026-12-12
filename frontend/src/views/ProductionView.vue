@@ -271,7 +271,9 @@ const today = todayISO();
 const route = useRoute();
 // Free tanks over the range (the API totals leave this column out)
 const recFree = computed(() => rec.days.reduce((n, d) => n + (d.tanks_free || 0), 0));
-const tab = ref(['batches', 'intakes', 'reconcile'].includes(route.query.tab) ? route.query.tab : 'batches'); // ?tab=intakes from the dashboard
+// ?tab=intakes from the dashboard; ?tab=compare is a second name for the reconcile tab (its title reads ທຽບ)
+const tabAsked = route.query.tab === 'compare' ? 'reconcile' : route.query.tab;
+const tab = ref(['batches', 'intakes', 'reconcile'].includes(tabAsked) ? tabAsked : 'batches');
 const router = useRouter();
 // wash pay lives on the payroll page only (owner, 2026-12-11): an old ?tab=wages link goes there
 if (route.query.tab === 'wages' && auth.can('payroll.manage')) router.replace({ name: 'payroll' });
@@ -345,8 +347,12 @@ const formOpen = ref(false);
 // Checked once mounted, so the form's own watchers below are in place to fill it.
 // From a sale (ລ້າງກ່ອນ): &agent=<id>&qty=<n> fill that agent's row, &back=sale returns to the bill once the form closes
 const fromSale = ref(null);
+// &back=<path> (the dashboard's ບັນທຶກການລ້າງ): the form returns there once saved or closed; same-app paths only
+const backPath = ref(null);
 function openFromQuery() {
   if (route.query.new !== '1') return;
+  const back = route.query.back;
+  backPath.value = typeof back === 'string' && back !== 'sale' && /^\/(?![/\\])/.test(back) ? back : null;
   const agent = Number(route.query.agent);
   const n = Number(route.query.qty);
   fromSale.value = Number.isInteger(agent) && agent > 0
@@ -385,7 +391,9 @@ watch(formOpen, (open) => {
   if (!open) {
     // saved or closed: back to the bill that sent us here
     if (fromSale.value?.back) router.push({ name: 'sales', query: { resume: '1' } });
+    else if (backPath.value) router.push(backPath.value);
     fromSale.value = null;
+    backPath.value = null;
     return;
   }
   const team = lastTeam();
@@ -497,10 +505,14 @@ const dupWarn = computed(() => {
     && b.workers.map((w) => w.employee_id ?? w.employee?.id).sort().join(',') === ids);
   return twin ? t('production.dupWash', { no: twin.batch_no, shift: t(`shift.${twin.shift}`), n: qty(twin.qty_washed) }) : '';
 });
-const capsForgot = computed(() => {
-  const plant = rows.filter((r) => r.owner === PLANT && okQty(r.qty)).reduce((n, r) => n + r.qty, 0);
-  return plant > 0 && !form.caps_used ? t('production.capsForgot', { n: qty(plant) }) : '';
-});
+const plantWashed = computed(() => rows.filter((r) => r.owner === PLANT && okQty(r.qty)).reduce((n, r) => n + r.qty, 0));
+const capsForgot = computed(() => (plantWashed.value > 0 && !form.caps_used ? t('production.capsForgot', { n: qty(plantWashed.value) }) : ''));
+// Caps start at one per plant tank washed and follow the count while the user has not typed their own number
+// (a refill that keeps its cap is entered by changing it; the reminder above stays for a 0)
+let capsAuto = true;
+watch(plantWashed, (n) => { if (capsAuto && formOpen.value) form.caps_used = n; });
+watch(() => form.caps_used, (v) => { if (v !== plantWashed.value) capsAuto = false; });
+watch(formOpen, (open) => { if (open) capsAuto = true; });
 function addRow(emp) {
   const used = rows.filter((r) => r.emp === emp).map((r) => r.owner);
   const free = ownerItems.value.find((o) => !used.includes(o.value));

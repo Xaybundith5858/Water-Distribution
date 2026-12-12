@@ -45,7 +45,9 @@
                 <td>
                   <span class="row-acts">
                     <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id, back: '/reports?tab=receivables' } }" />
-                    <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" @click="$emit('statement', c.customer_id)" />
+                    <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" label-on-phone @click="$emit('statement', c.customer_id)" />
+                    <!-- a customer has no statement: the gap keeps the pay buttons in one column on wide screens -->
+                    <RowAction v-else ghost label-on-phone :icon="ICON.statement" :tip="t('reports.statement')" />
                   </span>
                 </td>
               </tr>

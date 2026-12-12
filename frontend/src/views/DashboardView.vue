@@ -4,7 +4,7 @@
       <!-- a wrapper carries the width: DateField passes its class on to an inner field this page's scoped style cannot reach -->
       <div class="day-input"><DateField v-model="day" :max="today" hide-details :aria-label="t('common.date')" /></div>
       <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
-      <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1' } }">{{ t('production.new') }}</v-btn>
+      <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1', back: '/' } }">{{ t('production.new') }}</v-btn>
       <v-btn v-if="auth.can('sales.create')" color="primary" variant="flat" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
     </PageHeader>
 
