@@ -474,6 +474,10 @@ async function getRun(id) {
   const saleIds = plain.stops.filter((s) => s.sale_id).map((s) => Number(s.sale_id));
   const tanks = await tanksBySale(saleIds);
   const empties = await emptiesBySale(saleIds);
+  // Read only: water tanks on each waiting customer's last bill before the run's day (the driver's "usual" amount)
+  const waitingIds = plain.stops.filter((s) => s.status === 'PENDING').map((s) => s.customer_id);
+  const usual = await lastWaterQty([...new Set(waitingIds)], plain.run_date);
+  const usualOf = new Map([...usual].map(([k, n]) => [Number(k), n]));
   const count = (status) => plain.stops.filter((s) => s.status === status).length;
   let delivered = 0;
   let billed = 0;
@@ -483,6 +487,7 @@ async function getRun(id) {
     flattenPlace(s.customer);
     s.tanks = s.sale_id ? tanks.get(Number(s.sale_id)) || 0 : 0;
     s.empties = s.sale_id ? empties.get(Number(s.sale_id)) || 0 : 0;
+    s.last_qty = s.status === 'PENDING' ? usualOf.get(Number(s.customer_id)) ?? null : null;
     if (s.sale) {
       delivered += s.tanks;
       emptiesBack += s.empties;

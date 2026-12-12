@@ -23,10 +23,12 @@
           <v-text-field v-model.number="form.qty_loaded" type="number" min="0" max="100000" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :hint="poolHint" persistent-hint :error-messages="check.msg('qty_loaded', overPlant)" />
         </div>
         <!-- what the ticked stops usually take: their last bills + what is still owed; a suggestion to fill in, the count on the truck is typed -->
+        <!-- with no bill behind any ticked stop there is no number to offer: only how many were left out -->
         <div v-if="suggest" class="suggest">
-          <span class="text-muted">{{ t('delivery.suggest', { n: fmt(suggest.qty) }) }}<template v-if="suggest.unknown"> · {{ t('delivery.suggestUnknown', { n: suggest.unknown }) }}</template></span>
-          <v-btn size="small" variant="tonal" color="primary" :disabled="form.qty_loaded === suggest.qty" @click="form.qty_loaded = suggest.qty">{{ t('delivery.useSuggest', { n: fmt(suggest.qty) }) }}</v-btn>
+          <span class="text-muted"><template v-if="suggest.qty">{{ t('delivery.suggest', { n: fmt(suggest.qty) }) }}</template><template v-if="suggest.qty && suggest.unknown"> · </template><template v-if="suggest.unknown">{{ t('delivery.suggestUnknown', { n: suggest.unknown }) }}</template></span>
+          <v-btn v-if="suggest.qty" size="small" variant="tonal" color="primary" :disabled="form.qty_loaded === suggest.qty" @click="form.qty_loaded = suggest.qty">{{ t('delivery.useSuggest', { n: fmt(suggest.qty) }) }}</v-btn>
         </div>
+        <div v-else-if="!stopCount" class="suggest"><span class="text-muted">{{ t('delivery.noStopsYet') }}</span></div>
 
         <!-- Stops left from earlier runs go to the front of the queue -->
         <template v-if="carry.length">

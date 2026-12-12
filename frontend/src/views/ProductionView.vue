@@ -109,19 +109,16 @@
             <v-btn value="together" prepend-icon="mdi-account-group-outline">{{ t('production.countTogether') }}</v-btn>
           </v-btn-toggle>
           <p class="text-muted mode-hint">{{ t(countMode === 'each' ? 'production.countEachHint' : 'production.countTogetherHint') }}</p>
-          <v-autocomplete
-            v-model="form.worker_ids"
-            :items="washers"
-            item-title="nickname"
-            item-value="id"
-            :label="req(t('production.workers'))"
-            :error-messages="check.msg('worker_ids')"
-            multiple
-            chips
-            closable-chips
-            :no-data-text="t('production.noWashers')"
-            hide-details="auto"
-          />
+          <!-- washers are tapped on and off right here: a dropdown had to be closed by hand before the tank rows showed -->
+          <v-input :error-messages="check.msg('worker_ids')" hide-details="auto" class="washer-input">
+            <div class="washer-pick">
+              <span class="field-label">{{ req(t('production.workers')) }}</span>
+              <v-chip-group v-if="washers.length" v-model="form.worker_ids" multiple column selected-class="washer-on">
+                <v-chip v-for="w in washers" :key="w.id" :value="w.id" filter variant="outlined" size="large">{{ w.nickname }}</v-chip>
+              </v-chip-group>
+              <p v-else class="text-muted text-caption mb-0">{{ t('production.noWashers') }}</p>
+            </div>
+          </v-input>
           <!-- Whose tanks (the logo on the tank tells): agents' tanks become their full tanks waiting for pickup,
                plant tanks become the plant's full tanks ready to go. Counted per person: each washer's own rows. -->
           <div v-if="countMode === 'together' || form.worker_ids.length" class="form-section mt-5">{{ t('ux.washTanks') }}</div>
@@ -656,6 +653,17 @@ function onVoided(updated) {
 }
 .warn-line {
   margin: 0 0 var(--sp-2);
+}
+.washer-pick {
+  width: 100%;
+}
+.washer-pick :deep(.v-chip--variant-outlined) {
+  border-color: var(--c-border-strong, var(--c-border));
+}
+.washer-pick :deep(.washer-on) {
+  background: var(--c-primary-soft, rgba(15, 98, 118, 0.1));
+  border-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary));
 }
 .caps-warn {
   display: flex;

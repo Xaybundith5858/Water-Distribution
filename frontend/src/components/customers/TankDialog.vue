@@ -75,7 +75,8 @@
               <tr>
                 <th>{{ t('common.date') }}</th>
                 <th>{{ t('tanks.what') }}</th>
-                <th class="num">{{ t('tanks.qty') }}</th>
+                <!-- the change in tanks held (a swap of full for empty leaves it at 0), not the tanks handed over -->
+                <th class="num">{{ t('tanks.heldChange') }}</th>
                 <th class="num">{{ t('tanks.deposit') }}</th>
               </tr>
             </thead>
@@ -107,7 +108,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
-import { kip, shortDateTime, shortDate } from '@/utils/format';
+import { kip, shortDateTime, shortDate, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 
@@ -231,9 +232,12 @@ const historyRows = computed(() => {
       continue;
     }
     // a bill's tanks are dated by the bill (a back-dated bill is not shown on the day it was typed); a void keeps its own time
-    out.push({ key: m.id, saleId: m.sale?.id ?? null, moved_at: m.moved_at, billDate: m.sale && m.type !== 'ADJUST' ? m.sale.sale_date : null, what: m.sale ? part : t(`tanks.type.${m.type}`), ref: m.sale ? m.sale.sale_no : m.note, qty: m.qty, deposit: m.deposit_amount || 0, single: !m.sale });
+    out.push({ key: m.id, order: out.length, saleId: m.sale?.id ?? null, moved_at: m.moved_at, billDate: m.sale && m.type !== 'ADJUST' ? m.sale.sale_date : null, what: m.sale ? part : t(`tanks.type.${m.type}`), ref: m.sale ? m.sale.sale_no : m.note, qty: m.qty, deposit: m.deposit_amount || 0, single: !m.sale });
   }
-  return out;
+  // newest first by the date shown (a bill by its bill date, anything else by when it was saved): ordered by save
+  // time only, an opening count typed today sat below bills dated weeks earlier
+  const day = (r) => r.billDate || todayISO(new Date(r.moved_at));
+  return out.sort((a, b) => (day(a) === day(b) ? a.order - b.order : day(a) < day(b) ? 1 : -1));
 });
 </script>
 

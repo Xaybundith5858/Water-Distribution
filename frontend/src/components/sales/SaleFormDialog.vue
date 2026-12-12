@@ -37,7 +37,7 @@
         <div class="section-title">{{ t('sales.items') }}</div>
         <div v-for="(it, i) in form.items" :key="i" class="item-row">
           <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="req(t('sales.product'))" class="item-product" hide-details="auto" :error-messages="check.msg(`p${i}`)" />
-          <v-text-field v-model.number="it.qty" type="number" min="1" :label="req(t('sales.qty'))" class="item-qty" hide-details="auto" :error-messages="check.msg(`q${i}`)" />
+          <v-text-field :ref="(el) => setQtyRef(el, i)" v-model.number="it.qty" type="number" min="1" inputmode="numeric" :label="req(t('sales.qty'))" class="item-qty" hide-details="auto" :error-messages="check.msg(`q${i}`)" />
           <v-text-field v-if="canDiscount" v-model.number="it.gift_qty" type="number" min="0" :label="t('sales.gift')" class="item-qty" hide-details="auto" :error-messages="check.msg(`g${i}`)" />
           <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
         </div>
@@ -118,7 +118,7 @@
               </div>
             </div>
           </template>
-          <div v-else class="quote-hint"><v-icon icon="mdi-information-outline" size="18" />{{ t('sales.quoteHint') }}</div>
+          <div v-else class="quote-hint"><v-icon icon="mdi-information-outline" size="18" />{{ customer && form.items[0]?.product_id ? t('sales.quoteHintQty') : t('sales.quoteHint') }}</div>
         </div>
 
         <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
@@ -263,7 +263,11 @@ watch(customer, (c) => {
     if (useAuthStore().can('sales.view')) lastChannel(c);
   }
   if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
+  // the customer is picked: the quantity is the next thing to type (after the picker's menu has closed)
+  if (!form.items[0]?.qty) setTimeout(() => firstQty?.focus(), 200);
 });
+let firstQty = null;
+function setQtyRef(el, i) { if (i === 0) firstQty = el; }
 
 // A bill left to record its agent's wash first is kept on this tab (sessionStorage, never sent anywhere)
 // and opened again when the wash form sends the user back (?resume=1)

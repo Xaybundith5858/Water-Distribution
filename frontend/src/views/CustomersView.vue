@@ -14,7 +14,7 @@
     <v-card>
       <MasterCrud
         ref="crud"
-        :labelled-actions="lgAndUp"
+        :labelled-actions="worded"
         entity="customers"
         :title="t('customers.one')"
         icon="mdi-account-group-outline"
@@ -42,11 +42,11 @@
         </template>
         <template #row-actions="{ item }">
           <!-- wide screens: buttons with words (icons alone were a guess); tablets keep icons + tooltip for room -->
-          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="lgAndUp ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="lgAndUp" @click="tankFor = item" />
-          <RowAction v-else ghost :icon="ICON.tanks" :tip="lgAndUp ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="lgAndUp" />
-          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone :labelled="lgAndUp" @click="priceFor = item" />
-          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="lgAndUp" :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
-          <RowAction v-else-if="canPay" ghost :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="lgAndUp" />
+          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="worded ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="worded" @click="tankFor = item" />
+          <RowAction v-else ghost :icon="ICON.tanks" :tip="worded ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="worded" />
+          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone :labelled="worded" @click="priceFor = item" />
+          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="worded" :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
+          <RowAction v-else-if="canPay" ghost :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="worded" />
         </template>
       </MasterCrud>
     </v-card>
@@ -112,7 +112,9 @@ import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
-const { lgAndUp } = useDisplay();
+const { lgAndUp, width } = useDisplay();
+// row buttons carry words from 600px up: below 1280 the code, type and place columns move under the name to make room
+const worded = computed(() => lgAndUp.value || width.value >= 600);
 const auth = useAuthStore();
 const canPay = auth.can('payments.create');
 const notify = useNotifyStore();
@@ -125,11 +127,13 @@ const categoryOptions = (tt) => [
 ];
 const fields = [
   { key: 'code', label: 'master.code', column: true, readonly: true, tabletHide: true },
-  { key: 'name', label: 'master.name', column: true, required: true, phoneSub: (c) => c.code },
+  { key: 'name', label: 'master.name', column: true, required: true, phoneSub: (c) => c.code,
+    // tablets: the hidden code, type and place columns as one small line under the name
+    tabletSub: (c, tr) => [c.code, c.category === 'AGENT' ? tr('customers.agent') : '', [c.village, c.district].filter(Boolean).join(', ')].filter(Boolean).join(' · ') },
   { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL', tabletHide: true },
   { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
   { key: 'village_id', type: 'slot', label: 'places.village' },
-  { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', '), parts: (c) => [c.village, c.district].filter(Boolean) },
+  { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', '), parts: (c) => [c.village, c.district].filter(Boolean), tabletHide: true },
   { key: 'deposit_required', label: 'tanks.depositRequired', type: 'bool' },
   { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true, rule: (v, c) => c.category === 'RETAIL' && wholeNumber(v, { min: 0, max: 100000, required: false }) },
   { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true, rule: (v, c) => c.category === 'RETAIL' && c.deposit_required && wholeNumber(v, { min: 0, required: false }) },

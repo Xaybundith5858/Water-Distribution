@@ -156,7 +156,7 @@ function pickAccount() {
 
 watch(() => props.stop, (stop) => {
   if (!stop) return;
-  Object.assign(water, { product_id: waterProducts.value[0]?.id ?? null, qty: stop.qty_planned || 1, gift_qty: 0 });
+  Object.assign(water, { product_id: waterProducts.value[0]?.id ?? null, qty: stop.qty_planned || stop.last_qty || 1, gift_qty: 0 });
   extras.value = [];
   discount.value = 0;
   tanksReturned.value = null;

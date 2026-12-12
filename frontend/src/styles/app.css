@@ -566,9 +566,15 @@ tr:hover .row-act.v-btn,
 .row-act.danger.v-btn:hover {
   color: var(--c-error);
 }
-/* tablets: columns marked tabletHide make room for names (phones show cards, wide screens every column) */
-@media (min-width: 600px) and (max-width: 1023.98px) {
+/* tablets and small laptops (the sidebar takes 244px there): columns marked tabletHide make room for names
+   (phones show cards, 1280px and up every column) */
+@media (min-width: 600px) and (max-width: 1279.98px) {
   .v-data-table .tablet-hide { display: none; }
+}
+/* tabletSub (MasterCrud): what the hidden tablet columns said, as a small line under the name; tablets only */
+.tablet-sub { display: none; }
+@media (min-width: 600px) and (max-width: 1279.98px) {
+  .tablet-sub { display: block; font-size: var(--fs-xs); line-height: 1.4; }
 }
 /* row buttons with words: Vuetify's small size is 11.25px, too small for Lao script */
 .row-act-label.v-btn,

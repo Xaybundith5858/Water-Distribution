@@ -77,6 +77,8 @@
               <div class="cell-sub">{{ [st.customer.village, st.customer.address].filter(Boolean).join(' · ') || '—' }}</div>
               <div class="meta">
                 <span v-if="st.qty_planned" class="tag info">{{ t('delivery.ordered', { n: st.qty_planned }) }}</span>
+                <!-- no amount ordered: the tanks on their last bill, the number the deliver form starts from -->
+                <span v-else-if="st.status === 'PENDING' && st.last_qty" class="tag info">{{ t('delivery.usualQty', { n: qty(st.last_qty) }) }}</span>
                 <span v-if="st.qty_owed" class="tag warn">{{ t('delivery.owedRest', { n: st.qty_owed }) }}</span>
                 <!-- the empties to collect: the plant's tanks this customer holds -->
                 <span v-if="st.status === 'PENDING' && st.customer.tanks_held > 0" class="tag info">{{ t('sales.tanksHeldNow', { n: qty(st.customer.tanks_held) }) }}</span>
