@@ -11,6 +11,11 @@
           <span class="text-muted">{{ t('payments.owed') }}</span>
           <span class="num owed-amount">{{ kip(owed) }} {{ t('common.kip') }}</span>
         </div>
+        <!-- opened from one bill: that bill's balance is the figure, and the whole debt stays in view -->
+        <div v-if="forBill" class="for-bill" role="status">
+          <v-icon icon="mdi-receipt-text-outline" size="18" />
+          <span>{{ t('payments.forBill', { no: forBill.sale_no, amount: kip(forBill.balance_due), owed: kip(owed) }) }}</span>
+        </div>
 
         <div class="mb-3">
           <span class="field-label">{{ t('payments.mode') }}</span>
@@ -42,7 +47,7 @@
 
         <template v-if="customer">
           <div class="section-title">{{ t('payments.openBills') }}</div>
-          <p class="text-muted hint">{{ t('payments.fifoHint') }}</p>
+          <p class="text-muted hint">{{ forBill ? t('payments.billFirstHint', { no: forBill.sale_no }) : t('payments.fifoHint') }}</p>
           <v-progress-linear v-if="billsLoading" indeterminate color="primary" />
           <v-table v-else-if="bills.length" v-card-table density="compact">
             <thead>
@@ -54,7 +59,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="b in bills" :key="b.id">
+              <tr v-for="b in bills" :key="b.id" :class="{ 'this-bill': forBill && b.id === forBill.id }">
                 <td>{{ b.sale_no }}</td>
                 <td>{{ shortDate(b.sale_date) }}</td>
                 <td class="num">{{ kip(b.grand_total) }}</td>
@@ -93,7 +98,8 @@ import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
-const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null } });
+// saleId: opened from one unpaid bill (its detail window): that bill is prefilled and paid first
+const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, saleId: { type: Number, default: null } });
 const emit = defineEmits(['update:modelValue', 'saved']);
 const { t } = useI18n();
 const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
@@ -114,6 +120,7 @@ const confirming = ref(false);
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const customer = ref(null);
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
+const forBill = computed(() => (props.saleId && form.customer_id === props.customerId ? bills.value.find((b) => b.id === props.saleId) || null : null));
 // Cash and transfers may land in the same account: every active account is offered
 const accountItems = computed(() => accounts.items.value);
 // the person logged in: their own cash account is the default for cash
@@ -152,7 +159,11 @@ async function loadBills() {
     bills.value = res.data.filter((s) => s.balance_due > 0).sort((a, b) => (a.sale_date === b.sale_date ? a.id - b.id : a.sale_date < b.sale_date ? -1 : 1));
     // opened from a debt (to-do list, debtors report, customer row): the whole debt is the usual payment.
     // Still a typed figure to check: less is a part payment and asks for confirmation as before.
-    if (props.customerId && form.customer_id === props.customerId && mode.value === 'amount' && form.amount == null && owed.value > 0) form.amount = owed.value;
+    if (forBill.value) {
+      // from a bill: an amount (even for an agent), the bill's balance, not the whole debt
+      mode.value = 'amount';
+      if (form.amount == null) form.amount = forBill.value.balance_due;
+    } else if (props.customerId && form.customer_id === props.customerId && mode.value === 'amount' && form.amount == null && owed.value > 0) form.amount = owed.value;
   } catch (err) {
     error.value = toMessage(err);
   } finally {
@@ -198,6 +209,7 @@ const debtAfterText = computed(() => {
   return debtAfter.value === 0 ? t('pay.debtCleared') : t('pay.debtAfter', { amount: kip(debtAfter.value) });
 });
 const confirmRows = computed(() => [
+  ...(forBill.value ? [{ label: t('payments.billRow', { no: forBill.value.sale_no }), amount: forBill.value.balance_due }] : []),
   { label: t('payments.owed'), amount: owed.value },
   { label: t('pay.taken'), amount: payingAmount.value || 0 },
   { label: t('pay.stillOwed'), amount: debtAfter.value ?? 0, strong: true },
@@ -214,6 +226,20 @@ const check = useFormCheck(() => ({
   over: overMsg.value && { text: overMsg.value },
 }));
 
+// The bill it was opened from is paid first; anything over goes to the other open bills, oldest first
+// (the API checks every share against that bill's balance and that the shares add up to the amount)
+function billFirst(amount) {
+  const order = [forBill.value, ...bills.value.filter((b) => b.id !== forBill.value.id)];
+  const out = [];
+  let left = amount;
+  for (const b of order) {
+    if (left <= 0) break;
+    const take = Math.min(left, b.balance_due);
+    out.push({ sale_id: b.id, amount: take });
+    left -= take;
+  }
+  return out;
+}
 async function save() {
   saving.value = true;
   error.value = '';
@@ -226,6 +252,7 @@ async function save() {
       transfer_ref: form.method === 'TRANSFER' ? form.transfer_ref : undefined,
       note: form.note,
       ...(mode.value === 'tanks' ? { tank_count: form.tank_count } : { amount: form.amount }),
+      ...(mode.value === 'amount' && forBill.value && { allocations: billFirst(form.amount) }),
     };
     const payment = await api('/payments', { method: 'POST', body });
     emit('saved', payment);
@@ -262,6 +289,22 @@ function close() {
   .form-grid {
     grid-template-columns: 1fr;
   }
+}
+.for-bill {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid var(--c-primary);
+  background: var(--c-primary-soft);
+  border-radius: var(--r-sm, 4px);
+  color: var(--c-navy);
+  font-size: var(--fs-sm);
+}
+tr.this-bill td {
+  font-weight: 600;
+  background: var(--c-primary-soft);
 }
 .owed {
   display: flex;

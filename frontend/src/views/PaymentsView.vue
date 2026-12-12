@@ -53,7 +53,7 @@
       </v-data-table-server>
     </v-card>
 
-    <PaymentFormDialog v-model="formOpen" :customer-id="formCustomer" @saved="onSaved" />
+    <PaymentFormDialog v-model="formOpen" :customer-id="formCustomer" :sale-id="formSale" @saved="onSaved" />
 
     <v-dialog :model-value="!!openId" max-width="620" @update:model-value="!$event && (openId = null)">
       <v-card v-if="detail">
@@ -150,8 +150,10 @@ onMounted(list.load);
 
 const formOpen = ref(false);
 const formCustomer = ref(null);
-function openForm(customerId) {
+const formSale = ref(null); // ?sale=<id>: opened from that unpaid bill
+function openForm(customerId, saleId = null) {
   formCustomer.value = customerId;
+  formSale.value = saleId;
   formOpen.value = true;
 }
 // ?customer=<id> (ຮັບເງິນ from a debt on the dashboard, receivables or customers) opens the form on that customer,
@@ -162,10 +164,11 @@ watch(() => route.query.customer, (v) => {
   if (!Number.isInteger(id) || id <= 0) return;
   const back = route.query.back;
   if (auth.can('payments.create')) {
-    openForm(id);
+    const sale = Number(route.query.sale);
+    openForm(id, Number.isInteger(sale) && sale > 0 ? sale : null);
     backTo.value = typeof back === 'string' && /^\/(?![/\\])/.test(back) ? back : null; // same-app paths only
   }
-  const { customer: _, back: __, ...rest } = route.query;
+  const { customer: _, back: __, sale: ___, ...rest } = route.query;
   router.replace({ query: rest });
 }, { immediate: true });
 watch(formOpen, (open) => {

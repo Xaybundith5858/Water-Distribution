@@ -400,7 +400,7 @@ export default {
     new: 'ຮັບເງິນ', owed: 'ຍອດຄ້າງທັງໝົດ', mode: 'ຈ່າຍເປັນ', byTanks: 'ຈຳນວນຕຸກ', byAmount: 'ຈຳນວນເງິນ',
     tankCount: 'ຈຳນວນຕຸກທີ່ຈ່າຍ', tankHint: 'ຈຳນວນເງິນ = ຕຸກ × ລາຄາປັດຈຸບັນຂອງລູກຄ້າ', tankAmount: '{n} ຕຸກ × {price} = {amount} ກີບ',
     paidAt: 'ເວລາຮັບເງິນ', method: 'ວິທີຈ່າຍ', account: 'ຮັບເຂົ້າ', noAccount: 'ຍັງບໍ່ມີບັນຊີປະເພດນີ້ ເພີ່ມໄດ້ຢູ່ຕັ້ງຄ່າ',
-    transferRef: 'ເລກອ້າງອີງການໂອນ', openBills: 'ບິນທີ່ຄ້າງ', fifoHint: 'ເງິນຈະຕັດບິນເກົ່າສຸດກ່ອນ',
+    transferRef: 'ເລກອ້າງອີງການໂອນ', openBills: 'ບິນທີ່ຄ້າງ', fifoHint: 'ເງິນຈະຕັດບິນເກົ່າສຸດກ່ອນ', forBill: 'ບິນ {no} ຄ້າງ {amount} ກີບ · ໜີ້ທັງໝົດ {owed} ກີບ', billFirstHint: 'ເງິນຕັດບິນ {no} ກ່ອນ · ສ່ວນທີ່ເກີນຕັດບິນເກົ່າສຸດ', billRow: 'ບິນ {no}',
     noBills: 'ບໍ່ມີບິນຄ້າງ', allocatedTo: 'ຕັດບິນ', bill: 'ບິນ', billTotal: 'ຍອດບິນ', thisPayment: 'ຕັດຄັ້ງນີ້', owingNow: 'ຍັງຄ້າງຕອນນີ້', paidUp: 'ຄົບແລ້ວ',
     saved: 'ບັນທຶກ {no} · {amount} ກີບ', void: 'ຍົກເລີກການຮັບເງິນ', voidTitle: 'ຍົກເລີກ {no}', voided: 'ຍົກເລີກການຮັບເງິນແລ້ວ',
     emptyTitle: 'ບໍ່ມີການຮັບເງິນໃນຊ່ວງນີ້', emptyBody: 'ບັນທຶກເງິນທີ່ຮັບດ້ວຍປຸ່ມຮັບເງິນ',

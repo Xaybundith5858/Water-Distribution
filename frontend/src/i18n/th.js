@@ -400,7 +400,7 @@ export default {
     new: 'รับเงิน', owed: 'ยอดค้างทั้งหมด', mode: 'จ่ายเป็น', byTanks: 'จำนวนถัง', byAmount: 'จำนวนเงิน',
     tankCount: 'จำนวนถังที่จ่าย', tankHint: 'จำนวนเงิน = ถัง × ราคาปัจจุบันของลูกค้า', tankAmount: '{n} ถัง × {price} = {amount} กีบ',
     paidAt: 'เวลารับเงิน', method: 'วิธีจ่าย', account: 'รับเข้า', noAccount: 'ยังไม่มีบัญชีประเภทนี้ เพิ่มได้ที่ตั้งค่า',
-    transferRef: 'เลขอ้างอิงการโอน', openBills: 'บิลที่ค้าง', fifoHint: 'เงินจะตัดบิลเก่าสุดก่อน',
+    transferRef: 'เลขอ้างอิงการโอน', openBills: 'บิลที่ค้าง', fifoHint: 'เงินจะตัดบิลเก่าสุดก่อน', forBill: 'บิล {no} ค้าง {amount} กีบ · หนี้ทั้งหมด {owed} กีบ', billFirstHint: 'เงินตัดบิล {no} ก่อน · ส่วนที่เกินตัดบิลเก่าสุด', billRow: 'บิล {no}',
     noBills: 'ไม่มีบิลค้าง', allocatedTo: 'ตัดบิล', bill: 'บิล', billTotal: 'ยอดบิล', thisPayment: 'ตัดครั้งนี้', owingNow: 'ยังค้างตอนนี้', paidUp: 'ครบแล้ว',
     saved: 'บันทึก {no} · {amount} กีบ', void: 'ยกเลิกการรับเงิน', voidTitle: 'ยกเลิก {no}', voided: 'ยกเลิกการรับเงินแล้ว',
     emptyTitle: 'ไม่มีการรับเงินในช่วงนี้', emptyBody: 'บันทึกเงินที่รับด้วยปุ่มรับเงิน',

@@ -399,7 +399,7 @@ export default {
     new: 'Receive money', owed: 'Owing in total', mode: 'Pay by', byTanks: 'Number of tanks', byAmount: 'Amount',
     tankCount: 'Tanks paid for', tankHint: 'Amount = tanks × the customer\'s current price', tankAmount: '{n} tanks × {price} = {amount} kip',
     paidAt: 'Received at', method: 'Method', account: 'Account', noAccount: 'No account of this type. Add one in Settings.',
-    transferRef: 'Transfer reference', openBills: 'Open bills', fifoHint: 'The money settles the oldest bills first.',
+    transferRef: 'Transfer reference', openBills: 'Open bills', fifoHint: 'The money settles the oldest bills first.', forBill: 'Bill {no} owes {amount} kip · total debt {owed} kip', billFirstHint: 'The money goes to bill {no} first · any extra pays the oldest bills', billRow: 'Bill {no}',
     noBills: 'No open bills', allocatedTo: 'Applied to bills', bill: 'Bill', billTotal: 'Bill total', thisPayment: 'This payment', owingNow: 'Owing now', paidUp: 'Paid up',
     saved: 'Saved {no} · {amount} kip', void: 'Void payment', voidTitle: 'Void {no}', voided: 'Payment voided',
     emptyTitle: 'No payments in this period', emptyBody: 'Record money received with Receive money',
