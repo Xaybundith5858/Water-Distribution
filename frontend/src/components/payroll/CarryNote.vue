@@ -1,7 +1,7 @@
 <template>
   <!-- Pay is rounded to whole thousands; the few kip left over move to the next payment.
        The row says so in two words; the sum is behind ⓘ (tap on a phone). -->
-  <v-tooltip :text="sum" location="top" max-width="320" open-on-click>
+  <v-tooltip :text="sum" location="bottom" max-width="320" v-bind="tapTip">
     <template #activator="{ props: tip }">
       <span v-bind="tip" class="carry-note text-muted sub" tabindex="0" :aria-label="sum" @click.stop>
         {{ t('washPay.rounded') }}<v-icon icon="mdi-information-outline" size="14" class="ml-1" />
@@ -11,6 +11,7 @@
 </template>
 
 <script setup>
+import { tapTip } from '@/utils/tapTip';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { kip } from '@/utils/format';

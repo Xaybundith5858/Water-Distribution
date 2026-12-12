@@ -42,11 +42,12 @@
         </template>
         <template #row-actions="{ item }">
           <!-- wide screens: buttons with words (icons alone were a guess); tablets keep icons + tooltip for room -->
+          <!-- the two that not every row has come first, so the ones every row has stand in unbroken columns at the right -->
           <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="worded ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="worded" @click="tankFor = item" />
           <RowAction v-else ghost :icon="ICON.tanks" :tip="worded ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="worded" />
-          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone :labelled="worded" @click="priceFor = item" />
           <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="worded" :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
           <RowAction v-else-if="canPay" ghost :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="worded" />
+          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone :labelled="worded" @click="priceFor = item" />
         </template>
       </MasterCrud>
     </v-card>

@@ -151,7 +151,7 @@
           <div class="prep-cell">
             <span class="prep-label">{{ t('fullTanks.ready') }}
               <!-- how the figure is worked out: kept behind ⓘ, not printed for everyone -->
-              <v-tooltip :text="t('prep.fullSub')" location="top" max-width="300" open-on-click>
+              <v-tooltip :text="t('prep.fullSub')" location="top" max-width="300" v-bind="tapTip">
                 <template #activator="{ props: tip }">
                   <v-icon v-bind="tip" icon="mdi-information-outline" size="14" class="prep-hint" :aria-label="t('prep.fullSub')" tabindex="0" @click.prevent.stop />
                 </template>
@@ -318,6 +318,7 @@
 </template>
 
 <script setup>
+import { tapTip } from '@/utils/tapTip';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';

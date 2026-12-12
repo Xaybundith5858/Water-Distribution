@@ -1098,3 +1098,29 @@ tr:hover .row-act.v-btn,
   .v-data-table tr.row-new > td,
   .v-data-table tr.row-new.v-data-table__tr--mobile { animation: none; background: var(--c-primary-soft); }
 }
+
+/* phone cards whose lines are figures to compare (washed / out / difference): the title on top, the figures side by side */
+.v-data-table.figure-cards tr.v-data-table__tr--mobile:has(> td.m-more) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+.figure-cards tr.v-data-table__tr--mobile > td {
+  display: block;
+  height: auto !important;
+  min-height: 0;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.figure-cards tr.v-data-table__tr--mobile:not(.m-open) > td.m-more { display: none; }
+.figure-cards tr.v-data-table__tr--mobile > td.m-more { order: 1; }
+.figure-cards tr.v-data-table__tr--mobile > td .v-data-table__td-title {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.figure-cards tr.v-data-table__tr--mobile > td .v-data-table__td-value { text-align: left; }
+.figure-cards tr.v-data-table__tr--mobile > td.m-first { grid-column: 1 / -1; font-weight: 600; }
+.figure-cards tr.v-data-table__tr--mobile > td.m-first .v-data-table__td-title { display: none; }
+.v-data-table.figure-cards tr.v-data-table__tr--mobile:has(> td.m-more)::after { grid-column: 1 / -1; order: 2; padding: 0; }

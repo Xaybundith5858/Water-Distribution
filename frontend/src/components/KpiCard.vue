@@ -4,7 +4,7 @@
       <span class="kpi-label">
         <span class="kpi-label-text">{{ label }}</span>
         <!-- Where the figure comes from; a tap opens it without following the card's link -->
-        <v-tooltip v-if="hint" :text="hint" location="top" max-width="300" open-on-click>
+        <v-tooltip v-if="hint" :text="hint" location="top" max-width="300" v-bind="tapTip">
           <template #activator="{ props: tip }">
             <v-icon v-bind="tip" icon="mdi-information-outline" size="14" class="kpi-hint" :aria-label="hint" tabindex="0" @click.prevent.stop />
           </template>
@@ -21,6 +21,7 @@
 </template>
 
 <script setup>
+import { tapTip } from '@/utils/tapTip';
 // One headline figure. `empty` shows a quiet dash instead of a big 0 when there is nothing yet.
 defineProps({
   label: { type: String, required: true },

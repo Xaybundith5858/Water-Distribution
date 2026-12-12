@@ -121,11 +121,10 @@
             <div v-if="payRow.monthly_salary" class="line"><span>{{ t('payroll.salary') }}</span><span class="num">{{ kip(payRow.monthly_salary) }}</span></div>
             <div v-if="payForm.extra_amount" class="line"><span>{{ t('payroll.extra') }}</span><span class="num">{{ kip(payForm.extra_amount || 0) }}</span></div>
             <div v-if="payRow.advances" class="line"><span>{{ t('payroll.advancesDeducted') }}</span><span class="num">− {{ kip(payRow.advances) }}</span></div>
-            <div class="line" :class="{ total: !payRound, bad: payNet < 0 }"><span>{{ t('payroll.net') }}</span><span class="num">{{ kip(payNet) }}</span></div>
+            <div v-if="!payRound" class="line" :class="['total', { bad: payNet < 0 }]"><span>{{ t('payroll.net') }}</span><span class="num">{{ kip(payNet) }}</span></div>
             <template v-if="payRound">
-              <div v-if="payRow.carry_in" class="line"><span>+ {{ t('washPay.carryIn') }}</span><span class="num">{{ kip(payRow.carry_in) }}</span></div>
-              <div v-if="payDue.carryOut" class="line"><span>− {{ t('washPay.carryOut') }}</span><span class="num">{{ kip(payDue.carryOut) }}</span></div>
               <div class="line total"><span>{{ t('washPay.payNow') }}</span><span class="num">{{ kip(payDue.pay) }} {{ t('common.kip') }}</span></div>
+              <div class="carry-row"><CarryNote :base="payNet" :cin="payRow.carry_in || 0" :cout="payDue.carryOut || 0" /></div>
             </template>
           </div>
           <p v-if="payRound" class="text-muted sub mb-3">{{ t('washPay.roundNote') }}</p>
@@ -410,6 +409,9 @@ function onChanged() {
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-1) 0;
+}
+.carry-row {
+  text-align: right;
 }
 .line.total {
   border-top: 1px solid var(--c-border);

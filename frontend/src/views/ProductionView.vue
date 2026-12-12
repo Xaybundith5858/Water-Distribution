@@ -65,7 +65,7 @@
           <span>{{ t('production.diff') }} <b :class="diffTone(rec.totals.diff)">{{ rec.totals.diff > 0 ? '+' : '' }}{{ qty(rec.totals.diff) }}</b></span>
         </div>
         <ErrorState v-if="rec.error" :message="rec.error" class="ma-4" @retry="loadRec()" />
-        <v-data-table :headers="recHeaders" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
+        <v-data-table :headers="recHeaders" class="figure-cards" v-mobile-more="[t('ux.more'), t('common.showLess')]" :items="rec.days" :loading="rec.loading" :items-per-page="-1" hide-default-footer density="comfortable">
           <template #item.date="{ value }">{{ shortDate(value) }}</template>
           <template #item.washed="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
           <template #item.tanks_out="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
@@ -315,7 +315,7 @@ const recHeaders = computed(() => mobileKeep([
   { title: t('production.tanksWater'), key: 'tanks_water', align: 'end', sortable: false },
   ...(recFree.value ? [{ title: t('production.tanksFree'), key: 'tanks_free', align: 'end', sortable: false }] : []),
   { title: t('production.diff'), key: 'diff', align: 'end', sortable: false },
-], ['date', 'washed', 'diff']));
+], ['date', 'washed', 'tanks_out', 'diff']));
 async function loadRec() {
   if (!rec.from || !rec.to) return;
   rec.loading = true;

@@ -89,12 +89,11 @@
           <v-alert v-if="payError" type="error" density="compact" class="mb-3">{{ payError }}</v-alert>
           <div class="lines">
             <div class="line"><span>{{ t('washPay.washed', { n: share(payRow.qty_x100) }) }}</span><span class="text-muted">{{ t('washPay.records', { n: payRow.batches }) }}</span></div>
-            <div class="line"><span>{{ t('washPay.wagesLine') }}</span><span class="num">{{ kip(payRow.amount) }}</span></div>
-            <div v-if="payRow.carry_in" class="line"><span>+ {{ t('washPay.carryIn') }}</span><span class="num">{{ kip(payRow.carry_in) }}</span></div>
-            <div v-if="payRow.carry_out" class="line"><span>− {{ t('washPay.carryOut') }}</span><span class="num">{{ kip(payRow.carry_out) }}</span></div>
             <div class="line total"><span>{{ t('washPay.payNow') }}</span><span class="num">{{ kip(payRow.pay_amount) }} {{ t('common.kip') }}</span></div>
+            <!-- the exact sum and the few kip carried over sit behind ⓘ: the amount handed over is what matters here -->
+            <div v-if="payRow.carry_in || payRow.carry_out" class="carry-row"><CarryNote :base="payRow.amount" :cin="payRow.carry_in" :cout="payRow.carry_out" /></div>
           </div>
-          <p class="text-muted sub mb-3">{{ t('washPay.roundNote') }}</p>
+          <p v-if="payRow.carry_in || payRow.carry_out" class="text-muted sub mb-3">{{ t('washPay.roundNote') }}</p>
           <v-alert v-if="fundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ fundsMsg }}</v-alert>
           <div class="grid-2">
             <DateField v-model="form.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="check.msg('paid_on')" />
@@ -284,6 +283,9 @@ defineExpose({ load: changed });
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-1) 0;
+}
+.carry-row {
+  text-align: right;
 }
 .line.total {
   border-top: 1px solid var(--c-border);

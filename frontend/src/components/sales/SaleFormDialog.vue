@@ -29,9 +29,11 @@
         <div v-if="customer && customer.category !== 'AGENT'" class="mb-2">
           <span class="field-label">{{ t('sales.channel') }}</span>
           <v-btn-toggle v-model="form.channel" mandatory density="comfortable" variant="outlined" divided color="primary">
-            <v-btn value="WEEKEND">{{ t('channel.WEEKEND') }}</v-btn>
-            <v-btn value="VILLAGE">{{ t('channel.VILLAGE') }}</v-btn>
+            <v-btn value="WEEKEND" @click="channelFrom = ''">{{ t('channel.WEEKEND') }}</v-btn>
+            <v-btn value="VILLAGE" @click="channelFrom = ''">{{ t('channel.VILLAGE') }}</v-btn>
           </v-btn-toggle>
+          <!-- the system picked the channel: say from what, so a wrong one is noticed before saving -->
+          <div v-if="channelFrom" class="channel-from"><v-icon icon="mdi-information-outline" size="16" />{{ channelFrom === 'day' ? t('sales.channelDay') : t('sales.channelLast', { date: shortDate(channelFrom) }) }}</div>
         </div>
 
         <div class="section-title">{{ t('sales.items') }}</div>
@@ -74,6 +76,8 @@
               <span class="grow">
                 <b>{{ t('intake.saleMissing', { name: customerName, n: -quote.stored.after }) }}</b>
                 <span class="d-block text-muted">{{ t('intake.saleMissingSub', { before: quote.stored.before, take: quote.stored.take }) }}</span>
+                <!-- the wash those tanks need afterwards is said now, not only once the drop-off is recorded -->
+                <span v-if="unwashedShort > 0" class="d-block">{{ t('intake.saleThenWash', { n: unwashedShort, ready: Math.max(0, quote.stored.ready), take: quote.stored.take }) }}</span>
               </span>
               <v-btn v-if="canIntake" size="small" variant="flat" color="warning" :loading="intaking" prepend-icon="mdi-plus" @click="recordIntake(-quote.stored.after)">
                 {{ t('intake.recordBtn', { n: -quote.stored.after }) }}
@@ -162,7 +166,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, qty, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
+import { kip, qty, shortDate, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
 import TankSwap from './TankSwap.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -239,6 +243,8 @@ function defaultProduct(category) {
 // a village customer buying on a Saturday is still a village sale); with no bill yet, weekend on Sat/Sun.
 // Opening-debt bills (no items) and void bills say nothing about how the customer buys, so they are skipped.
 let channelAsk = 0;
+// what the starting channel came from: '' (picked by hand, or an agent), 'day', or the last bill's date
+const channelFrom = ref('');
 async function lastChannel(c) {
   const ask = ++channelAsk;
   const dayDefault = form.channel;
@@ -246,20 +252,27 @@ async function lastChannel(c) {
     const res = await api(`/sales?customer_id=${c.id}&status=COMPLETED&limit=10`);
     const last = (res.data || []).find((s) => ['WEEKEND', 'VILLAGE'].includes(s.channel) && !Number(s.opening_amount));
     // only if nothing changed meanwhile: same customer, and the user has not picked a channel themself
-    if (last && ask === channelAsk && customer.value?.id === c.id && form.channel === dayDefault) form.channel = last.channel;
+    if (last && ask === channelAsk && customer.value?.id === c.id && form.channel === dayDefault && channelFrom.value === 'day') {
+      form.channel = last.channel;
+      channelFrom.value = last.sale_date;
+    }
   } catch {
     // the weekday default stays: this only picks a starting value
   }
 }
+// the date moved after the channel was set from it: the note would no longer be true
+watch(() => form.sale_date, () => { if (channelFrom.value === 'day') channelFrom.value = ''; });
 watch(customer, (c) => {
   form.tanks_returned = null;
   payMode.value = c && c.category !== 'AGENT' ? 'CASH' : 'LATER';
   channelAsk += 1;
+  channelFrom.value = '';
   if (!c) return;
   if (c.category === 'AGENT') form.channel = 'AGENT';
   else {
     const day = new Date(`${form.sale_date}T12:00:00Z`).getUTCDay();
     form.channel = day === 0 || day === 6 ? 'WEEKEND' : 'VILLAGE';
+    channelFrom.value = 'day';
     if (useAuthStore().can('sales.view')) lastChannel(c);
   }
   if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
@@ -303,6 +316,7 @@ function onOpen(open) {
     Object.assign(form, draft.form);
     // the customer watcher resets channel, empties and payment when the customer is set: put the draft's back after it
     nextTick(() => {
+      channelFrom.value = '';
       channelAsk += 1; // the draft's channel wins over a last-bill lookup still on its way
       Object.assign(form, { channel: draft.form.channel, tanks_returned: draft.form.tanks_returned });
       payMode.value = draft.payMode;
@@ -508,6 +522,14 @@ function close() {
   .item-qty {
     flex: 1 1 0;
   }
+}
+.channel-from {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
 }
 .quote {
   margin: var(--sp-4) 0;
