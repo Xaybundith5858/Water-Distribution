@@ -1,9 +1,9 @@
 <template>
   <div class="empty" :class="{ compact }">
     <div class="empty-icon"><v-icon :icon="icon" size="28" /></div>
-    <div class="empty-title">{{ title }}</div>
+    <component :is="heading || 'div'" class="empty-title">{{ title }}</component>
     <p v-if="body" class="empty-body">{{ body }}</p>
-    <slot />
+    <div v-if="$slots.default" class="empty-acts" :class="{ 'after-body': body }"><slot /></div>
   </div>
 </template>
 
@@ -13,6 +13,7 @@ defineProps({
   title: { type: String, required: true },
   body: { type: String, default: '' },
   compact: { type: Boolean, default: false },
+  heading: { type: String, default: '' }, // e.g. 'h1' when the empty state is the whole page (404)
 });
 </script>
 
@@ -46,10 +47,17 @@ defineProps({
   margin-bottom: var(--sp-4);
 }
 .empty-title {
+  margin: 0;
   font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--c-navy);
   line-height: 1.5;
+}
+.empty-acts {
+  margin-top: var(--sp-4);
+}
+.empty-acts.after-body {
+  margin-top: 0;
 }
 .empty-body {
   font-size: var(--fs-sm);

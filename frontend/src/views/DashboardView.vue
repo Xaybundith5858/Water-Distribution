@@ -162,7 +162,7 @@
             <span class="prep-label">{{ t('fullTanks.empty') }}</span>
             <b class="num prep-big" :class="{ neg: empties < 0 }">{{ empties == null ? '—' : qty(empties) }}</b>
             <span v-if="empties < 0" class="prep-sub text-error">{{ t('prep.emptyNeg') }}</span>
-            <span v-else class="prep-sub text-muted">{{ t('prep.emptySub') }}</span>
+            <span v-else-if="empties != null" class="prep-sub text-muted">{{ t('prep.emptySub', { at: qty(pool.at_plant), full: qty(prep.full.qty) }) }}</span>
           </div>
           <component :is="auth.can('delivery.view') ? 'router-link' : 'div'" :to="{ name: 'delivery' }" class="prep-cell">
             <span class="prep-label">{{ t('prep.waiting') }}</span>

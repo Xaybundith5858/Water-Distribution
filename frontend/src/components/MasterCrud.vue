@@ -45,7 +45,7 @@
       <template #item.actions="{ item }">
         <span class="row-acts">
           <slot name="row-actions" :item="item" />
-          <RowAction v-if="canWrite" :icon="ICON.edit" :tip="t('common.edit')" label-on-phone @click="edit(item)" />
+          <RowAction v-if="canWrite" :icon="ICON.edit" :tip="t('common.edit')" label-on-phone :labelled="labelledActions" @click="edit(item)" />
         </span>
       </template>
       <template #no-data>
@@ -147,6 +147,7 @@ const props = defineProps({
   dialogWidth: { type: [Number, String], default: 560 },
   // The page header carries the Add button (a full page); panels inside settings keep it in the filter bar
   headerAdd: { type: Boolean, default: false },
+  labelledActions: { type: Boolean, default: false }, // row buttons with words (pass the same to the row-actions slot)
   // columns a phone card keeps (default: the first two); the rest show on tap
   mobileKeys: { type: Array, default: null },
 });

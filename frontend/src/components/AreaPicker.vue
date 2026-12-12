@@ -181,7 +181,8 @@ async function saveAdd() {
 <style scoped>
 .area-picker {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* three across only when each select has room for a full name such as "ນະຄອນຫຼວງວຽງຈັນ" (was cut in the customer form) */
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--sp-3);
   margin-bottom: var(--sp-5);
 }

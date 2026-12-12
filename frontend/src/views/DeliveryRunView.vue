@@ -96,20 +96,20 @@
             </div>
 
             <div class="acts">
-              <v-btn v-if="st.customer.phone" :href="`tel:${st.customer.phone}`" prepend-icon="mdi-phone-outline" variant="text" size="small" class="act-word" :title="st.customer.phone">{{ t('delivery.call') }}</v-btn>
-              <v-btn v-if="mapUrl(st.customer)" :href="mapUrl(st.customer)" target="_blank" rel="noopener" prepend-icon="mdi-navigation-variant-outline" variant="text" size="small" class="act-word">{{ t('delivery.navigate') }}</v-btn>
+              <v-btn v-if="st.customer.phone" :href="`tel:${st.customer.phone}`" prepend-icon="mdi-phone-outline" variant="text" class="act-word" :title="st.customer.phone">{{ t('delivery.call') }}</v-btn>
+              <v-btn v-if="mapUrl(st.customer)" :href="mapUrl(st.customer)" target="_blank" rel="noopener" prepend-icon="mdi-navigation-variant-outline" variant="text" class="act-word">{{ t('delivery.navigate') }}</v-btn>
               <template v-if="isOpen && canManage">
                 <template v-if="st.status === 'PENDING'">
                   <v-menu>
                     <template #activator="{ props: menu }">
-                      <v-btn v-bind="menu" prepend-icon="mdi-swap-vertical" variant="text" size="small" class="act-word">{{ t('delivery.reorder') }}</v-btn>
+                      <v-btn v-bind="menu" prepend-icon="mdi-swap-vertical" variant="text" class="act-word">{{ t('delivery.reorder') }}</v-btn>
                     </template>
                     <v-list density="compact">
                       <v-list-item prepend-icon="mdi-arrow-up" :title="t('delivery.moveUp')" @click="move(st, 'up')" />
                       <v-list-item prepend-icon="mdi-arrow-down" :title="t('delivery.moveDown')" @click="move(st, 'down')" />
                     </v-list>
                   </v-menu>
-                  <v-btn variant="text" @click="openSkip(st)">{{ t('delivery.skip') }}</v-btn>
+                  <v-btn variant="text" prepend-icon="mdi-skip-next-outline" class="act-word" @click="openSkip(st)">{{ t('delivery.skip') }}</v-btn>
                   <v-btn color="primary" variant="flat" prepend-icon="mdi-check" @click="delivering = st">{{ t('delivery.deliver') }}</v-btn>
                 </template>
                 <v-btn v-else-if="st.status === 'SKIPPED'" variant="text" prepend-icon="mdi-undo" :loading="busy === st.id" @click="reopen(st)">{{ t('delivery.reopen') }}</v-btn>
@@ -555,7 +555,7 @@ function onVoided(next) {
     justify-content: flex-start;
   }
   .acts .v-btn--variant-flat {
-    flex: 1 1 auto;
+    flex: 1 1 100%; /* deliver gets its own full row under the tiles */
     order: 9;
   }
   /* call, navigate and move: 44px targets for a thumb on the road */
@@ -563,9 +563,27 @@ function onVoided(next) {
     width: 44px;
     height: 44px;
   }
+  /* call / navigate / move / skip: one even row of tiles, icon over a full-size word (were 11-12px text links) */
   .acts .act-word {
-    min-height: 44px;
-    padding-inline: var(--sp-2);
+    flex: 1 1 auto; /* longer words (ຍ້າຍລຳດັບ) take a little more of the row */
+    min-width: 0;
+    height: 56px;
+    padding-inline: var(--sp-1);
+    grid-template-areas: "prepend" "content";
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--c-surface-2);
+    border: 1px solid var(--c-border);
+    font-size: var(--fs-sm);
+  }
+  .acts .act-word :deep(.v-btn__prepend) {
+    margin: 0 0 2px;
+    justify-self: center;
+  }
+  .acts .act-word :deep(.v-btn__content) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
   /* skip, deliver, reopen and the to-do / done / all toggle: 44px too (PRODUCT.md: driver screen) */
   .acts .v-btn,

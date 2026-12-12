@@ -14,6 +14,7 @@
     <v-card>
       <MasterCrud
         ref="crud"
+        :labelled-actions="lgAndUp"
         entity="customers"
         :title="t('customers.one')"
         icon="mdi-account-group-outline"
@@ -40,11 +41,12 @@
           />
         </template>
         <template #row-actions="{ item }">
-          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" label-on-phone @click="tankFor = item" />
-          <RowAction v-else ghost label-on-phone />
-          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone @click="priceFor = item" />
-          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
-          <RowAction v-else-if="canPay" ghost label-on-phone />
+          <!-- wide screens: buttons with words (icons alone were a guess); tablets keep icons + tooltip for room -->
+          <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="lgAndUp ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="lgAndUp" @click="tankFor = item" />
+          <RowAction v-else ghost :icon="ICON.tanks" :tip="lgAndUp ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="lgAndUp" />
+          <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone :labelled="lgAndUp" @click="priceFor = item" />
+          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="lgAndUp" :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
+          <RowAction v-else-if="canPay" ghost :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="lgAndUp" />
         </template>
       </MasterCrud>
     </v-card>
@@ -88,6 +90,7 @@
 import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber, numberIn } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch } from 'vue';
+import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -109,6 +112,7 @@ import DateField from '@/components/DateField.vue';
 import RowAction from '@/components/RowAction.vue';
 
 const { t } = useI18n();
+const { lgAndUp } = useDisplay();
 const auth = useAuthStore();
 const canPay = auth.can('payments.create');
 const notify = useNotifyStore();

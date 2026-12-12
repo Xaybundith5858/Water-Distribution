@@ -586,6 +586,10 @@ tr:hover .row-act.v-btn,
     min-height: 40px;
   }
 }
+.row-act-hidden.v-btn {
+  visibility: hidden;
+  pointer-events: none;
+}
 .row-act-ghost {
   display: inline-block;
   width: 40px; /* the same as a RowAction button, so every row's buttons line up */

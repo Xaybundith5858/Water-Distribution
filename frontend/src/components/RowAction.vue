@@ -1,5 +1,7 @@
 <template>
-  <span v-if="ghost" class="row-act-ghost" :class="{ 'on-phone': labelOnPhone }" aria-hidden="true" />
+  <!-- a labelled gap keeps the width of the button it stands for (an invisible copy), so word buttons line up row to row -->
+  <v-btn v-if="ghost && labelled && tip && !xs" :prepend-icon="icon" variant="text" size="small" class="row-act-label row-act-hidden" aria-hidden="true" tabindex="-1">{{ tip }}</v-btn>
+  <span v-else-if="ghost" class="row-act-ghost" :class="{ 'on-phone': labelOnPhone }" aria-hidden="true" />
   <!-- On a phone an icon alone is a guess, so the button says what it does -->
   <!-- `labelled`: a quiet text button on every screen, for columns where words read better than a row of icons -->
   <v-btn v-else-if="labelled && !xs" :prepend-icon="icon" :to="to" :href="href" :disabled="disabled" variant="text" size="small" class="row-act-label" :class="{ danger }" :color="danger ? undefined : 'primary'" @click.stop="$emit('click', $event)">{{ tip }}</v-btn>
