@@ -155,14 +155,25 @@ function openForm(customerId) {
   formOpen.value = true;
 }
 // ?customer=<id> (ຮັບເງິນ from a debt on the dashboard, receivables or customers) opens the form on that customer,
-// then leaves the address clean
+// then leaves the address clean. ?back=<path> sends the user back where they came from once the form closes.
+const backTo = ref(null);
 watch(() => route.query.customer, (v) => {
   const id = Number(v);
   if (!Number.isInteger(id) || id <= 0) return;
-  if (auth.can('payments.create')) openForm(id);
-  const { customer: _, ...rest } = route.query;
+  const back = route.query.back;
+  if (auth.can('payments.create')) {
+    openForm(id);
+    backTo.value = typeof back === 'string' && /^\/(?![/\\])/.test(back) ? back : null; // same-app paths only
+  }
+  const { customer: _, back: __, ...rest } = route.query;
   router.replace({ query: rest });
 }, { immediate: true });
+watch(formOpen, (open) => {
+  if (open || !backTo.value) return;
+  const to = backTo.value;
+  backTo.value = null;
+  router.push(to);
+});
 const openId = ref(null);
 const detail = ref(null);
 const detailError = ref('');

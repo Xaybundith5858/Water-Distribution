@@ -83,7 +83,7 @@
             persistent-hint
             class="mb-3"
           />
-          <v-text-field v-model.number="form.qty" type="number" min="1" inputmode="numeric" :label="req(t('intake.qty'))" :suffix="t('intake.tanks')" :error-messages="check.msg('qty')" :hint="afterHint" persistent-hint class="mb-3" />
+          <v-text-field ref="qtyField" v-model.number="form.qty" type="number" min="1" inputmode="numeric" :label="req(t('intake.qty'))" :suffix="t('intake.tanks')" :error-messages="check.msg('qty')" :hint="afterHint" persistent-hint class="mb-3" />
           <v-text-field v-model="form.note" :label="t('common.note')" />
         </v-card-text>
         <v-card-actions>
@@ -198,12 +198,18 @@ const form = reactive({});
 const picked = computed(() => agents.value.find((a) => a.id === form.customer_id));
 const afterHint = computed(() => (picked.value && Number.isInteger(form.qty) && form.qty > 0
   ? t('intake.storedAfter', { n: qty(picked.value.tanks_stored + form.qty) }) : ''));
+const qtyField = ref(null);
+// The quantity is the one thing left to type once the agent is known: put the caret there
+// (after the dialog's opening transition, or after the agent is picked from the list)
+const focusQty = () => setTimeout(() => qtyField.value?.focus(), 350);
 function openForm(customerId = null) {
   Object.assign(form, { intake_date: today, customer_id: customerId, qty: null, note: '' });
   formError.value = '';
   check.reset();
   formOpen.value = true;
+  if (customerId) focusQty();
 }
+watch(() => form.customer_id, (id, was) => { if (formOpen.value && id && id !== was && !form.qty) focusQty(); });
 const check = useFormCheck(() => ({
   intake_date: need(form.intake_date),
   customer_id: need(form.customer_id),

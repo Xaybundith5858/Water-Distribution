@@ -148,7 +148,7 @@ const canReceive = computed(() => sale.value && sale.value.status !== 'VOID' && 
 function receive() {
   const customer = sale.value.customer_id ?? sale.value.customer?.id;
   emit('close');
-  router.push({ name: 'payments', query: { customer } });
+  router.push({ name: 'payments', query: { customer, back: router.currentRoute.value.fullPath } });
 }
 const printHref = computed(() => router.resolve({ name: 'print-sale', params: { id: props.saleId } }).href);
 

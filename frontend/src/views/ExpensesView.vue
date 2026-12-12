@@ -9,7 +9,7 @@
       <div class="filter-bar">
         <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
         <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
-        <v-select v-model="list.filters.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="t('expenses.category')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.category_id" :items="categoryItems" item-title="name" item-value="id" :label="t('expenses.category')" density="compact" hide-details clearable />
         <v-select v-model="list.filters.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="t('expenses.paidFrom')" density="compact" hide-details clearable />
         <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
       </div>
@@ -65,7 +65,7 @@
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-2">
             <DateField v-model="form.expense_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('expense_date')" />
-            <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="req(t('expenses.category'))" :error-messages="check.msg('category_id')" />
+            <v-select v-model="form.category_id" :items="categoryItems" item-title="name" item-value="id" :item-props="categoryProps" :label="req(t('expenses.category'))" :error-messages="check.msg('category_id')" :hint="autoPostedPicked ? t('expenses.autoPostedHint') : ''" persistent-hint :class="{ 'auto-posted': autoPostedPicked }" />
           </div>
           <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" autofocus />
           <div class="grid-2">
@@ -128,6 +128,13 @@ const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
 const categories = useLookup('expense-categories');
+// Payroll posts these itself (wash pay and salaries); they stay pickable for a correction but sit last with a note
+const AUTO_POSTED = ['WASH', 'PAYROLL'];
+const catRank = (c) => (AUTO_POSTED.includes(c.code) ? 2 : c.code === 'OTHER' ? 1 : 0);
+const categoryItems = computed(() => [...categories.items.value]
+  .sort((a, b) => catRank(a) - catRank(b) || a.name.localeCompare(b.name, 'lo')));
+const categoryProps = (c) => (AUTO_POSTED.includes(c.code) ? { subtitle: t('expenses.autoPosted') } : {});
+const autoPostedPicked = computed(() => AUTO_POSTED.includes(categories.items.value.find((c) => c.id === form.category_id)?.code));
 const accounts = useLookup('money-accounts');
 const vehicles = useLookup('vehicles');
 
@@ -224,6 +231,9 @@ function onVoided() {
 </script>
 
 <style scoped>
+.auto-posted :deep(.v-messages__message) {
+  color: var(--c-warning-strong, var(--c-warning));
+}
 .sub {
   font-size: var(--fs-xs);
   line-height: 1.4;

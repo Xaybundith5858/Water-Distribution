@@ -17,7 +17,7 @@
               <span class="truck-pick">{{ pickedTruck }}<span v-if="lastTruckHint" class="truck-last">· {{ t('delivery.lastTruckShort') }}</span></span>
             </template>
           </v-select>
-          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" />
+          <v-select v-model="form.driver_id" :items="driverItems" item-title="nickname" item-value="id" :item-props="busyProps('driver_id')" :label="req(t('delivery.driver'))" :no-data-text="t('delivery.noDriver')" :error-messages="check.msg('driver_id')" :hint="myBusyRun ? t('delivery.meBusy', { no: myBusyRun.run_no }) : ''" persistent-hint :class="{ 'me-busy': myBusyRun }" />
           <v-text-field v-model.number="form.qty_loaded" type="number" min="0" max="100000" inputmode="numeric" :label="req(t('delivery.loaded'))" :suffix="t('common.tanks')" :hint="poolHint" persistent-hint :error-messages="check.msg('qty_loaded', overPlant)" />
         </div>
         <!-- what the ticked stops usually take: their last bills + what is still owed; a suggestion to fill in, the count on the truck is typed -->
@@ -128,6 +128,8 @@ const busyProps = (key) => (item) => {
   const run = busy.value.find((b) => b[key] === item.id);
   return run ? { disabled: true, subtitle: t('delivery.onRun', { no: run.run_no }) } : {};
 };
+// The signed-in driver still has an open run: say so, rather than quietly putting someone else in the driver field
+const myBusyRun = computed(() => (myEmployee == null ? null : busy.value.find((b) => b.driver_id === myEmployee) || null));
 const pickedTruck = computed(() => vehicleItems.value.find((v) => v.id === form.vehicle_id)?.label ?? '');
 const vehicleProps = (v) => ({ ...(v.plate_no && v.name && { subtitle: v.name }), ...busyProps('vehicle_id')(v) });
 // The plant's own tanks left at the plant (null when the tanks are not counted on the stock page)
@@ -350,6 +352,9 @@ function close() {
 </script>
 
 <style scoped>
+.me-busy :deep(.v-messages__message) {
+  color: var(--c-warning-strong);
+}
 .suggest {
   display: flex;
   flex-wrap: wrap;
@@ -374,6 +379,7 @@ function close() {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--sp-3);
+  align-items: start; /* a long hint under one field must not stretch its neighbour */
 }
 @media (max-width: 700px) {
   .form-grid {

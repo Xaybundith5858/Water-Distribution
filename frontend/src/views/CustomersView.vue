@@ -43,7 +43,7 @@
           <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="t('tanks.title')" label-on-phone @click="tankFor = item" />
           <RowAction v-else ghost label-on-phone />
           <RowAction :icon="ICON.price" :tip="t('customers.prices')" label-on-phone @click="priceFor = item" />
-          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :to="{ name: 'payments', query: { customer: item.id } }" />
+          <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
           <RowAction v-else-if="canPay" ghost label-on-phone />
         </template>
       </MasterCrud>

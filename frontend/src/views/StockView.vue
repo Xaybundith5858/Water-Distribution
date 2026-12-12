@@ -26,7 +26,8 @@
         >
           <template #item.name="{ item }">
             <div>{{ item.name }}</div>
-            <div class="text-muted sub">{{ item.code }} · {{ t(`settings.kinds.${item.kind}`) }}</div>
+            <!-- the TANK row counts every plant tank, not only the empties waiting at the plant shown in the card above -->
+            <div class="text-muted sub">{{ item.code }} · {{ item.kind === 'TANK' ? t('stock.tankAll') : t(`settings.kinds.${item.kind}`) }}</div>
           </template>
           <template #item.stock_qty="{ item }">
             <span class="nobr"><span class="num strong" :class="{ 'text-error': item.low }">{{ qty(item.stock_qty) }}</span><span class="text-muted sub unit-gap">{{ item.unit }}</span></span>

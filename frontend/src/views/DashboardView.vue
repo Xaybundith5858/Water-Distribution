@@ -476,11 +476,20 @@ const compact = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : kip(v));
 // Only what needs someone to act, each with the place to act
 const todo = computed(() => {
   const items = [];
+  // The driver's own trip with stops still waiting (an earlier-day trip is listed below as unsettled instead)
+  const run = myRun.value;
+  if (run?.stop_counts?.pending > 0 && !staleRuns.value.some((r) => r.id === run.id)) {
+    items.push({
+      key: `myrun-${run.id}`, icon: 'mdi-truck-delivery-outline', tone: 'primary', to: { name: 'delivery-run', params: { id: run.id } }, action: t('dashboard.goRun'),
+      title: t('dashboard.todoStops', { n: qty(run.stop_counts.pending), no: run.run_no }),
+      sub: `${run.vehicle?.plate_no ? `${run.vehicle.plate_no} · ` : ''}${t('dashboard.myRunStops', { done: qty(run.stop_counts.delivered), total: qty(run.stop_counts.total) })}`,
+    });
+  }
   const overdue = (receivables.value?.customers || []).filter((c) => c.overdue);
   for (const c of overdue.slice(0, 3)) {
     items.push({
       key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error',
-      ...(auth.can('payments.create') ? { to: { name: 'payments', query: { customer: c.customer_id } }, action: t('dashboard.actPay') } : { to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView') }),
+      ...(auth.can('payments.create') ? { to: { name: 'payments', query: { customer: c.customer_id, back: '/' } }, action: t('dashboard.actPay') } : { to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView') }),
       title: t('dashboard.todoOverdue', { days: c.days_oldest, name: c.name }), sub: t('dashboard.todoOverdueSub', { amount: kip(c.owing), bills: c.open_bills }),
     });
   }
@@ -1012,6 +1021,7 @@ a.kv:hover b { text-decoration: underline; }
 }
 .tone-error { background: var(--c-error-soft); color: var(--c-error); }
 .tone-warning { background: var(--c-warning-soft); color: var(--c-warning); }
+.tone-primary { background: var(--c-primary-soft); color: var(--c-primary); }
 .todo-text {
   flex: 1;
   min-width: 0;

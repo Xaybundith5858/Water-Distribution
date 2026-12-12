@@ -44,7 +44,7 @@
                 <td class="num strong card-amt">{{ kip(c.owing) }}</td>
                 <td>
                   <span class="row-acts">
-                    <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id } }" />
+                    <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id, back: '/reports?tab=receivables' } }" />
                     <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" @click="$emit('statement', c.customer_id)" />
                   </span>
                 </td>
