@@ -28,8 +28,8 @@
           <v-alert v-if="saveError" type="error" density="compact" class="mb-3">{{ saveError }}</v-alert>
           <!-- the system figure stays in view above the field (as a field hint an error message replaced it) -->
           <p v-if="data?.full?.counted" class="text-muted text-caption mb-2">{{ t('fullTanks.nowHint', { n: qty(data.full.qty) }) }}</p>
-          <v-text-field v-model.number="form.counted" type="number" min="0" inputmode="numeric" :label="req(t('fullTanks.counted'))" :suffix="t('intake.tanks')" :error-messages="check.msg('counted')" autofocus class="mb-3" />
-          <v-text-field v-model="form.note" :label="t('common.note')" />
+          <v-text-field v-model.number="form.counted" type="number" min="0" inputmode="numeric" :label="req(t('fullTanks.counted'))" :suffix="t('intake.tanks')" :error-messages="check.msg('counted')" autofocus @keydown.enter.prevent="!saving && check.submit(save)" class="mb-3" />
+          <v-text-field v-model="form.note" :label="t('common.note')" @keydown.enter.prevent="!saving && check.submit(save)" />
           <p v-if="data?.at_plant != null" class="text-muted text-caption mb-1">{{ t('fullTanks.maxHint', { n: qty(Math.max(0, data.at_plant)) }) }}</p>
           <p v-if="preview" class="preview">{{ preview }}</p>
         </v-card-text>

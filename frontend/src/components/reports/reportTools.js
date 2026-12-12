@@ -38,7 +38,7 @@ export function useSort(rows) {
     }
   }
   const icon = (k) => (key.value === k ? (desc.value ? 'mdi-arrow-down' : 'mdi-arrow-up') : '');
-  return { sorted, by, icon };
+  return { sorted, by, icon, key, desc };
 }
 
 // Long tables show the first rows until "show all"

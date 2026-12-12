@@ -75,7 +75,7 @@
               <tr>
                 <th>{{ t('common.date') }}</th>
                 <th>{{ t('tanks.what') }}</th>
-                <!-- the change in tanks held (a swap of full for empty leaves it at 0), not the tanks handed over -->
+                <!-- the change in tanks held (a swap of full for empty leaves it blank), not the tanks handed over -->
                 <th class="num">{{ t('tanks.heldChange') }}</th>
                 <th class="num">{{ t('tanks.deposit') }}</th>
               </tr>
@@ -84,7 +84,7 @@
               <tr v-for="m in historyRows" :key="m.key">
                 <td class="nowrap">{{ m.billDate ? shortDate(m.billDate) : shortDateTime(m.moved_at) }}</td>
                 <td>{{ m.what }} <span class="text-muted">{{ m.ref }}</span></td>
-                <td class="num">{{ m.qty ? signed(m.qty) : '0' }}</td>
+                <td class="num">{{ m.qty ? signed(m.qty) : '' }}</td>
                 <td class="num">{{ m.deposit ? signed(m.deposit, true) : '' }}</td>
               </tr>
             </tbody>

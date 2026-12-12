@@ -884,6 +884,11 @@ tr:hover .row-act.v-btn,
   flex: 1 1 calc(50% - var(--sp-2));
   min-width: 0;
 }
+/* a void button alone on its card stays small at the right: the full-width bar read as the card's main action */
+.compact-cards tr.v-data-table__tr--mobile > td:has(.row-act-text) .row-acts > .v-btn.danger:only-child {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
 @media (max-width: 599px) {
   .row-act-ghost.on-phone { display: none; }
 }
@@ -1031,6 +1036,21 @@ tr:hover .row-act.v-btn,
     font-size: var(--fs-md);
     font-weight: 600;
   }
+  /* debtors: name and amount, age and bills, then phone beside the buttons (three lines instead of five) */
+  .debtor-cards tbody tr > td:nth-child(4)::before,
+  .debtor-cards tbody tr > td:nth-child(2)::before { content: none; }
+  .debtor-cards tbody tr > td:nth-child(4) { grid-row: 2; grid-column: 1; white-space: nowrap; display: block; }
+  .debtor-cards tbody tr > td:nth-child(3) {
+    grid-row: 2;
+    grid-column: 2;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: var(--sp-1);
+  }
+  .debtor-cards tbody tr > td:nth-child(2) { grid-row: 3; grid-column: 1; justify-content: center; }
+  .debtor-cards tbody tr > td:nth-child(6) { grid-row: 3; grid-column: 2; }
+  .debtor-cards tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
 }
 
 /* Phones: a field's clear (×) button is finger-sized, like the other icon buttons */

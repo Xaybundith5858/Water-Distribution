@@ -436,7 +436,7 @@ export default {
   expenses: {
     subtitle: 'เงินที่จ่ายออก แยกตามหมวดและคนจ่าย',
     new: 'บันทึกรายจ่าย', category: 'หมวด', description: 'รายละเอียด', paidFrom: 'จ่ายจาก', autoPosted: 'ระบบลงเองเมื่อจ่ายที่หน้าเงินเดือน', autoPostedHint: 'หมวดนี้ระบบลงเองเมื่อจ่ายที่หน้าเงินเดือน · ลงที่นี่อีกอาจนับซ้ำ',
-    amountLak: 'จำนวนเงินกีบ', voidAtSource: 'รายจ่ายนี้มาจาก {doc} · กดเพื่อไปยกเลิกที่นั่น', atSource: 'ต้นทาง', currency: 'จ่ายเป็นสกุล', foreignAmount: 'จำนวนตามสกุลเดิม', paidForeign: 'จ่ายเป็นเงินต่างประเทศ', vehicle: 'รถ',
+    amountLak: 'จำนวนเงินกีบ', voidAtSource: 'รายจ่ายนี้มาจาก {doc} · กดเพื่อไปยกเลิกที่นั่น', atSource: 'ต้นทาง', currency: 'จ่ายเป็นสกุล', foreignAmount: 'จำนวนตามสกุลเดิม', usedBefore: 'เคยใช้', paidForeign: 'จ่ายเป็นเงินต่างประเทศ', vehicle: 'รถ',
     saved: 'บันทึก {no} แล้ว', voidTitle: 'ยกเลิก {no}',
     emptyTitle: 'ไม่มีรายจ่ายในช่วงนี้', emptyBody: 'บันทึกค่าน้ำมัน ค่าแรง วัสดุ และค่าใช้จ่ายอื่นที่นี่',
   },
@@ -513,11 +513,11 @@ export default {
     noMatch: 'ไม่พบรายการที่ตรงกับตัวกรอง', noMatchQ: 'ไม่พบ "{q}"', noMatchBody: 'ลองคำอื่น หรือล้างการค้นหา', clearSearch: 'ล้างการค้นหา', empty: 'ยังไม่มีข้อมูล', emptyBody: 'กดเพิ่มเพื่อสร้างรายการแรก',
   },
   settings: {
-    section: 'หมวดการตั้งค่า', group: { shop: 'ร้านและผู้ใช้', master: 'ข้อมูลหลัก', lists: 'รายการตัวเลือก' },
+    section: 'หมวดการตั้งค่า', group: { shop: 'ร้านและผู้ใช้', master: 'ข้อมูลหลัก', lists: 'ตัวเลือกในฟอร์ม' },
     subtitle: 'พนักงาน บัญชีเงิน สินค้า และรายการพื้นฐาน',
     employees: 'พนักงาน', moneyAccounts: 'บัญชีเงิน', products: 'สินค้า', vehicles: 'รถ',
     expenseCategories: 'หมวดรายจ่าย', suppliers: 'ผู้ขาย', users: 'ผู้ใช้ระบบ', roles: 'สิทธิ์ของบทบาท', company: 'ข้อมูลร้าน',
-    nickname: 'ชื่อเล่น', fullName: 'ชื่อเต็ม', position: 'ตำแหน่ง', salary: 'เงินเดือน', isWasher: 'คนล้าง', isDriver: 'ขับรถได้',
+    nickname: 'ชื่อเล่น', fullName: 'ชื่อเต็ม', position: 'ตำแหน่ง', salary: 'เงินเดือน', isWasher: 'คนล้าง', isDriver: 'ขับรถได้', positionHint: 'เป็นชื่อตำแหน่งเท่านั้น · ล้างหรือขับรถได้ เปิดที่ปุ่มด้านล่าง',
     accountType: 'ประเภท', holder: 'ผู้ถือ', bankName: 'ธนาคาร', accountNo: 'เลขบัญชี',
     kind: 'ชนิด', unit: 'หน่วย', salePrice: 'ราคาตั้งต้น', salePriceHint: 'ใช้เมื่อลูกค้าไม่มีราคาเฉพาะ',
     minStock: 'สต็อกขั้นต่ำ', sellable: 'ขายได้', trackStock: 'นับสต็อก', stock: 'คงเหลือ', plate: 'ทะเบียนรถ',

@@ -9,14 +9,14 @@
     </v-alert>
 
     <v-card>
-      <div class="filter-bar">
+      <div class="filter-bar run-filters">
         <DateField v-model="list.filters.date_from" :label="t('common.from')" density="compact" hide-details />
         <DateField v-model="list.filters.date_to" :label="t('common.to')" density="compact" hide-details />
         <!-- unlike other lists the range runs a week ahead: runs are planned before the day -->
         <span class="text-muted sub range-hint">{{ t('delivery.rangeHint') }}</span>
-        <v-select v-model="list.filters.status" :items="statusItems" :label="t('common.status')" density="compact" hide-details clearable />
-        <v-select v-model="list.filters.driver_id" :items="driverItems" item-title="nickname" item-value="id" :label="t('delivery.driver')" density="compact" hide-details clearable />
-        <v-select v-model="list.filters.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :label="t('delivery.vehicle')" density="compact" hide-details clearable />
+        <v-select v-model="list.filters.status" :items="withAll(statusItems, 'title', 'value')" :label="t('common.status')" density="compact" hide-details :clearable="!xs" />
+        <v-select v-model="list.filters.driver_id" :items="withAll(driverItems, 'nickname', 'id')" item-title="nickname" item-value="id" :label="t('delivery.driver')" density="compact" hide-details :clearable="!xs" />
+        <v-select v-model="list.filters.vehicle_id" :items="withAll(vehicleItems, 'label', 'id')" item-title="label" item-value="id" :label="t('delivery.vehicle')" density="compact" hide-details :clearable="!xs" />
       </div>
       <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
       <div v-if="listSum" class="summary-strip" aria-live="polite">
@@ -69,6 +69,7 @@
 </template>
 
 <script setup>
+import { useDisplay } from 'vuetify';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -127,6 +128,9 @@ onMounted(async () => {
   }
 });
 
+// phones: no room for a clear button in three narrow boxes, so each list starts with "all"
+const { xs } = useDisplay();
+const withAll = (items, title, value) => (xs.value ? [{ [title]: t('delivery.filterAll'), [value]: null }, ...items] : items);
 const statusItems = computed(() => ['OPEN', 'CLOSED', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
 // Phone: one card per run like the sales list: run no. (truck · driver) as the title, progress at its right,
 // then the date and status; tanks loaded on tap
@@ -154,5 +158,17 @@ function onSaved(run) {
   order: 99;
   flex-basis: 100%;
   margin-top: calc(-1 * var(--sp-2));
+}
+/* phones: dates on one row, the three pickers on the next, then the list */
+@media (max-width: 599.98px) {
+  .run-filters .v-select {
+    flex: 1 1 0;
+  }
+  .run-filters .v-select :deep(.v-field) {
+    padding-inline-end: 4px;
+  }
+  .run-filters .v-select :deep(.v-field__input) {
+    padding-inline: 10px 0;
+  }
 }
 </style>

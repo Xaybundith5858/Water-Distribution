@@ -435,7 +435,7 @@ export default {
   expenses: {
     subtitle: 'Money paid out, by category and by who paid',
     new: 'New expense', category: 'Category', description: 'Description', paidFrom: 'Paid from', autoPosted: 'Posted automatically from the Payroll page', autoPostedHint: 'This category is posted automatically from the Payroll page · entering it here too may count it twice',
-    amountLak: 'Amount in kip', voidAtSource: 'Made by {doc} · open it to void there', atSource: 'Source', currency: 'Paid in', foreignAmount: 'Original amount', paidForeign: 'Paid in a foreign currency', vehicle: 'Vehicle',
+    amountLak: 'Amount in kip', voidAtSource: 'Made by {doc} · open it to void there', atSource: 'Source', currency: 'Paid in', foreignAmount: 'Original amount', usedBefore: 'Used before', paidForeign: 'Paid in a foreign currency', vehicle: 'Vehicle',
     saved: 'Saved {no}', voidTitle: 'Void {no}',
     emptyTitle: 'No expenses in this period', emptyBody: 'Record fuel, wages paid, materials and other costs here',
   },
@@ -512,11 +512,11 @@ export default {
     noMatch: 'Nothing matches these filters', noMatchQ: 'Nothing found for "{q}"', noMatchBody: 'Try another word or clear the search', clearSearch: 'Clear search', empty: 'Nothing here yet', emptyBody: 'Press Add to create the first one',
   },
   settings: {
-    section: 'Settings section', group: { shop: 'Shop and users', master: 'Master data', lists: 'Pick lists' },
+    section: 'Settings section', group: { shop: 'Shop and users', master: 'Master data', lists: 'Form choices' },
     subtitle: 'Staff, money accounts, products and lists',
     employees: 'Staff', moneyAccounts: 'Money accounts', products: 'Products', vehicles: 'Vehicles',
     expenseCategories: 'Expense categories', suppliers: 'Suppliers', users: 'Users', roles: 'Role permissions', company: 'Shop details',
-    nickname: 'Nickname', fullName: 'Full name', position: 'Position', salary: 'Monthly salary', isWasher: 'Washer', isDriver: 'Can drive',
+    nickname: 'Nickname', fullName: 'Full name', position: 'Position', salary: 'Monthly salary', isWasher: 'Washer', isDriver: 'Can drive', positionHint: 'A title only · washing and driving are switched on below',
     accountType: 'Type', holder: 'Held by', bankName: 'Bank', accountNo: 'Account no.',
     kind: 'Kind', unit: 'Unit', salePrice: 'Default price', salePriceHint: 'Used when the customer has no own price',
     minStock: 'Minimum stock', sellable: 'Sellable', trackStock: 'Track stock', stock: 'In stock', plate: 'Plate no.',

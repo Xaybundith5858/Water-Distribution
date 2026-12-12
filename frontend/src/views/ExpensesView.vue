@@ -69,8 +69,13 @@
           </div>
           <!-- the first empty required field takes focus: the category on a first expense, the description once one is remembered -->
           <v-text-field v-model="form.description" :label="req(t('expenses.description'))" :error-messages="check.msg('description')" ref="descField" />
+          <!-- what was written for this category before: one tap instead of typing it again -->
+          <div v-if="pastTexts.length" class="past-texts">
+            <span class="text-muted sub">{{ t('expenses.usedBefore') }}</span>
+            <v-chip v-for="d in pastTexts" :key="d" size="small" variant="tonal" color="primary" @click="usePast(d)">{{ d }}</v-chip>
+          </div>
           <div class="grid-2">
-            <KipField v-model.number="form.amount" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
+            <KipField ref="amountField" v-model.number="form.amount" :label="req(t('expenses.amountLak'))" :suffix="t('common.kip')" :error-messages="check.msg('amount', fundsMsg)" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" item-title="name" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
             <v-select v-model="form.vehicle_id" :items="vehicles.items.value" item-title="plate_no" item-value="id" :label="t('expenses.vehicle')" clearable class="span-2" />
           </div>
@@ -193,6 +198,26 @@ watch(formOpen, (open) => {
   formError.value = '';
   check.reset();
 });
+// The last few different descriptions typed for the picked category (rows made by payslips and purchases left out)
+const amountField = ref(null);
+const pastTexts = ref([]);
+let pastSeq = 0;
+watch(() => [formOpen.value, form.category_id], async ([open, cat]) => {
+  pastTexts.value = [];
+  const mine = ++pastSeq;
+  if (!open || !cat) return;
+  try {
+    const res = await api(`/expenses?category_id=${cat}&status=ACTIVE&limit=30`);
+    if (mine !== pastSeq) return;
+    pastTexts.value = [...new Set(res.data.filter((e) => !sourceOf(e)).map((e) => e.description?.trim()).filter(Boolean))].slice(0, 3);
+  } catch {
+    pastTexts.value = []; // only a shortcut: the description can still be typed
+  }
+});
+function usePast(d) {
+  form.description = d;
+  amountField.value?.$el?.querySelector('input')?.focus();
+}
 const shortOf = useFunds();
 const fundsMsg = computed(() => shortOf(accounts.items.value.find((a) => a.id === form.money_account_id), form.amount));
 const check = useFormCheck(() => ({
@@ -220,7 +245,7 @@ async function save() {
     const exp = await api('/expenses', { method: 'POST', body });
     localStorage.setItem(CAT_KEY, String(form.category_id));
     formOpen.value = false;
-    notify.success(t('expenses.saved', { no: exp.expense_no }));
+    notify.success(`${t('expenses.saved', { no: exp.expense_no })} · ${kip(exp.amount)} ${t('common.kip')}`);
     list.load();
   } catch (err) {
     formError.value = toMessage(err);
@@ -240,6 +265,16 @@ function onVoided() {
 <style scoped>
 .auto-posted :deep(.v-messages__message) {
   color: var(--c-warning-strong, var(--c-warning));
+}
+.past-texts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+}
+.past-texts .v-chip {
+  max-width: 100%;
 }
 .sub {
   font-size: var(--fs-xs);

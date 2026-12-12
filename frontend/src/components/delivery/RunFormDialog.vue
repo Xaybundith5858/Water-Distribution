@@ -14,7 +14,7 @@
           <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
           <!-- the plate on the field (a narrow cell cut "plate · name" off); the name under it in the list.
                "this driver's last truck" sits on the picked value itself, not under the field where it read as the next field's label -->
-          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" :item-props="vehicleProps" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" @update:model-value="vehicleTouched = true">
+          <v-select v-model="form.vehicle_id" :items="vehicleItems" item-title="label" item-value="id" class="truck-field" :item-props="vehicleProps" :label="req(t('delivery.vehicle'))" :error-messages="check.msg('vehicle_id')" @update:model-value="vehicleTouched = true">
             <template #selection>
               <span class="truck-pick">{{ pickedTruck }}<span v-if="lastTruckHint" class="truck-last">· {{ t('delivery.lastTruckShort') }}</span></span>
             </template>
@@ -385,6 +385,10 @@ function close() {
 @media (max-width: 700px) {
   .form-grid {
     grid-template-columns: 1fr 1fr;
+  }
+  /* a full row: half of one cut off "last truck" after the plate */
+  .truck-field {
+    grid-column: 1 / -1;
   }
 }
 .hint {

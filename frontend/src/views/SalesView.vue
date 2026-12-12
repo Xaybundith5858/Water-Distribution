@@ -41,7 +41,8 @@
         >
           <template #item.sale_date="{ item }">
             <div>{{ shortDate(item.sale_date) }}</div>
-            <div class="text-muted sub">{{ t(`shift.${item.shift}`) }}</div>
+            <!-- newest entry first: the time shows why a morning bill can sit above an evening one -->
+            <div class="text-muted sub">{{ t(`shift.${item.shift}`) }}<template v-if="typedAt(item)"> · {{ typedAt(item) }}</template></div>
           </template>
           <template #item.customer="{ item }">
             <div>{{ item.customer.name }}</div>
@@ -85,10 +86,15 @@ import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
 import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
-import { addDays, kip, shortDate, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
+import { addDays, kip, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
+// the clock time a bill was entered, only when that was on the bill's own day (a back-dated bill has no time that day)
+const typedAt = (s) => {
+  const [d, hm] = shortDateTime(s.createdAt).split(' ');
+  return d === shortDate(s.sale_date) ? hm : '';
+};
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const customers = useLookup('customers');

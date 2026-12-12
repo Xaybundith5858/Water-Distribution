@@ -400,8 +400,14 @@ watch(formOpen, (open) => {
   form.worker_ids = team.ids;
   formError.value = '';
   check.reset();
-  loadAgents();
+  Promise.all([loadAgents(), new Promise((r) => { setTimeout(r, 350); })]).then(focusFirstQty);
 });
+// the team is remembered: the first number still missing is the next thing to type (a first use starts with the washers)
+function focusFirstQty() {
+  if (!formOpen.value) return;
+  const boxes = [...document.querySelectorAll('.v-overlay--active .owner-qty input')];
+  boxes.find((el) => !el.value)?.focus();
+}
 const okQty = (n) => Number.isInteger(n) && n > 0;
 
 // Agents with tanks at the plant, and how many are not washed yet (to pick from and to prefill)

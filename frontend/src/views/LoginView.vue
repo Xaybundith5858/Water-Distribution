@@ -91,7 +91,11 @@ const required = (v) => !!v || t('login.required');
 
 async function submit() {
   const { valid } = await form.value.validate();
-  if (!valid) return;
+  if (!valid) {
+    // on to the first empty box, so typing can go on at once
+    document.getElementById(username.value ? 'password' : 'username')?.focus();
+    return;
+  }
   loading.value = true;
   error.value = '';
   try {

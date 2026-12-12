@@ -436,7 +436,7 @@ export default {
   expenses: {
     subtitle: 'ເງິນທີ່ຈ່າຍອອກ ແຍກຕາມໝວດ ແລະ ຄົນຈ່າຍ',
     new: 'ບັນທຶກລາຍຈ່າຍ', category: 'ໝວດ', description: 'ລາຍລະອຽດ', paidFrom: 'ຈ່າຍຈາກ', autoPosted: 'ລະບົບລົງເອງເມື່ອຈ່າຍທີ່ໜ້າເງິນເດືອນ', autoPostedHint: 'ໝວດນີ້ລະບົບລົງເອງເມື່ອຈ່າຍທີ່ໜ້າເງິນເດືອນ · ລົງບ່ອນນີ້ອີກອາດນັບຊ້ຳ',
-    amountLak: 'ຈຳນວນເງິນກີບ', voidAtSource: 'ລາຍຈ່າຍນີ້ມາຈາກ {doc} · ກົດເພື່ອໄປຍົກເລີກທີ່ນັ້ນ', atSource: 'ຕົ້ນທາງ', currency: 'ຈ່າຍເປັນສະກຸນ', foreignAmount: 'ຈຳນວນຕາມສະກຸນເດີມ', paidForeign: 'ຈ່າຍເປັນເງິນຕ່າງປະເທດ', vehicle: 'ລົດ',
+    amountLak: 'ຈຳນວນເງິນກີບ', voidAtSource: 'ລາຍຈ່າຍນີ້ມາຈາກ {doc} · ກົດເພື່ອໄປຍົກເລີກທີ່ນັ້ນ', atSource: 'ຕົ້ນທາງ', currency: 'ຈ່າຍເປັນສະກຸນ', foreignAmount: 'ຈຳນວນຕາມສະກຸນເດີມ', usedBefore: 'ເຄີຍໃຊ້', paidForeign: 'ຈ່າຍເປັນເງິນຕ່າງປະເທດ', vehicle: 'ລົດ',
     saved: 'ບັນທຶກ {no} ແລ້ວ', voidTitle: 'ຍົກເລີກ {no}',
     emptyTitle: 'ບໍ່ມີລາຍຈ່າຍໃນຊ່ວງນີ້', emptyBody: 'ບັນທຶກຄ່ານ້ຳມັນ, ຄ່າແຮງ, ວັດສະດຸ ແລະ ຄ່າໃຊ້ຈ່າຍອື່ນຢູ່ບ່ອນນີ້',
   },
@@ -513,11 +513,11 @@ export default {
     noMatch: 'ບໍ່ພົບລາຍການທີ່ກົງກັບຕົວກອງ', noMatchQ: 'ບໍ່ພົບ "{q}"', noMatchBody: 'ລອງຄຳອື່ນ ຫຼື ລ້າງການຄົ້ນຫາ', clearSearch: 'ລ້າງການຄົ້ນຫາ', empty: 'ຍັງບໍ່ມີຂໍ້ມູນ', emptyBody: 'ກົດເພີ່ມເພື່ອສ້າງລາຍການທຳອິດ',
   },
   settings: {
-    section: 'ໝວດການຕັ້ງຄ່າ', group: { shop: 'ຮ້ານ ແລະ ຜູ້ໃຊ້', master: 'ຂໍ້ມູນຫຼັກ', lists: 'ລາຍການເລືອກ' },
+    section: 'ໝວດການຕັ້ງຄ່າ', group: { shop: 'ຮ້ານ ແລະ ຜູ້ໃຊ້', master: 'ຂໍ້ມູນຫຼັກ', lists: 'ຕົວເລືອກໃນຟອມ' },
     subtitle: 'ພະນັກງານ, ບັນຊີເງິນ, ສິນຄ້າ ແລະ ລາຍການພື້ນຖານ',
     employees: 'ພະນັກງານ', moneyAccounts: 'ບັນຊີເງິນ', products: 'ສິນຄ້າ', vehicles: 'ລົດ',
     expenseCategories: 'ໝວດລາຍຈ່າຍ', suppliers: 'ຜູ້ສະໜອງ', users: 'ຜູ້ໃຊ້ລະບົບ', roles: 'ສິດຂອງບົດບາດ', company: 'ຂໍ້ມູນຮ້ານ',
-    nickname: 'ຊື່ຫຼິ້ນ', fullName: 'ຊື່ເຕັມ', position: 'ຕຳແໜ່ງ', salary: 'ເງິນເດືອນ', isWasher: 'ຄົນລ້າງ', isDriver: 'ຂັບລົດໄດ້',
+    nickname: 'ຊື່ຫຼິ້ນ', fullName: 'ຊື່ເຕັມ', position: 'ຕຳແໜ່ງ', salary: 'ເງິນເດືອນ', isWasher: 'ຄົນລ້າງ', isDriver: 'ຂັບລົດໄດ້', positionHint: 'ເປັນຊື່ຕຳແໜ່ງເທົ່ານັ້ນ · ລ້າງ ຫຼື ຂັບລົດໄດ້ ເປີດຢູ່ປຸ່ມດ້ານລຸ່ມ',
     accountType: 'ປະເພດ', holder: 'ຜູ້ຖື', bankName: 'ທະນາຄານ', accountNo: 'ເລກບັນຊີ',
     kind: 'ຊະນິດ', unit: 'ຫົວໜ່ວຍ', salePrice: 'ລາຄາຕັ້ງຕົ້ນ', salePriceHint: 'ໃຊ້ເມື່ອລູກຄ້າບໍ່ມີລາຄາສະເພາະ',
     minStock: 'ສິນຄ້າຂັ້ນຕ່ຳ', sellable: 'ຂາຍໄດ້', trackStock: 'ນັບສາງ', stock: 'ຄົງເຫຼືອ', plate: 'ທະບຽນລົດ',

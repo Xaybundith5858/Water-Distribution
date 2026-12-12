@@ -76,7 +76,7 @@ const ALL = [
       { key: 'nickname', label: 'settings.nickname', column: true, required: true },
       { key: 'full_name', label: 'settings.fullName', column: true },
       { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
-      { key: 'position_id', label: 'settings.position', options: () => positions.items.value.map((p) => ({ value: p.id, title: p.name })) },
+      { key: 'position_id', label: 'settings.position', hint: 'settings.positionHint', options: () => positions.items.value.map((p) => ({ value: p.id, title: p.name })) },
       { key: 'position_name', label: 'settings.position', column: true, display: true },
       ...(auth.can('payroll.manage') ? [{ key: 'monthly_salary', label: 'settings.salary', type: 'lak', column: true, blankZero: true }] : []),
       { key: 'is_washer', label: 'settings.isWasher', type: 'bool', column: true },

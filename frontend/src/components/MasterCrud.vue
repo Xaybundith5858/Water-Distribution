@@ -93,7 +93,7 @@
                 :error-messages="check.msg(f.key)"
                 :autofocus="f.key === firstTyped"
               />
-              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :class="{ 'span-2': f.wide }" :error-messages="check.msg(f.key)" />
+              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :hint="f.hint ? t(f.hint) : ''" :persistent-hint="!!f.hint" :class="{ 'span-2': f.wide, 'has-hint': f.hint }" :error-messages="check.msg(f.key)" />
               <v-text-field
                 v-else
                 v-model="form[f.key]"

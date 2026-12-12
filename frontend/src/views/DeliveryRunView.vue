@@ -316,7 +316,7 @@ const closeCheck = useFormCheck(() => ({
 
 async function skip() {
   if (!skipReason.value.trim()) return;
-  if (await act(`/stops/${skipping.value.id}/skip`, { reason: skipReason.value.trim() }, t('delivery.skipped'))) skipping.value = null;
+  if (await act(`/stops/${skipping.value.id}/skip`, { reason: skipReason.value.trim() }, `${t('delivery.skipped')} · ${skipping.value.customer.name}`)) skipping.value = null;
 }
 
 async function reopen(st) {
@@ -545,6 +545,16 @@ function onVoided(next) {
   justify-content: flex-end;
   gap: var(--sp-1);
   flex-wrap: wrap;
+}
+/* tablets: the buttons go under the stop, so its tags sit side by side instead of stacking in a narrow column */
+@media (min-width: 701px) and (max-width: 1023.98px) {
+  .stop {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .acts {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
 }
 @media (max-width: 700px) {
   .stop {

@@ -21,7 +21,7 @@
           <template v-if="lim.more.value" #actions>
             <v-btn variant="text" size="small" @click="lim.all.value = !lim.all.value">{{ lim.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
           </template>
-          <v-table v-card-table density="comfortable">
+          <v-table v-card-table density="comfortable" class="debtor-cards">
             <thead>
               <tr>
                 <th class="sortable" @click="s.by('name')">{{ t('sales.customer') }} <v-icon :icon="s.icon('name')" size="14" /></th>
@@ -44,7 +44,7 @@
                 <td class="num strong card-amt">{{ kip(c.owing) }}</td>
                 <td>
                   <span class="row-acts">
-                    <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id, back: '/reports?tab=receivables' } }" />
+                    <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id, back: '/reports?tab=receivables' } }" @click="keepSpot" />
                     <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" label-on-phone @click="$emit('statement', c.customer_id)" />
                     <!-- a customer has no statement: the gap keeps the pay buttons in one column on wide screens -->
                     <RowAction v-else ghost label-on-phone :icon="ICON.statement" :tip="t('reports.statement')" />
@@ -73,7 +73,7 @@
 
 <script setup>
 import ErrorState from '@/components/ErrorState.vue';
-import { computed } from 'vue';
+import { computed, nextTick, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
@@ -96,6 +96,30 @@ const overdueAmount = computed(() => overdue.value.reduce((s, c) => s + c.owing,
 const openBills = computed(() => rows.value.reduce((s, c) => s + c.open_bills, 0));
 const s = useSort(rows);
 const lim = useLimit(s.sorted);
+
+// Taking money from a row comes back here (?back=): to the same place in the list, not the top
+const SPOT_KEY = 'receivables.spot';
+function keepSpot() {
+  sessionStorage.setItem(SPOT_KEY, JSON.stringify({ y: window.scrollY, all: lim.all.value, key: s.key.value, desc: s.desc.value, at: Date.now() }));
+}
+const stopSpot = watch(data, async (d) => {
+  if (!d) return;
+  stopSpot();
+  let spot = null;
+  try {
+    spot = JSON.parse(sessionStorage.getItem(SPOT_KEY) || 'null');
+  } catch {
+    spot = null;
+  }
+  sessionStorage.removeItem(SPOT_KEY);
+  if (!spot || Date.now() - spot.at > 10 * 60 * 1000) return; // left long ago: a fresh visit starts at the top
+  lim.all.value = spot.all;
+  s.key.value = spot.key;
+  s.desc.value = spot.desc;
+  await nextTick();
+  // after the payment form has finished closing: until then the page's scroll is locked
+  setTimeout(() => window.scrollTo(0, spot.y), 350);
+});
 
 // Debt grouped by how old each customer's oldest unpaid bill is
 const BUCKETS = [
