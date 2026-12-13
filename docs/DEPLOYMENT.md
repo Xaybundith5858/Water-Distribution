@@ -172,5 +172,11 @@ npm run check:integrity                   # ใน backend
 9. cron สำรอง `0 21 * * * cd /path/backend && npm run db:backup` และคัดลอกไฟล์สำรองออกนอก server ทุกสัปดาห์
 10. เปิดจากมือถือผ่าน 4G ลองล็อกอิน แล้วทำ checklist ข้อ 8 B–D
 
+### ขึ้นแล้ว (2026-12-13)
+- เว็บ: `https://118-27-151-17.sslip.io` (`http://118.27.151.17` ส่งต่อให้เอง); Ubuntu 24.04, Node 24.24, MySQL 8.0.46, Caddy 2.6.2, PM2 7.1.4 (`pm2-root` เปิดเองตอนบูต)
+- โค้ดที่ `/opt/water-plant` (repo ส่วนตัว: ส่ง `git archive main` + `frontend/dist` จากเครื่องพัฒนา ดู `docs/DEPLOY_GUIDE.md` หัวข้ออัปเดต); `.env` สร้างบน server รหัสสุ่ม (`chmod 600`), MySQL user `water` เฉพาะฐาน `water_plant`
+- ข้อมูลตั้งต้นจาก `water_plant_deploy-20261213-115800.sql.gz` integrity 16/0; admin ใช้รหัสเดิมของเครื่องพัฒนาจนกว่าเจ้าของจะ `npm run user -- reset admin`
+- สำรอง cron 21:00 ลง `/opt/water-plant/backups` (log `/var/log/water-plant-backup.log`)
+
 ## 10. ยังไม่มีในระบบ (ตามที่เจ้าของเลือก)
 - หนี้ที่โรงงานติดคนอื่น: ลงเป็นรายจ่ายเมื่อจ่าย
