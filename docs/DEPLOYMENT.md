@@ -174,7 +174,7 @@ npm run check:integrity                   # ใน backend
 
 ### ขึ้นแล้ว (2026-12-13)
 - เว็บ: `https://118-27-151-17.sslip.io` (`http://118.27.151.17` ส่งต่อให้เอง); Ubuntu 24.04, Node 24.24, MySQL 8.0.46, Caddy 2.6.2, PM2 7.1.4 (`pm2-root` เปิดเองตอนบูต)
-- โค้ดที่ `/opt/water-plant` (repo ส่วนตัว: ส่ง `git archive main` + `frontend/dist` จากเครื่องพัฒนา ดู `docs/DEPLOY_GUIDE.md` หัวข้ออัปเดต); `.env` สร้างบน server รหัสสุ่ม (`chmod 600`), MySQL user `water` เฉพาะฐาน `water_plant`
+- โค้ดที่ `/opt/water-plant` เป็น git checkout ของ `main` (repo public ตั้งแต่ 2026-12-13): อัปเดตตามข้อ 6 (`git pull`) แต่ frontend build บนเครื่องพัฒนาแล้วส่ง `dist` ขึ้นไป (server 1 core/2 GB); โฟลเดอร์ก่อนเปลี่ยนเป็น git อยู่ที่ `/opt/water-plant.old` ลบได้เมื่อใช้งานปกติแล้ว; `.env` สร้างบน server รหัสสุ่ม (`chmod 600`), MySQL user `water` เฉพาะฐาน `water_plant`
 - ข้อมูลตั้งต้นจาก `water_plant_deploy-20261213-115800.sql.gz` integrity 16/0; admin ใช้รหัสเดิมของเครื่องพัฒนาจนกว่าเจ้าของจะ `npm run user -- reset admin`
 - สำรอง cron 21:00 ลง `/opt/water-plant/backups` (log `/var/log/water-plant-backup.log`)
 

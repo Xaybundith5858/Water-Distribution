@@ -43,6 +43,14 @@ Stack: Node + Express (backend เปิดหน้าเว็บที่ bui
 | 15 | ตั้งรหัส admin ใหม่ (เจ้าของทำเอง) | `cd /opt/<app>/backend && USER_PASSWORD='...' npm run user -- reset admin` | รหัสจริงไม่ผ่านคนอื่น |
 
 ## อัปเดตเวอร์ชัน (หลังขึ้นแล้ว)
+**แบบ git (repo ที่ server อ่านได้)** — แก้และเทสต์บนเครื่องพัฒนาเสมอ ไม่แก้โค้ดบน server
+```
+# เครื่องพัฒนา: npm test ผ่าน → commit → git push origin main
+# server:
+cd /opt/<app>/backend && npm run db:backup && git pull && npm ci --omit=dev && npx sequelize-cli db:migrate && pm2 restart <app> && npm run check:integrity
+# แก้ frontend ด้วย: build บนเครื่องพัฒนาแล้ว scp dist.tar.gz ขึ้นไป แตกที่ /opt/<app>/frontend
+```
+**แบบ archive (repo ส่วนตัวที่ server อ่านไม่ได้)**
 บนเครื่องพัฒนา: เทสต์ผ่าน → merge `main` → `git archive --format=tar.gz -o app.tar.gz main` → `npm run build` ใน frontend → `tar --force-local -czf dist.tar.gz -C frontend dist` → `scp app.tar.gz dist.tar.gz root@<IP>:/root/`
 บน server:
 ```
