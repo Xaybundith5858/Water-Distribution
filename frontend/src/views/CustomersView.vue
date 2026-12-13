@@ -40,6 +40,9 @@
             :deposit-error="check.msg('opening_deposit')"
           />
         </template>
+        <template #field-lat="{ form, check }">
+          <GpsPin v-model:lat="form.lat" v-model:lng="form.lng" :lat-error="check.msg('lat')" :lng-error="check.msg('lng')" />
+        </template>
         <template #row-actions="{ item }">
           <!-- wide screens: buttons with words (icons alone were a guess); tablets keep icons + tooltip for room -->
           <!-- the two that not every row has come first, so the ones every row has stand in unbroken columns at the right -->
@@ -103,6 +106,7 @@ import MasterCrud from '@/components/MasterCrud.vue';
 import AreaPicker from '@/components/AreaPicker.vue';
 import TankDialog from '@/components/customers/TankDialog.vue';
 import OpeningTanks from '@/components/customers/OpeningTanks.vue';
+import GpsPin from '@/components/customers/GpsPin.vue';
 import ImportDialog from '@/components/customers/ImportDialog.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import DuplicatesDialog from '@/components/customers/DuplicatesDialog.vue';
@@ -143,8 +147,9 @@ const fields = [
   // the 12% free tanks are an agents' rule: a retail customer never sees the field
   { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: 0, showIf: (c) => c.category === 'AGENT' },
   { key: 'address', label: 'customers.address', wide: true },
-  { key: 'lat', label: 'customers.lat', rule: (v) => numberIn(v, -90, 90), more: true },
-  { key: 'lng', label: 'customers.lng', rule: (v) => numberIn(v, -180, 180), more: true },
+  // the house's map pin: one GPS tap at the door (GpsPin), numbers typed only as a fallback
+  { key: 'lat', label: 'customers.lat', type: 'slot', rule: (v) => numberIn(v, -90, 90) },
+  { key: 'lng', label: 'customers.lng', hidden: true, rule: (v) => numberIn(v, -180, 180) },
   { key: 'note', label: 'common.note', wide: true },
   { key: 'balance_due', label: 'customers.balanceDue', type: 'lak', column: true, display: true, blankZero: true },
 ];

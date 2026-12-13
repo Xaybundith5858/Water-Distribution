@@ -33,6 +33,9 @@ module.exports = {
   async skip(req, res) {
     res.json(await delivery.skip(req.params.id, req.params.stopId, req.body, ctxOf(req)));
   },
+  async pin(req, res) {
+    res.json(await delivery.pinStop(req.params.id, req.params.stopId, req.body, ctxOf(req)));
+  },
   async reopen(req, res) {
     res.json(await delivery.reopen(req.params.id, req.params.stopId, ctxOf(req)));
   },

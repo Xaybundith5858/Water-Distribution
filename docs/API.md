@@ -81,6 +81,7 @@ Voiding that bill clears `qty_owed`.
 | POST | `/delivery/runs/:id/stops/:stopId/move` (direction up/down) | delivery.manage |
 | POST | `/delivery/runs/:id/stops/:stopId/deliver` (items, discount?, payment?) | delivery.manage |
 | POST | `/delivery/runs/:id/stops/:stopId/skip` (reason) · `/reopen` | delivery.manage |
+| POST | `/delivery/runs/:id/stops/:stopId/pin` (lat, lng from the phone GPS; only the customer's lat/lng change, any run status, audit PIN) | delivery.manage |
 | POST | `/delivery/runs/:id/close` (qty_returned_full ≤ qty_loaded) · `/void` (reason; no delivered stops) | delivery.manage |
 
 Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `HAS_SALES`.

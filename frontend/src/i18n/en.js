@@ -449,6 +449,20 @@ export default {
     prices: 'Prices', priceHint: 'A new price applies from its start date; old bills keep their price.',
     effectiveFrom: 'From date', current: 'Current', noPrices: 'No own price; the product price is used',
   },
+  gps: {
+    pin: 'Pin', repin: 'Re-pin', pinHere: 'Pin where I stand', repinHere: 'Re-pin where I stand',
+    finding: 'Finding location…', m: 'm', none: 'House not pinned yet', clear: 'Remove pin', manual: 'Type the numbers',
+    weak: 'Weak GPS signal (±{n} m): step into the open and pin again for a better spot',
+    pinned: '{name} pinned (±{n} m)',
+    replaceAsk: '{name} already has a pin. Replace it with where you stand now?',
+    err: {
+      DENIED: 'Location is blocked: allow Location for the browser, then tap again',
+      UNAVAILABLE: 'No location: turn on the phone\'s GPS (Location), then tap again',
+      TIMEOUT: 'Location took too long: tap again',
+      INSECURE: 'GPS needs the site opened over https',
+      NO_GPS: 'This device has no GPS',
+    },
+  },
   delivery: {
     emptiesOnTruck: '{n} empties on the truck', emptiesBack: '{n} empties back', emptiesExpected: 'By the bills, {n} empties came back; unload and count them too',
     subtitle: 'Delivery runs by district and village, in customer queue order',

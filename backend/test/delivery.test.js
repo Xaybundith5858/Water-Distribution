@@ -172,6 +172,23 @@ describe('delivery queue', () => {
     await admin.post(`/delivery/runs/${run.id}/stops/${stop.id}/skip`, { reason: 'ບໍ່ຢູ່ເຮືອນ' });
   });
 
+  test('pin a stop house from the phone GPS: only lat/lng change, staff with delivery rights can', async () => {
+    const stop = stopOf(await fresh(), c.second);
+    const url = `/delivery/runs/${run.id}/stops/${stop.id}/pin`;
+    assert.equal((await staff.post(url, { lat: 95, lng: 102.6 })).status, 400);
+    assert.equal((await staff.post(url, { lat: 18.01, lng: 'x' })).status, 400);
+    assert.equal((await staff.post(url, {})).status, 400);
+    const res = await staff.post(url, { lat: 18.0123456, lng: 102.6543219 });
+    assert.equal(res.status, 200);
+    const row = await reload(models.Customer, c.second.id);
+    assert.deepEqual([Number(row.lat), Number(row.lng), row.name, row.address], [18.0123456, 102.6543219, c.second.name, 'ຮ່ອມ 1']);
+    assert.deepEqual([stopOf(await fresh(), c.second).customer.lat, run.stops.length > 0].map(Number), [18.0123456, 1]);
+    const log = await models.AuditLog.findOne({ where: { action: 'PIN', record_id: c.second.id }, order: [['id', 'DESC']] });
+    assert.ok(log);
+    // a stop of another run is not found
+    assert.equal((await staff.post(`/delivery/runs/${run.id + 100000}/stops/${stop.id}/pin`, { lat: 18, lng: 102 })).status, 404);
+  });
+
   test('close: full tanks back cannot exceed the load; waiting stops are carried', async () => {
     assert.equal((await admin.post(`/delivery/runs/${run.id}/close`, { qty_returned_full: 21 })).status, 400);
     const res = await admin.post(`/delivery/runs/${run.id}/close`, { qty_returned_full: 15 });

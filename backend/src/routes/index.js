@@ -54,6 +54,7 @@ router.post('/delivery/runs/:id/stops/:stopId/move', can('delivery.manage'), del
 router.post('/delivery/runs/:id/stops/:stopId/deliver', can('delivery.manage'), delivery.deliver);
 router.post('/delivery/runs/:id/stops/:stopId/skip', can('delivery.manage'), delivery.skip);
 router.post('/delivery/runs/:id/stops/:stopId/reopen', can('delivery.manage'), delivery.reopen);
+router.post('/delivery/runs/:id/stops/:stopId/pin', can('delivery.manage'), delivery.pin);
 router.post('/delivery/runs/:id/close', can('delivery.manage'), delivery.closeRun);
 router.post('/delivery/runs/:id/void', can('delivery.manage'), delivery.voidRun);
 

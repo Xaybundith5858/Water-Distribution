@@ -100,6 +100,8 @@
             <div class="acts">
               <v-btn v-if="st.customer.phone" :href="`tel:${st.customer.phone}`" prepend-icon="mdi-phone-outline" variant="text" class="act-word" :title="st.customer.phone">{{ t('delivery.call') }}</v-btn>
               <v-btn v-if="mapUrl(st.customer)" :href="mapUrl(st.customer)" target="_blank" rel="noopener" prepend-icon="mdi-navigation-variant-outline" variant="text" class="act-word">{{ t('delivery.navigate') }}</v-btn>
+              <!-- standing at the door: one tap saves this house's map pin (asks first when it has one) -->
+              <v-btn v-if="canManage && run.status !== 'VOID'" :prepend-icon="pinned(st.customer) ? 'mdi-map-marker-check-outline' : 'mdi-map-marker-plus-outline'" variant="text" class="act-word" :loading="pinning === st.id" @click="askPin(st)">{{ pinned(st.customer) ? t('gps.repin') : t('gps.pin') }}</v-btn>
               <template v-if="isOpen && canManage">
                 <template v-if="st.status === 'PENDING'">
                   <v-menu>
@@ -121,6 +123,18 @@
         </ol>
       </v-card>
     </template>
+
+    <v-dialog :model-value="!!repinFor" max-width="420" @update:model-value="!$event && (repinFor = null)">
+      <v-card v-if="repinFor">
+        <DialogHeader :title="t('gps.repin')" icon="mdi-map-marker-check-outline" @close="repinFor = null" />
+        <v-card-text>{{ t('gps.replaceAsk', { name: repinFor.customer.name }) }}</v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="repinFor = null">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-crosshairs-gps" autofocus @click="pinStop(repinFor)">{{ t('gps.repin') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <DeliverDialog :run="run" :stop="delivering" @close="delivering = null" @saved="onDelivered" />
     <SaleDetailDialog :sale-id="saleId" @close="saleId = null" @changed="load" />
@@ -210,6 +224,7 @@ import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import { kip, qty, shortDate, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
+import { hereNow, WEAK_M } from '@/utils/geo';
 
 const { t } = useI18n();
 const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
@@ -324,6 +339,30 @@ async function reopen(st) {
   const ok = await act(`/stops/${st.id}/reopen`);
   busy.value = null;
   if (!ok) notify.error(dlgError.value);
+}
+
+// Map pin of the stop's house from the phone's GPS (only the customer's lat/lng change)
+const pinning = ref(null);
+const repinFor = ref(null);
+const pinned = (c) => c.lat != null && c.lng != null;
+function askPin(st) {
+  if (pinned(st.customer)) repinFor.value = st;
+  else pinStop(st);
+}
+async function pinStop(st) {
+  repinFor.value = null;
+  pinning.value = st.id;
+  try {
+    const here = await hereNow();
+    const saved = await api(`/delivery/runs/${run.value.id}/stops/${st.id}/pin`, { method: 'POST', body: { lat: here.lat, lng: here.lng } });
+    for (const x of run.value.stops) if (x.customer_id === saved.customer_id) Object.assign(x.customer, { lat: saved.lat, lng: saved.lng });
+    if (here.accuracy > WEAK_M) notify.error(t('gps.weak', { n: here.accuracy }));
+    else notify.success(t('gps.pinned', { name: st.customer.name, n: here.accuracy }));
+  } catch (err) {
+    notify.error(err.code && !err.status ? t(`gps.err.${err.code}`) : toMessage(err));
+  } finally {
+    pinning.value = null;
+  }
 }
 
 async function move(st, direction) {

@@ -385,6 +385,27 @@ async function reopen(runId, stopId, ctx) {
   return getRun(runId);
 }
 
+// Pin the stop's house on the map from the phone's GPS (the driver stands at the door). Only the
+// customer's lat/lng change, so delivery.manage is enough; any run status, as the house does not move.
+function coord(value, field, limit) {
+  const s = v.decimal(value, field);
+  if (Math.abs(Number(s)) > limit) throw AppError.badRequest(`${field}: out of range`, { field });
+  return s;
+}
+async function pinStop(runId, stopId, body, ctx) {
+  const lat = coord((body || {}).lat, 'lat', 90);
+  const lng = coord((body || {}).lng, 'lng', 180);
+  return sequelize.transaction(async (t) => {
+    const run = await lockRun(t, runId, { open: false });
+    const stop = await lockStop(t, run, stopId);
+    const c = await Customer.findByPk(stop.customer_id, { transaction: t, lock: t.LOCK.UPDATE });
+    const before = { lat: c.lat, lng: c.lng };
+    await c.update({ lat, lng }, { transaction: t });
+    await audit.log(ctx, { action: 'PIN', table: 'customers', recordId: c.id, before, after: { lat: c.lat, lng: c.lng } }, t);
+    return { customer_id: c.id, lat: c.lat, lng: c.lng };
+  });
+}
+
 // Back at the plant: count the full tanks that came back; stops not reached wait for a later run
 async function closeRun(runId, body, ctx) {
   const returned = v.int((body || {}).qty_returned_full, 'qty_returned_full', { min: 0, max: 100000 });
@@ -545,4 +566,4 @@ async function listRuns(query, { limit, offset }) {
   return { rows: data, count };
 }
 
-module.exports = { routeOptions, routeCustomers, carryover, createRun, addStop, moveStop, deliver, skip, reopen, closeRun, voidRun, getRun, listRuns };
+module.exports = { routeOptions, routeCustomers, carryover, createRun, addStop, moveStop, deliver, skip, reopen, pinStop, closeRun, voidRun, getRun, listRuns };
