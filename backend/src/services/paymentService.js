@@ -16,7 +16,7 @@ const { sequelize, Payment, PaymentAllocation, Sale, Customer, Product, MoneyAcc
 function parseInput(body) {
   return {
     customer_id: v.id(body.customer_id, 'customer_id'),
-    paid_at: v.datetime(body.paid_at, 'paid_at', { optional: true }) || new Date(),
+    paid_at: v.datetime(body.paid_at, 'paid_at', { optional: true, notFuture: true }) || new Date(),
     amount: v.lak(body.amount, 'amount', { optional: true, min: 1 }),
     tank_count: v.int(body.tank_count, 'tank_count', { optional: true, min: 1, max: 100000 }),
     method: v.oneOf(body.method, 'method', ['CASH', 'TRANSFER']),

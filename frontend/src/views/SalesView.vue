@@ -86,6 +86,7 @@ import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
 import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
 import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
+import { bonusCapped } from '@/utils/bonusCapped';
 import { addDays, kip, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
 
@@ -159,6 +160,7 @@ const sum = useListSum(list, '/sales', (rows) => {
 
 function onSaved(sale) {
   notify.success(t('sales.saved', { no: sale.sale_no }));
+  bonusCapped(sale);
   list.load();
 }
 </script>

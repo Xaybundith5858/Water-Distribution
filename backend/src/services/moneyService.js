@@ -43,7 +43,7 @@ async function createTransfer(body, ctx) {
   const to = v.id(b.to_account_id, 'to_account_id');
   if (from === to) throw AppError.badRequest('to_account_id: must differ from from_account_id');
   const amount = v.lak(b.amount, 'amount', { min: 1 });
-  const at = v.datetime(b.transferred_at, 'transferred_at', { optional: true }) || new Date();
+  const at = v.datetime(b.transferred_at, 'transferred_at', { optional: true, notFuture: true }) || new Date();
   const note = v.str(b.note, 'note', { optional: true });
   const id = await sequelize.transaction(async (t) => {
     await activeAccount(from, 'from_account_id', t);
@@ -171,7 +171,7 @@ async function summary() {
 async function createExpense(body, ctx) {
   const b = body || {};
   const data = {
-    expense_date: v.date(b.expense_date, 'expense_date'),
+    expense_date: v.date(b.expense_date, 'expense_date', { notFuture: true }),
     category_id: v.id(b.category_id, 'category_id'),
     amount: v.lak(b.amount, 'amount', { min: 1 }),
     currency: v.oneOf(b.currency, 'currency', ['LAK', 'THB', 'USD'], { optional: true }) || 'LAK',

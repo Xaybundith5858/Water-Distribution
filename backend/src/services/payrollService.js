@@ -97,7 +97,7 @@ async function pay(body, ctx) {
   const period = v.period(b.period, 'period');
   const extra = v.lak(b.extra_amount, 'extra_amount', { optional: true }) ?? 0;
   const accountId = v.id(b.money_account_id, 'money_account_id', { optional: true });
-  const paidOn = v.date(b.paid_on, 'paid_on', { optional: true });
+  const paidOn = v.date(b.paid_on, 'paid_on', { optional: true, notFuture: true });
   const note = v.str(b.note, 'note', { optional: true });
   const paidAt = paidOn ? new Date(`${paidOn}T12:00:00+07:00`) : new Date();
 
@@ -193,7 +193,7 @@ async function createAdvance(body, ctx) {
   const b = body || {};
   const data = {
     employee_id: v.id(b.employee_id, 'employee_id'),
-    advanced_at: v.date(b.advanced_at, 'advanced_at'),
+    advanced_at: v.date(b.advanced_at, 'advanced_at', { notFuture: true }),
     amount: v.lak(b.amount, 'amount', { min: 1 }),
     money_account_id: v.id(b.money_account_id, 'money_account_id'),
     note: v.str(b.note, 'note', { optional: true }),

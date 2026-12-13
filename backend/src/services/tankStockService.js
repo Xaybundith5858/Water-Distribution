@@ -159,7 +159,7 @@ async function agentWashPending(date, t) {
 async function createIntake(body, ctx) {
   const b = body || {};
   const input = {
-    intake_date: v.date(b.intake_date, 'intake_date'),
+    intake_date: v.date(b.intake_date, 'intake_date', { notFuture: true }),
     customer_id: v.id(b.customer_id, 'customer_id'),
     qty: v.int(b.qty, 'qty', { min: 1, max: MAX_QTY }),
     note: v.str(b.note, 'note', { optional: true }),

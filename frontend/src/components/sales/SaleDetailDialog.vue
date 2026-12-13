@@ -118,6 +118,7 @@ import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
+import { bonusCapped } from '@/utils/bonusCapped';
 import { kip, qty, shortDate, shortDateTime } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
@@ -159,6 +160,7 @@ const doVoid = (reason) => api(`/sales/${props.saleId}/void`, { method: 'POST', 
 function onVoided(updated) {
   sale.value = updated;
   notify.success(t('sales.voided'));
+  bonusCapped(updated);
   emit('changed');
 }
 </script>

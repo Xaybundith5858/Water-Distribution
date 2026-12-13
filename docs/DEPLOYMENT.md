@@ -82,7 +82,7 @@ npm run user -- disable pop                                  # ปิดบั�
 |---|---|
 | ADMIN | ทุกอย่าง |
 | OWNER | ทุกอย่าง รวมกำไร ตั้งค่า เงินเดือน |
-| OFFICE | ทุกอย่างยกเว้น กำไร ตั้งค่า เงินเดือน |
+| OFFICE | ทุกอย่างยกเว้น กำไร ตั้งค่า เงินเดือน ยอดยกมา/ปรับยอดเงิน (`money.adjust`) |
 | STAFF | ภาพรวม ขาย (บันทึกได้ ให้ส่วนลด/ถังฟรีไม่ได้) ดูรับเงิน ลูกค้า บันทึกการล้าง ดูสต็อก; เห็นเฉพาะเอกสารที่ตัวเองบันทึก |
 
 ## 6. อัปเดตเวอร์ชัน
@@ -158,5 +158,19 @@ npm run check:integrity                   # ใน backend
 - [ ] ເງິນເດືອນ: เงินเดือน + เพิ่ม − เบิกล่วงหน้า แล้วกดจ่าย; ค่าล้างที่ยังไม่ได้จ่ายตามที่ล้างจะรวมให้ ส่วนที่จ่ายไปแล้วไม่นับซ้ำ
 - [ ] ใบแจ้งหนี้ตัวแทน, รายงานกำไร เทียบกับที่เจ้าของจดเอง
 
-## 9. ยังไม่มีในระบบ (ตามที่เจ้าของเลือก)
+## 9. Cloud server (Linux, IP สาธารณะ ไม่มีโดเมน) — เจ้าของเลือก 2026-12-13
+พนักงานใช้มือถือผ่านเน็ต จึงต้องมี HTTPS: ใช้ชื่อฟรี `<ip-ขีด>.sslip.io` (เช่น IP 203.0.113.5 → `203-0-113-5.sslip.io`) ให้ Caddy ขอใบรับรองเอง ซื้อโดเมนทีหลังแก้แค่ชื่อใน Caddyfile และ `CORS_ORIGIN`
+1. firewall (`ufw` + security group ของ cloud): เปิด 22, 80, 443 เท่านั้น; MySQL `bind-address = 127.0.0.1`; SSH ใช้ key ปิดรหัสผ่าน; เวลาเครื่อง `timedatectl set-timezone Asia/Vientiane`
+2. ติดตั้ง Caddy และ PM2 (`npm i -g pm2`)
+3. ฐาน: `CREATE DATABASE water_plant CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` + user เฉพาะฐานนี้
+4. โค้ดและ `.env` ตามข้อ 2 (`CORS_ORIGIN=https://<ip-ขีด>.sslip.io`)
+5. ข้อมูลตั้งต้น: คัดลอก `backups/water_plant_deploy-<เวลา>.sql.gz` (ทำจากฐานจริงแล้วล้างทดลอง เหลือ admin, บทบาท/สิทธิ์, สินค้า, หมวดรายจ่าย, บ้าน 99, รายการเลือก, ข้อมูลร้าน) แล้ว
+   `node scripts/restore-db.js <ไฟล์> --into water_plant --confirm-overwrite water_plant` → `npm run db:migrate` → `npm run db:seed` → `npm run check:integrity`
+6. ตั้งรหัส admin ใหม่: `USER_PASSWORD='...' npm run user -- reset admin`
+7. `pm2 start src/server.js --name water-plant` ใน backend → `pm2 save` → `pm2 startup`
+8. `/etc/caddy/Caddyfile`: `<ip-ขีด>.sslip.io { reverse_proxy localhost:3210 }` → `systemctl reload caddy`
+9. cron สำรอง `0 21 * * * cd /path/backend && npm run db:backup` และคัดลอกไฟล์สำรองออกนอก server ทุกสัปดาห์
+10. เปิดจากมือถือผ่าน 4G ลองล็อกอิน แล้วทำ checklist ข้อ 8 B–D
+
+## 10. ยังไม่มีในระบบ (ตามที่เจ้าของเลือก)
 - หนี้ที่โรงงานติดคนอื่น: ลงเป็นรายจ่ายเมื่อจ่าย

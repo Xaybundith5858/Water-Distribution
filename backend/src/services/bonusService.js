@@ -12,6 +12,11 @@ function previousPeriod(period) {
   return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
 }
 
+function nextPeriod(period) {
+  const [y, mo] = period.split('-').map(Number);
+  return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+}
+
 function currentPeriod(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane', year: 'numeric', month: '2-digit' }).format(now).slice(0, 7);
 }
@@ -51,6 +56,27 @@ async function periodForSale(customer, saleDate, transaction, { create, ctx }) {
   // Free tanks do not carry over (B1): the agent's previous month closes, as the button does for everyone
   await BonusPeriod.update({ status: 'CLOSED' }, { where: { customer_id: customer.id, period: base, status: 'OPEN' }, transaction });
   return created;
+}
+
+// A bill dated in month M was added or voided after month M+1's free tanks were worked out from M:
+// work M+1 out again in the same transaction (owner 2026-12-13, AUDIT_REPORT item 1).
+// delta = the charged FILL tanks this bill adds (+) or takes away (-). A month whose base no longer matches
+// the bills before this change was set by hand (go-live opening) or by an older rule: it is left as it is.
+// When the agent already took more free tanks than the new entitlement, the entitlement stops at what was
+// taken (tanks handed over cannot be taken back) and the caller is told, so the owner can settle it.
+async function recheckNextMonth(customer, saleDate, delta, t, ctx) {
+  if (!delta || customer.category !== 'AGENT') return null;
+  const base = saleDate.slice(0, 7);
+  const row = await BonusPeriod.findOne({ where: { customer_id: customer.id, period: nextPeriod(base) }, transaction: t, lock: t.LOCK.UPDATE });
+  if (!row) return null;
+  const baseQty = await chargedFillTanks(customer.id, base, t);
+  if (row.base_qty !== baseQty - delta) return null;
+  const entitled = bonusEntitlement(baseQty, row.bonus_bp);
+  const kept = Math.max(entitled, row.used_qty);
+  const before = row.get({ plain: true });
+  await row.update({ base_qty: baseQty, entitled_qty: kept }, { transaction: t });
+  await audit.log(ctx, { action: 'UPDATE', table: 'bonus_periods', recordId: row.id, before, after: { ...row.get({ plain: true }), auto: 'base month changed', entitled_by_rule: entitled } }, t);
+  return kept > entitled ? { period: row.period, entitled_qty: entitled, used_qty: row.used_qty } : null;
 }
 
 async function generate(body, ctx) {
@@ -118,4 +144,4 @@ async function list(query) {
   });
 }
 
-module.exports = { generate, setManual, list, periodForSale, chargedFillTanks, previousPeriod, currentPeriod };
+module.exports = { generate, setManual, list, periodForSale, recheckNextMonth, chargedFillTanks, previousPeriod, nextPeriod, currentPeriod };

@@ -88,7 +88,7 @@ router.post('/payroll/:id/void', can('payroll.manage'), payroll.voidPayroll);
 // Money per holder
 router.get('/money/summary', can('money.view'), ops.moneySummary);
 router.get('/money/accounts/:id/movements', can('money.view'), ops.movements);
-router.post('/money/adjustments', can('money.manage'), ops.adjust);
+router.post('/money/adjustments', can('money.adjust'), ops.adjust);
 router.get('/money/transfers', can('money.view'), ops.listTransfers);
 router.post('/money/transfers', can('money.manage'), ops.createTransfer);
 router.post('/money/transfers/:id/void', can('money.manage'), ops.voidTransfer);

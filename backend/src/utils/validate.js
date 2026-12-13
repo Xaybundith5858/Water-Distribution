@@ -5,6 +5,11 @@ const fail = (field, msg) => {
   throw AppError.badRequest(`${field}: ${msg}`, { field });
 };
 const missing = (v) => v === undefined || v === null || v === '';
+// Today in Vientiane (YYYY-MM-DD): a record of something that happened cannot be dated after it (owner 2026-12-13)
+const todayVientiane = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(new Date());
+const notLater = (day, field) => {
+  if (day > todayVientiane()) throw AppError.badRequest(`${field}: later than today`, { field, code: 'FUTURE_DATE' });
+};
 
 function str(value, field, { optional = false, max = 255, min = 1 } = {}) {
   if (missing(value)) return optional ? null : fail(field, 'required');
@@ -41,11 +46,12 @@ function bool(value, field, { optional = false } = {}) {
   return value;
 }
 
-function date(value, field, { optional = false } = {}) {
+function date(value, field, { optional = false, notFuture = false } = {}) {
   if (missing(value)) return optional ? null : fail(field, 'required');
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) fail(field, 'must be YYYY-MM-DD');
   const d = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) fail(field, 'is not a real date');
+  if (notFuture) notLater(value, field);
   return value;
 }
 
@@ -56,12 +62,13 @@ function period(value, field, { optional = false } = {}) {
 }
 
 // Date-time from the client; without a zone it is read as Vientiane time
-function datetime(value, field, { optional = false } = {}) {
+function datetime(value, field, { optional = false, notFuture = false } = {}) {
   if (missing(value)) return optional ? null : fail(field, 'required');
   if (typeof value !== 'string') fail(field, 'must be a date-time');
   const withZone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}+07:00`;
   const d = new Date(withZone);
   if (Number.isNaN(d.getTime())) fail(field, 'is not a valid date-time');
+  if (notFuture) notLater(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Vientiane' }).format(d), field);
   return d;
 }
 

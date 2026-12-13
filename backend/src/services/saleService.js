@@ -29,7 +29,7 @@ function parseInput(body) {
   const ids = items.map((i) => i.product_id);
   if (new Set(ids).size !== ids.length) throw AppError.badRequest('items: each product may appear only once');
   return {
-    sale_date: v.date(body.sale_date, 'sale_date'),
+    sale_date: v.date(body.sale_date, 'sale_date', { notFuture: true }),
     shift: v.oneOf(body.shift, 'shift', SHIFTS),
     channel: v.oneOf(body.channel, 'channel', CHANNELS),
     customer_id: v.id(body.customer_id, 'customer_id'),
@@ -141,7 +141,7 @@ async function create(body, ctx) {
   const input = parseInput(body || {});
   checkDiscountRight(input, ctx.user);
   const id = await sequelize.transaction((t) => createInTransaction(t, ctx, input, (body || {}).payment || null));
-  return get(id, ctx.user);
+  return withBonusNote(await get(id, ctx.user), ctx.bonusCapped);
 }
 
 // Saves a parsed sale (and an optional pay-now payment) inside the caller's transaction; returns the sale id.
@@ -165,6 +165,10 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
     }
   }
   if (built.bonusUsed > 0) await built.period.increment('used_qty', { by: built.bonusUsed, transaction: t });
+  // a bill for a month whose next month's free tanks were already worked out changes that month
+  const charged = built.lines.filter((l) => l.product.kind === 'FILL').reduce((s, l) => s + l.qty_charged, 0);
+  const capped = await bonus.recheckNextMonth(built.customer, input.sale_date, charged, t, ctx);
+  if (capped && ctx) ctx.bonusCapped = capped;
   if (built.tanks) await recordTanks(t, ctx, built.customer, sale, built.tanks);
   await tankStock.forSale(t, ctx, { customer: built.customer, lines: built.lines, sale, fromTruck: !!deliveryRunId });
   await ledger.adjustCustomerBalance(t, input.customer_id, built.totals.grand_total);
@@ -186,7 +190,7 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
 async function createOpening(body, ctx) {
   const b = body || {};
   const customerId = v.id(b.customer_id, 'customer_id');
-  const saleDate = v.date(b.sale_date, 'sale_date');
+  const saleDate = v.date(b.sale_date, 'sale_date', { notFuture: true });
   const amount = v.lak(b.amount, 'amount', { min: 1 });
   const note = v.str(b.note, 'note', { optional: true });
   const id = await sequelize.transaction(async (t) => {
@@ -227,7 +231,14 @@ async function reverseTanks(t, ctx, sale) {
   await customer.update({ tanks_held: customer.tanks_held - qty, deposit_balance: customer.deposit_balance - deposit }, { transaction: t });
 }
 
+// Read only: the next month's free tanks could not drop to the new figure (already handed over)
+function withBonusNote(sale, capped) {
+  if (capped) sale.setDataValue('bonus_capped', capped);
+  return sale;
+}
+
 async function voidSale(id, body, ctx) {
+  let capped = null;
   const reason = v.str((body || {}).reason, 'reason');
   await sequelize.transaction(async (t) => {
     const sale = await Sale.findByPk(v.id(id, 'id'), { transaction: t, lock: t.LOCK.UPDATE, include: [{ model: SaleItem, as: 'items' }] });
@@ -239,8 +250,10 @@ async function voidSale(id, body, ctx) {
     const customerRow = await Customer.findByPk(sale.customer_id, { transaction: t });
     const tankSnap = await tankStock.snapshot(t, { agentIds: customerRow.category === 'AGENT' ? [customerRow.id] : [], plant: true });
 
+    let charged = 0;
     for (const item of sale.items) {
       const product = await Product.findByPk(item.product_id, { transaction: t });
+      if (product.kind === 'FILL') charged += item.qty_charged;
       if (product.track_stock) {
         await ledger.moveStock(t, ctx, { productId: item.product_id, qty: item.qty_total, type: 'VOID', refTable: 'sales', refId: sale.id, note: `void ${sale.sale_no}` });
       }
@@ -261,8 +274,9 @@ async function voidSale(id, body, ctx) {
     }
     await sale.update({ status: 'VOID', void_reason: reason, voided_at: new Date(), voided_by: ctx.user.id }, { transaction: t });
     await audit.log(ctx, { action: 'VOID', table: 'sales', recordId: sale.id, before, after: sale }, t);
+    capped = await bonus.recheckNextMonth(customerRow, sale.sale_date, -charged, t, ctx);
   });
-  return get(id, ctx.user);
+  return withBonusNote(await get(id, ctx.user), capped);
 }
 
 // Without records.viewAll a user sees only what they recorded

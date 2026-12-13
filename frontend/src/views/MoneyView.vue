@@ -3,7 +3,7 @@
     <PageHeader :title="t('nav.money')" :subtitle="t('money.subtitle')">
       <template v-if="auth.can('money.manage')">
         <v-btn variant="text" prepend-icon="mdi-counter" @click="openAction('count')">{{ t('money.count') }}</v-btn>
-        <v-btn variant="text" prepend-icon="mdi-tune-variant" @click="openAction('adjust')">{{ t('money.adjust') }}</v-btn>
+        <v-btn v-if="auth.can('money.adjust')" variant="text" prepend-icon="mdi-tune-variant" @click="openAction('adjust')">{{ t('money.adjust') }}</v-btn>
         <v-btn color="primary" variant="flat" prepend-icon="mdi-swap-horizontal" @click="openAction('transfer')">{{ t('money.transfer') }}</v-btn>
       </template>
     </PageHeader>

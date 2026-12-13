@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 
 after(() => sequelize.close());
 
-const D1 = '2027-01-15';
-const D2 = '2027-01-16';
+const D1 = '2025-01-15';
+const D2 = '2025-01-16';
 
 describe('tank stock', () => {
   let admin;
@@ -36,8 +36,8 @@ describe('tank stock', () => {
     agentA = (await admin.post('/master/customers', { name: 'ສາຂາ A (ts)', category: 'AGENT', bonus_bp: 0 })).body;
     agentB = (await admin.post('/master/customers', { name: 'ສາຂາ B (ts)', category: 'AGENT', bonus_bp: 0 })).body;
     retail = (await admin.post('/master/customers', { name: 'ລູກຄ້າ (ts)', category: 'RETAIL' })).body;
-    for (const c of [agentA, agentB]) await admin.post(`/customers/${c.id}/prices`, { product_id: fill.id, price: 4000, effective_from: '2027-01-01' });
-    await admin.post(`/customers/${retail.id}/prices`, { product_id: water.id, price: 13000, effective_from: '2027-01-01' });
+    for (const c of [agentA, agentB]) await admin.post(`/customers/${c.id}/prices`, { product_id: fill.id, price: 4000, effective_from: '2025-01-01' });
+    await admin.post(`/customers/${retail.id}/prices`, { product_id: water.id, price: 13000, effective_from: '2025-01-01' });
     workers = [(await admin.post('/master/employees', { nickname: 'ລ້າງ 1 (ts)', is_washer: true })).body];
     vehicle = (await admin.post('/master/vehicles', { plate_no: 'ກຂ 9999 (ts)' })).body;
     driver = (await admin.post('/master/employees', { nickname: 'ຂັບ (ts)', is_driver: true })).body;
@@ -46,7 +46,7 @@ describe('tank stock', () => {
   test('agent A brings 100 and takes 90: 10 stay with us; next day brings 100 and takes 100: still 10', async () => {
     const in1 = await staff.post('/tank-intakes', { intake_date: D1, customer_id: agentA.id, qty: 100 });
     assert.equal(in1.status, 201, JSON.stringify(in1.body));
-    assert.match(in1.body.intake_no, /^TI-2027-\d{5}$/);
+    assert.match(in1.body.intake_no, /^TI-2025-\d{5}$/);
     assert.equal(await stored(agentA), 100);
 
     // The bill shows what is stored before and after the pickup
@@ -83,7 +83,7 @@ describe('tank stock', () => {
   });
 
   test('a wash splits into agent tanks dropped off that day and plant tanks, which become full tanks ready', async () => {
-    const date = '2027-01-20';
+    const date = '2025-01-20';
     // The plant owns 2000 tanks (set at the stock page before the full tanks are counted)
     assert.equal((await admin.post('/stock/adjustments', { mode: 'COUNT', product_id: tank.id, qty: 2000 })).status, 201);
     assert.equal((await staff.post('/tank-stock/count', { counted: 100 })).status, 403, 'counting needs stock.manage');

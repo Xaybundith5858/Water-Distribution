@@ -31,7 +31,7 @@
             <KipField v-model.number="form.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="debtAfterText" persistent-hint :error-messages="check.msg('amount', overMsg)" class="has-hint" />
             <v-btn v-if="customer && owed > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.amount = owed">{{ t('pay.payAll', { amount: kip(owed) }) }}</v-btn>
           </div>
-          <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :error-messages="check.msg('paid_at')" />
+          <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :max="todayISO()" :error-messages="check.msg('paid_at')" />
           <!-- the same cash / transfer buttons as the sale and the delivery stop -->
           <div class="method-cell">
             <span class="field-label">{{ t('payments.method') }}</span>
@@ -92,7 +92,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, nowLocalInput, shortDate, req, customerLabel } from '@/utils/format';
+import { kip, nowLocalInput, shortDate, req, customerLabel, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';

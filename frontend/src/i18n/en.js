@@ -210,7 +210,8 @@ export default {
     },
     money: {
       view: 'View money per holder',
-      manage: 'Transfers, adjustments, cash counts, accounts',
+      manage: 'Transfers, cash counts, accounts',
+      adjust: 'Opening balances and hand adjustments',
     },
     payroll: {
       manage: 'Payroll and wash wages',
@@ -332,7 +333,7 @@ export default {
     DISCOUNT_OVER: 'The discount can\'t be more than the subtotal',
     RANGE_TOO_LONG: 'Pick a range of at most {max} days',
     DATE_ORDER: 'The end date can\'t be before the start date',
-    FUTURE_DATE: 'The date can\'t be in the future',
+    FUTURE_DATE: 'The date can\'t be in the future', BONUS_CAPPED: 'Free tanks for {period} should be {entitled} by the bills, but {used} were already taken: check with the agent',
     NOT_ENOUGH_EMPTIES: 'Only {empty} empty plant tanks are at the plant, this needs {qty} · if that is wrong, count the full tanks again or check the tank stock',
     NOT_ENOUGH_FULL: 'Only {full} full tanks are ready, this needs {qty} · record the wash first or count the full tanks again',
     FULL_OVER_PLANT: 'Only {at_plant} plant tanks are at the plant, the full count cannot be more · check the tank stock first',
@@ -343,7 +344,7 @@ export default {
     BACK_OVER_LEFT: 'Only {left} tanks should still be on the truck · no more can come back full',
     ADVANCE_EXCEEDS: 'Advances are more the pay of this month', ADVANCE_DEDUCTED: 'Already deducted on a payslip: void the payslip first',
     TANKS_NOT_HELD: 'The customer does not hold that many tanks: check the empties returned', USE_TANK_RETURN: 'More tanks back than going out: use "Take tanks back" on the customer to refund the deposit', TANKS_ALREADY_RETURNED: 'The tanks or deposit of this bill were already returned: it cannot be voided', NETWORK: 'Cannot reach the server, please try again',
-    FORBIDDEN: 'You do not have permission for this',
+    FORBIDDEN: 'You do not have permission for this', FUTURE_DATE: 'The date is after today: records cannot be dated ahead',
     UNKNOWN: 'Something went wrong', SERVER_ERROR: 'The server had a problem. Try again; if it keeps happening, tell your administrator.',
     STOCK_OPENING_EXISTS: 'This product already has stock entries; use a count instead',
     ROLE_LOCKED: 'Administrator permissions cannot be changed',

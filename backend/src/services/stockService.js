@@ -114,7 +114,7 @@ async function listPurchases(query, { limit, offset }) {
 
 function purchaseInput(b) {
   const input = {
-    purchased_at: v.date(b.purchased_at, 'purchased_at'),
+    purchased_at: v.date(b.purchased_at, 'purchased_at', { notFuture: true }),
     supplier_id: v.id(b.supplier_id, 'supplier_id', { optional: true }),
     money_account_id: v.id(b.money_account_id, 'money_account_id'),
     category_id: v.id(b.category_id, 'category_id'),

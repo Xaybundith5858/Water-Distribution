@@ -63,7 +63,7 @@ function parseInput(raw) {
   if (perPerson && counts.reduce((sum, c) => sum + c.qty, 0) > MAX_WASHED) throw AppError.badRequest(`workers: total must be at most ${MAX_WASHED}`, { field: 'workers' });
   return {
     counts,
-    batch_date: v.date(body.batch_date, 'batch_date'),
+    batch_date: v.date(body.batch_date, 'batch_date', { notFuture: true }),
     shift: v.oneOf(body.shift, 'shift', ['MORNING', 'EVENING', 'EXTRA'], { optional: true }),
     team_name: v.str(body.team_name, 'team_name', { optional: true, max: 60 }),
     qty_washed: perPerson ? counts.reduce((sum, c) => sum + c.qty, 0) : v.int(body.qty_washed, 'qty_washed', { min: 1, max: MAX_WASHED }),

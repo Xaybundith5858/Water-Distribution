@@ -71,7 +71,7 @@ async function pay(body, ctx) {
   const b = body || {};
   const employeeId = v.id(b.employee_id, 'employee_id');
   const accountId = v.id(b.money_account_id, 'money_account_id');
-  const paidOn = b.paid_on ? v.date(b.paid_on, 'paid_on') : vientianeDay();
+  const paidOn = b.paid_on ? v.date(b.paid_on, 'paid_on', { notFuture: true }) : vientianeDay();
   const upTo = b.up_to ? v.date(b.up_to, 'up_to') : paidOn;
   const note = v.str(b.note, 'note', { optional: true });
   // The amount the screen showed: if more wash was recorded meanwhile, the payment is refused instead of paying more

@@ -11,13 +11,14 @@
 // Usage (back up first: npm run db:backup):
 //   node scripts/clear-transactions.js --db water_plant_test --yes
 //   node scripts/clear-transactions.js --db water_plant --yes [--keep-setup] [--keep-customers]
+//   node scripts/clear-transactions.js --db water_plant_deploy --yes   (a restored copy, to dump for a new server)
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env'), quiet: true });
 const mysql = require('mysql2/promise');
 
 const args = process.argv.slice(2);
 const db = args[args.indexOf('--db') + 1];
-if (!['water_plant', 'water_plant_test'].includes(db) || !args.includes('--yes')) {
-  console.error('usage: node scripts/clear-transactions.js --db <water_plant|water_plant_test> --yes');
+if (!['water_plant', 'water_plant_test', 'water_plant_deploy'].includes(db) || !args.includes('--yes')) {
+  console.error('usage: node scripts/clear-transactions.js --db <water_plant|water_plant_test|water_plant_deploy> --yes');
   process.exit(2);
 }
 
