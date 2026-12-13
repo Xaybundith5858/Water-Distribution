@@ -47,9 +47,17 @@ Stack: Node + Express (backend เปิดหน้าเว็บที่ bui
 ```
 # เครื่องพัฒนา: npm test ผ่าน → commit → git push origin main
 # server:
-cd /opt/<app>/backend && npm run db:backup && git pull && npm ci --omit=dev && npx sequelize-cli db:migrate && pm2 restart <app> && npm run check:integrity
-# แก้ frontend ด้วย: build บนเครื่องพัฒนาแล้ว scp dist.tar.gz ขึ้นไป แตกที่ /opt/<app>/frontend
+cd /opt/<app>/backend && npm run db:backup
+cd /opt/<app> && git pull
+cd backend && npm ci --omit=dev && npx sequelize-cli db:migrate
+cd ../frontend && npm ci && npm run build
+pm2 restart <app>
+cd ../backend && npm run check:integrity
 ```
+- build frontend บน server: โค้ดมาจาก git ที่เดียว ไม่มี `dist` เก่าหลุดขึ้นไป (ไม่เอา `dist` เข้า git)
+- วัดจริงบน 1 core / 2 GB (2026-12-13): `npm ci` 19 วินาที, build 12 วินาที, RAM สูงสุด ~515 MB ไม่ใช้ swap; `node_modules` ของ frontend 216 MB
+- บรรทัดไหน error ให้หยุด อย่ารันต่อ; ดูสาเหตุด้วย `pm2 logs <app> --lines 50`
+- ถ้าวันหนึ่ง build บน server ไม่พอ RAM: build บนเครื่องพัฒนาแล้ว `scp -r dist root@<IP>:/opt/<app>/frontend/`
 **แบบ archive (repo ส่วนตัวที่ server อ่านไม่ได้)**
 บนเครื่องพัฒนา: เทสต์ผ่าน → merge `main` → `git archive --format=tar.gz -o app.tar.gz main` → `npm run build` ใน frontend → `tar --force-local -czf dist.tar.gz -C frontend dist` → `scp app.tar.gz dist.tar.gz root@<IP>:/root/`
 บน server:
