@@ -26,6 +26,16 @@
           <span v-if="customer.tanks_held > 0" class="text-muted">{{ t('sales.tanksHeldNow', { n: qty(customer.tanks_held) }) }}</span>
         </div>
 
+        <!-- Agents: their tanks at the plant as soon as the agent is picked; the washed ones fill the quantity -->
+        <div v-if="agentNow" class="agent-now">
+          <v-icon icon="mdi-warehouse" size="18" />
+          <div>
+            <b>{{ t('intake.agentNow', { name: agentNow.name, stored: qty(agentNow.stored), ready: qty(agentNow.ready), wait: qty(agentNow.wait) }) }}</b>
+            <span v-if="agentNow.filled" class="d-block text-muted">{{ t('intake.agentFilled', { n: qty(agentNow.filled) }) }}</span>
+            <span v-else-if="agentNow.stored <= 0" class="d-block text-warning">{{ t('intake.agentNoneStored') }}</span>
+            <span v-else-if="agentNow.ready <= 0" class="d-block text-warning">{{ t('intake.agentNoneReady') }}</span>
+          </div>
+        </div>
         <div v-if="customer && customer.category !== 'AGENT'" class="mb-2">
           <span class="field-label">{{ t('sales.channel') }}</span>
           <v-btn-toggle v-model="form.channel" mandatory density="comfortable" variant="outlined" divided color="primary">
@@ -276,9 +286,33 @@ watch(customer, (c) => {
     if (useAuthStore().can('sales.view')) lastChannel(c);
   }
   if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
+  if (c.category === 'AGENT') loadAgentNow(c.id);
   // the customer is picked: the quantity is the next thing to type (after the picker's menu has closed)
   if (!form.items[0]?.qty) setTimeout(() => firstQty?.focus(), 200);
 });
+// An agent's tanks at the plant, read fresh (washing changes them): stored, washed waiting, still to wash.
+// With nothing typed yet, the quantity starts at the washed ones: what the agent comes to pick up.
+const agentNow = ref(null);
+let agentAsk = 0;
+async function loadAgentNow(id) {
+  const ask = ++agentAsk;
+  try {
+    const c = await api(`/master/customers/${id}`);
+    if (ask !== agentAsk || form.customer_id !== id) return;
+    const stored = Number(c.tanks_stored) || 0;
+    const ready = Number(c.tanks_ready) || 0;
+    let filled = 0;
+    const first = form.items[0];
+    if (form.items.length === 1 && !first.qty && ready > 0 && products.items.value.find((p) => p.id === first.product_id)?.kind === 'FILL') {
+      first.qty = ready;
+      filled = ready;
+    }
+    agentNow.value = { name: c.name, stored, ready, wait: Math.max(0, stored - ready), filled };
+  } catch {
+    agentNow.value = null; // a hint only: the quote still shows the agent's tanks once a quantity is in
+  }
+}
+watch(() => form.customer_id, () => { agentNow.value = null; });
 let firstQty = null;
 function setQtyRef(el, i) { if (i === 0) firstQty = el; }
 
@@ -480,6 +514,21 @@ function close() {
 }
 .span-2 {
   grid-column: span 2;
+}
+/* An agent's tanks at the plant, shown on pick */
+.agent-now {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm);
+}
+.agent-now .v-icon {
+  margin-top: 2px;
+  color: var(--c-primary);
 }
 /* What the picked customer already owes and holds, before anything is typed */
 .cust-now {
