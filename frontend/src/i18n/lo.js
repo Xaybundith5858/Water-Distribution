@@ -397,6 +397,7 @@ export default {
     emptyTitle: 'ຍັງບໍ່ມີຕຸກແຖມຂອງເດືອນນີ້', emptyBody: 'ກົດ "ຄິດໄລ່ຕຸກແຖມ" ເມື່ອເດືອນກ່ອນສິ້ນສຸດແລ້ວ',
   },
   payments: {
+    owesItem: 'ຄ້າງ {n} ກີບ', noDebtItem: 'ບໍ່ມີໜີ້',
     subtitle: 'ເງິນທີ່ຮັບຈາກສາຂາ ແລະ ລູກຄ້າ',
     new: 'ຮັບເງິນ', owed: 'ຍອດຄ້າງທັງໝົດ', mode: 'ຈ່າຍເປັນ', byTanks: 'ຈຳນວນຕຸກ', byAmount: 'ຈຳນວນເງິນ',
     tankCount: 'ຈຳນວນຕຸກທີ່ຈ່າຍ', tankHint: 'ຈຳນວນເງິນ = ຕຸກ × ລາຄາປັດຈຸບັນຂອງລູກຄ້າ', tankAmount: '{n} ຕຸກ × {price} = {amount} ກີບ',

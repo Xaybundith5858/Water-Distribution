@@ -5,7 +5,17 @@
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
-        <v-autocomplete v-model="form.customer_id" :items="customerItems" item-title="label" item-value="id" :label="req(t('sales.customer'))" :autofocus="!customerId" :error-messages="check.msg('customer_id')" />
+        <!-- who owes comes first, each with what they owe; customers with no debt stay pickable at the end, faded -->
+        <v-autocomplete
+          v-model="form.customer_id"
+          :items="customerItems"
+          item-title="label"
+          item-value="id"
+          :item-props="(c) => ({ subtitle: c.balance_due > 0 ? t('payments.owesItem', { n: kip(c.balance_due) }) : t('payments.noDebtItem'), class: c.balance_due > 0 ? 'cust-owes' : 'cust-clear' })"
+          :label="req(t('sales.customer'))"
+          :autofocus="!customerId"
+          :error-messages="check.msg('customer_id')"
+        />
 
         <div v-if="customer" class="owed">
           <span class="text-muted">{{ t('payments.owed') }}</span>
@@ -117,7 +127,10 @@ const saving = ref(false);
 const error = ref('');
 const confirming = ref(false);
 
-const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
+// debtors first, the largest debt on top; then everyone else by code
+const customerItems = computed(() => [...customers.items.value]
+  .sort((a, b) => (Number(b.balance_due) || 0) - (Number(a.balance_due) || 0) || String(a.code).localeCompare(String(b.code)))
+  .map((c) => ({ ...c, label: customerLabel(c) })));
 const customer = ref(null);
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
 const forBill = computed(() => (props.saleId && form.customer_id === props.customerId ? bills.value.find((b) => b.id === props.saleId) || null : null));
@@ -268,6 +281,17 @@ function close() {
   if (!saving.value) emit('update:modelValue', false);
 }
 </script>
+
+<style>
+/* the picker's menu is teleported out of the dialog, so these two are not scoped */
+.cust-owes .v-list-item-subtitle {
+  color: rgb(var(--v-theme-warning));
+  opacity: 1;
+}
+.cust-clear .v-list-item-title {
+  color: var(--c-text-muted);
+}
+</style>
 
 <style scoped>
 .method-cell {

@@ -397,6 +397,7 @@ export default {
     emptyTitle: 'ยังไม่มีถังแถมของเดือนนี้', emptyBody: 'กด "คำนวณถังแถม" เมื่อเดือนก่อนจบแล้ว',
   },
   payments: {
+    owesItem: 'ค้าง {n} กีบ', noDebtItem: 'ไม่มีหนี้',
     subtitle: 'เงินที่รับจากตัวแทนและลูกค้า',
     new: 'รับเงิน', owed: 'ยอดค้างทั้งหมด', mode: 'จ่ายเป็น', byTanks: 'จำนวนถัง', byAmount: 'จำนวนเงิน',
     tankCount: 'จำนวนถังที่จ่าย', tankHint: 'จำนวนเงิน = ถัง × ราคาปัจจุบันของลูกค้า', tankAmount: '{n} ถัง × {price} = {amount} กีบ',

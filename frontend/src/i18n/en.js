@@ -396,6 +396,7 @@ export default {
     emptyTitle: 'No free tanks for this month', emptyBody: 'Press "Calculate free tanks" once the previous month is complete',
   },
   payments: {
+    owesItem: 'Owes {n} kip', noDebtItem: 'No debt',
     subtitle: 'Money received from agents and customers',
     new: 'Receive money', owed: 'Owing in total', mode: 'Pay by', byTanks: 'Number of tanks', byAmount: 'Amount',
     tankCount: 'Tanks paid for', tankHint: 'Amount = tanks × the customer\'s current price', tankAmount: '{n} tanks × {price} = {amount} kip',
