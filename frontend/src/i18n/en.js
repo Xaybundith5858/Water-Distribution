@@ -488,7 +488,7 @@ export default {
     truckLeft: '{n} tanks left on the truck', truckShortTip: 'Deliver what is on the truck now; add the rest as a stop on the next run',
     owedRest: '{n} tanks still owed', owedField: 'Still owed (next run)', giveWhatLeft: 'Give {n} now, {rest} on the next run', suggest: 'Ticked stops usually take ~{n} tanks (last bills + still owed)', suggestUnknown: '{n} stops with no bill yet, not counted', noStopsYet: 'No stops picked yet · you can open the run and add stops later on its page', useSuggest: 'Use {n}', lastTruck: 'This driver\'s last truck', lastTruckShort: 'their last truck', asDebt: 'This bill ({amount} kip) is saved as a debt · hand any cash to the office to record',
     billed: 'Billed', collected: 'Collected', unpaid: 'Unpaid',
-    filterAll: 'All', filterTodo: 'To do', filterDone: 'Recorded',
+    filterUnpaid: 'Unpaid', searchStops: 'Search name, code, village, phone, bill no.', noMatch: 'No match for "{q}" here', filterAll: 'All', filterTodo: 'To do', filterDone: 'Recorded',
     carryCount: '{n} customers left from earlier runs',
     emptyTitle: 'No delivery runs in this period', emptyBody: 'Open a run, pick a district and villages, and the customers line up in queue order',
     emptyStops: 'This run has no stops yet', allDone: 'Every stop is recorded. Close the run back at the plant', noneHere: 'No stops in this group',

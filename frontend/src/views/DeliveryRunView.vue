@@ -58,13 +58,18 @@
           <v-btn-toggle v-model="view" mandatory density="compact" variant="outlined" divided color="primary">
             <v-btn value="todo">{{ t('delivery.filterTodo') }} <span class="tcount">{{ s.pending }}</span></v-btn>
             <v-btn value="done">{{ t('delivery.filterDone') }}</v-btn>
+            <v-btn v-if="unpaidCount" value="unpaid">{{ t('delivery.filterUnpaid') }} <span class="tcount warn">{{ unpaidCount }}</span></v-btn>
             <v-btn value="all">{{ t('delivery.filterAll') }}</v-btn>
           </v-btn-toggle>
+        </div>
+        <!-- a long run: find a house by name, code, village, phone or bill number instead of scrolling -->
+        <div v-if="run.stops.length > SEARCH_FROM" class="stop-search">
+          <v-text-field v-model="q" :placeholder="t('delivery.searchStops')" prepend-inner-icon="mdi-magnify" clearable hide-details density="compact" variant="outlined" autocomplete="off" />
         </div>
 
         <EmptyState v-if="!run.stops.length" icon="mdi-map-marker-off-outline" :title="t('delivery.emptyStops')" compact />
         <EmptyState v-else-if="view === 'todo' && !shown.length && isOpen" icon="mdi-check-all" :title="t('delivery.allDone')" compact />
-        <div v-else-if="!shown.length" class="text-muted pa-5">{{ t('delivery.noneHere') }}</div>
+        <div v-else-if="!shown.length" class="text-muted pa-5">{{ q ? t('delivery.noMatch', { q }) : t('delivery.noneHere') }}</div>
 
         <ol v-else class="stops">
           <li v-for="st in shown" :key="st.id" class="stop" :class="`is-${st.status.toLowerCase()}`">
@@ -98,6 +103,8 @@
             </div>
 
             <div class="acts">
+              <!-- delivered on credit, then the customer pays after all: straight to the payment form for this bill -->
+              <v-btn v-if="owes(st) && canPay" color="primary" variant="flat" :prepend-icon="ICON.payment" @click="payStop(st)">{{ t('payments.new') }}</v-btn>
               <v-btn v-if="st.customer.phone" :href="`tel:${st.customer.phone}`" prepend-icon="mdi-phone-outline" variant="text" class="act-word" :title="st.customer.phone">{{ t('delivery.call') }}</v-btn>
               <v-btn v-if="mapUrl(st.customer)" :href="mapUrl(st.customer)" target="_blank" rel="noopener" prepend-icon="mdi-navigation-variant-outline" variant="text" class="act-word">{{ t('delivery.navigate') }}</v-btn>
               <!-- standing at the door: one tap saves this house's map pin (asks first when it has one) -->
@@ -208,7 +215,7 @@ import { useDisplay } from 'vuetify';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -229,6 +236,7 @@ import { hereNow, WEAK_M } from '@/utils/geo';
 const { t } = useI18n();
 const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
@@ -237,7 +245,7 @@ const customers = useLookup('customers');
 
 const run = ref(null);
 const loadError = ref('');
-const view = ref('todo');
+const view = ref(['todo', 'done', 'unpaid', 'all'].includes(route.query.view) ? route.query.view : 'todo');
 const delivering = ref(null);
 const saleId = ref(null);
 const skipping = ref(null);
@@ -257,12 +265,35 @@ const headerSub = computed(() => {
   const r = run.value;
   return [shortDate(r.run_date), t(`shift.${r.shift}`), r.vehicle?.plate_no, r.driver?.nickname].filter(Boolean).join(' · ');
 });
+const SEARCH_FROM = 8; // the search box shows once a run has more stops than this
+const q = ref('');
+// a delivered bill that still has money owing (a voided bill owes nothing)
+const owes = (st) => !!st.sale && st.sale.status !== 'VOID' && Number(st.sale.balance_due) > 0;
+const unpaidCount = computed(() => (run.value?.stops || []).filter(owes).length);
+// last recorded first: a customer who decides to pay after all is nearly always the stop just done
+const latestFirst = (a, b) => new Date(b.done_at || 0) - new Date(a.done_at || 0) || b.seq - a.seq;
+const matches = (st, words) => {
+  const c = st.customer;
+  const text = [c.code, c.name, c.village, c.address, c.phone, st.sale?.sale_no].filter(Boolean).join(' ').toLowerCase();
+  return words.every((w) => text.includes(w));
+};
 const shown = computed(() => {
-  const stops = run.value?.stops || [];
-  if (view.value === 'todo') return stops.filter((x) => x.status === 'PENDING');
-  if (view.value === 'done') return stops.filter((x) => x.status !== 'PENDING');
-  return stops;
+  let stops = run.value?.stops || [];
+  if (view.value === 'todo') stops = stops.filter((x) => x.status === 'PENDING');
+  else if (view.value === 'done') stops = stops.filter((x) => x.status !== 'PENDING').sort(latestFirst);
+  else if (view.value === 'unpaid') stops = stops.filter(owes).sort(latestFirst);
+  const words = (q.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length ? stops.filter((st) => matches(st, words)) : stops;
 });
+// the last unpaid bill paid: nothing left under the filter, so show what was recorded
+watch(unpaidCount, (n) => {
+  if (!n && view.value === 'unpaid') view.value = 'done';
+});
+const canPay = auth.can('payments.create');
+function payStop(st) {
+  // back here with the same filter, so the next unpaid house is where it was
+  router.push({ name: 'payments', query: { customer: st.customer_id, sale: st.sale.id, back: `${route.path}?view=${view.value}` } });
+}
 // Usual skip reasons come from the editable list (Settings > Lists)
 const skipList = useLookup('list-items', '&list_key=SKIP_REASON');
 const reasons = computed(() => skipList.items.value.map((r) => r.name));
@@ -474,6 +505,12 @@ function onVoided(next) {
   border-radius: 99px;
   background: var(--c-primary-soft);
 }
+.tcount.warn {
+  background: var(--c-warning-soft);
+}
+.stop-search {
+  padding: 0 var(--sp-4) var(--sp-3);
+}
 .stops {
   list-style: none;
   margin: 0;
@@ -655,7 +692,12 @@ function onVoided(next) {
   .stops-head .v-btn-toggle .v-btn {
     flex: 1 1 0;
     min-width: 0;
-    padding: 0 var(--sp-2);
+    padding: 0 var(--sp-1);
+  }
+  /* four tabs on a phone: the count sits closer so "ຄ້າງຈ່າຍ 3" fits */
+  .tcount {
+    margin-left: 3px;
+    padding: 0 4px;
   }
 }
 .reasons {
