@@ -100,11 +100,11 @@
               <span class="tot-val num">{{ kip(profit?.expenses ?? 0) }}</span>
             </div>
             <div>
-              <span class="tot-lbl"><span class="sw pro" />{{ t('dashboard.profit') }}</span>
+              <span class="tot-lbl"><span class="sw pro" :class="{ line: chartDense }" />{{ t('dashboard.profit') }}</span>
               <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0 && !monthOpen, soft: (profit?.profit ?? 0) < 0 && monthOpen, pos: (profit?.profit ?? 0) > 0 }">{{ kip(profit?.profit ?? 0) }}</span>
               <span v-if="(profit?.profit ?? 0) < 0 && monthOpen" class="tot-sub">{{ t('dashboard.profitPartial') }}</span>
               <!-- a loss day is drawn below 0 in striped dark red, unlike the expense bar -->
-              <span v-if="hasLossDay" class="tot-sub loss-key"><span class="sw loss" />{{ t('dashboard.lossDay') }}</span>
+              <span v-if="hasLossDay" class="tot-sub loss-key"><span class="sw loss" :class="{ dot: chartDense }" />{{ t('dashboard.lossDay') }}</span>
             </div>
           </div>
           <div class="chart-box">
@@ -409,6 +409,8 @@ const pctChange = (now, before) => (now && before ? { up: now >= before, pct: Ma
 // Change against the day before; only when both days had sales, so a first sale is not "+100%"
 const delta = computed(() => pctChange(money.value?.revenue, prevMoney.value?.revenue));
 const incomeDelta = computed(() => pctChange(profit.value?.revenue, prevProfit.value?.revenue));
+// over 14 days the chart draws profit as a line and a loss day as a red dot (MoneyChart dense)
+const chartDense = computed(() => (profit.value?.by_day.length || 0) > 14);
 const hasLossDay = computed(() => !!profit.value?.by_day.some((d) => d.profit < 0));
 const hasMoneyInRange = computed(() => !!profit.value?.by_day.some((d) => d.revenue || d.expenses));
 
@@ -699,6 +701,8 @@ a.prep-sub,
 .sw.exp { background: var(--c-chart-expense); }
 .sw.pro { background: var(--c-chart-profit); }
 .sw.loss { background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, var(--c-chart-loss-stripe) 3px 5px); }
+.sw.pro.line { height: 2px; width: 12px; border-radius: 1px; }
+.sw.loss.dot { background: var(--c-chart-loss); border-radius: 50%; }
 .loss-key { display: inline-flex; align-items: center; gap: 4px; }
 .chart-box {
   position: relative;

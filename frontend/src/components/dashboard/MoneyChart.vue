@@ -12,7 +12,23 @@
         <text :x="PL - 6" :y="y(tk) + 4" class="tick" text-anchor="end">{{ compact(tk) }}</text>
       </g>
       <rect v-if="active !== null" :x="PL + active * step" y="8" :width="step" :height="H - PB - 8" class="hl" />
-      <g v-for="(d, i) in days" :key="d.date">
+      <!-- 30 days / a month: one bar a day (expense drawn narrower inside income), profit as a line -->
+      <template v-if="dense">
+        <g v-for="(d, i) in days" :key="d.date">
+          <rect :x="midX(i) - wide / 2" :y="y(d.revenue)" :width="wide" :height="Math.max(y(0) - y(d.revenue), 0)" rx="2" class="inc soft" />
+          <rect :x="midX(i) - wide / 4" :y="y(d.expenses)" :width="wide / 2" :height="Math.max(y(0) - y(d.expenses), 0)" rx="1.5" class="exp" />
+          <template v-for="(v, k) in [d.revenue, d.expenses]" :key="k">
+            <line v-if="v > scale.top" :x1="midX(i) - wide / 2 - 1" :x2="midX(i) + wide / 2 + 1" :y1="y(scale.top) + 7" :y2="y(scale.top) + 4" class="cut" />
+          </template>
+          <text v-if="i % labelStep === 0" :x="midX(i)" :y="H - 8" class="tick" text-anchor="middle">{{ d.date.slice(8, 10) }}/{{ d.date.slice(5, 7) }}</text>
+        </g>
+        <polyline :points="profitPoints" class="pro-line" />
+        <!-- a loss day: a red dot where the line dips under 0 -->
+        <template v-for="(d, i) in days" :key="`p${d.date}`">
+          <circle v-if="d.profit < 0" :cx="midX(i)" :cy="y(d.profit)" r="3.5" class="loss-dot" />
+        </template>
+      </template>
+      <g v-for="(d, i) in (dense ? [] : days)" :key="d.date">
         <rect :x="barX(i, 0)" :y="y(d.revenue)" :width="bw" :height="Math.max(y(0) - y(d.revenue), 0)" rx="2" class="inc" />
         <rect :x="barX(i, 1)" :y="y(d.expenses)" :width="bw" :height="Math.max(y(0) - y(d.expenses), 0)" rx="2" class="exp" />
         <!-- Profit is a bar too: up from 0 when money was made, down below 0 (red) when expenses were bigger -->
@@ -34,7 +50,8 @@
 </template>
 
 <script setup>
-// Income, expense and profit bars per day (profit below 0 for a loss); plain SVG, no chart library.
+// Income, expense and profit bars per day (profit below 0 for a loss); over 14 days one bar a day
+// with the expense inside it and profit as a line. Plain SVG, no chart library.
 // Width follows the card, so text keeps its size on every screen.
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { kip, shortDate } from '@/utils/format';
@@ -64,6 +81,11 @@ onBeforeUnmount(() => ro?.disconnect());
 
 const step = computed(() => (width.value - PL - PR) / Math.max(props.days.length, 1));
 const bw = computed(() => Math.max(2, Math.min(12, step.value * 0.26)));
+// more than two weeks: three bars a day would run together, so one bar a day and a profit line
+const dense = computed(() => props.days.length > 14);
+const midX = (i) => PL + i * step.value + step.value / 2;
+const wide = computed(() => Math.max(3, Math.min(18, step.value * 0.74)));
+const profitPoints = computed(() => props.days.map((d, i) => `${midX(i)},${y(d.profit)}`).join(' '));
 const barX = (i, k) => PL + i * step.value + step.value / 2 - 1.5 * bw.value + k * bw.value;
 const labelStep = computed(() => Math.max(1, Math.ceil(props.days.length / Math.max(3, Math.floor((width.value - PL) / 56)))));
 
@@ -144,6 +166,22 @@ svg {
 }
 .pro {
   fill: var(--c-chart-profit);
+}
+/* dense: income lighter so the expense bar inside it stands out */
+.inc.soft {
+  fill-opacity: 0.55;
+}
+.pro-line {
+  fill: none;
+  stroke: var(--c-chart-profit);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.loss-dot {
+  fill: var(--c-chart-loss);
+  stroke: var(--c-surface, #fff);
+  stroke-width: 1.5;
 }
 .loss {
   fill: v-bind(lossFill);
