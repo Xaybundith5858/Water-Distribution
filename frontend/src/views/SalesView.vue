@@ -54,7 +54,13 @@
             <span v-if="item.tanks?.total" class="num" :class="{ struck: item.status === 'VOID' }">{{ qty(item.tanks.total) }}</span>
             <div v-if="item.tanks?.free" class="text-muted sub">{{ t('sales.billFree', { n: qty(item.tanks.free) }) }}</div>
           </template>
-          <template #item.grand_total="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.grand_total) }}</span></template>
+          <!-- phone cards drop the Tanks column: the bill's tanks sit under its amount there -->
+          <template #item.grand_total="{ item }">
+            <div class="amt-stack">
+              <span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.grand_total) }}</span>
+              <span v-if="item.tanks?.total" class="phone-tanks">{{ qty(item.tanks.total) }} {{ t('common.tanks') }}<template v-if="item.tanks.free"> · {{ t('sales.billFree', { n: qty(item.tanks.free) }) }}</template></span>
+            </div>
+          </template>
           <template #item.balance_due="{ item }"><span v-if="item.status !== 'VOID' && item.balance_due" class="num">{{ kip(item.balance_due) }}</span></template>
           <template #item.payment_status="{ item }"><StatusChip :value="item.status === 'VOID' ? 'VOID' : item.payment_status" /></template>
           <template #no-data>
@@ -176,6 +182,15 @@ function onSaved(sale) {
 </script>
 
 <style scoped>
+.phone-tanks {
+  display: none;
+}
+.v-data-table__tr--mobile .phone-tanks {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
 .sub {
   font-size: var(--fs-xs);
   line-height: 1.4;
