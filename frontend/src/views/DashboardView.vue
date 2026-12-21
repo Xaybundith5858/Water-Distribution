@@ -2,8 +2,7 @@
   <div>
     <PageHeader :title="t('dashboard.greeting', { name: auth.displayName })" :subtitle="longDate">
       <!-- a wrapper carries the width: DateField passes its class on to an inner field this page's scoped style cannot reach -->
-      <div class="day-input"><DateField v-model="day" :max="today" hide-details :aria-label="t('common.date')" /></div>
-      <v-btn v-if="day !== today" variant="text" @click="day = today">{{ t('dashboard.today') }}</v-btn>
+      <div class="day-input"><DateField v-model="day" :max="today" hide-details :label="t('dashboard.pickDay')" /></div>
       <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1', back: '/' } }">{{ t('production.new') }}</v-btn>
       <!-- a driver on an open trip: the trip card below is the main action, so the sale button steps back to outlined -->
       <v-btn v-if="auth.can('sales.create')" color="primary" :variant="myRun ? 'outlined' : 'flat'" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
@@ -33,11 +32,19 @@
         </div>
         <span class="my-run-go">{{ t('dashboard.startRun') }}<v-icon icon="mdi-chevron-right" size="20" /></span>
       </v-card>
+      <!-- Which day the cards below are for: the picked date is easy to miss in the header, and a past day
+           must not read as today. The boxes counted up to now say so, since they do not follow the date. -->
+      <div class="day-strip" :class="{ past: !isToday }" role="status">
+        <v-icon :icon="isToday ? 'mdi-calendar-today' : 'mdi-calendar-alert'" size="18" />
+        <span class="day-strip-main">{{ t('dashboard.dayView', { day: dayLong }) }}</span>
+        <v-btn v-if="!isToday" size="small" variant="flat" color="primary" @click="day = today">{{ t('dashboard.backToday') }}</v-btn>
+        <span v-if="!isToday" class="day-strip-note">{{ t('dashboard.liveNote') }}</span>
+      </div>
       <!-- 1. Today's money (or today's tanks for roles that do not see money) -->
       <div v-if="money" class="kpis">
         <KpiCard
           :label="t('dashboard.sales')" :value="kip(money.revenue)" :unit="t('common.kip')" icon="mdi-cash-register" tone="success" :empty="!money.revenue"
-          :hint="t('dashboard.hintSales')" :to="auth.can('sales.view') ? { name: 'sales', query: { date: day } } : null"
+          :hint="t('dashboard.hintSales', { day: dayWord })" :to="auth.can('sales.view') ? { name: 'sales', query: { date: day } } : null"
         >
           <!-- each "channel N" stays whole; lines break only between channels -->
           <div v-if="channelLine"><template v-for="(c, i) in channelParts" :key="i"><template v-if="i"> · </template><span class="nobr">{{ c }}</span></template></div>
@@ -46,36 +53,36 @@
             <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
             {{ t('dashboard.vsYesterday', { n: kip(prevMoney.revenue) }) }}
           </div>
-          <div v-else-if="!channelLine">{{ t('dashboard.noSales') }}</div>
+          <div v-else-if="!channelLine">{{ noSalesText }}</div>
         </KpiCard>
         <KpiCard
           :label="t('dashboard.received')" :value="kip(money.received_total)" :unit="t('common.kip')" icon="mdi-cash-check" tone="primary" :empty="!money.received_total"
-          :hint="t('dashboard.hintReceived')" :to="auth.can('payments.view') ? { name: 'payments', query: { date: day } } : null"
+          :hint="t('dashboard.hintReceived', { day: dayWord })" :to="auth.can('payments.view') ? { name: 'payments', query: { date: day } } : null"
         >
           <template v-if="money.received_total">
             <div>{{ t('dashboard.receivedSplit', { cash: kip(money.by_method.cash), transfer: kip(money.by_method.transfer) }) }}</div>
-            <div v-if="money.received_for?.old_bills">{{ t('dashboard.receivedFor', { today: kip(money.received_for.today_bills), old: kip(money.received_for.old_bills) }) }}</div>
+            <div v-if="money.received_for?.old_bills">{{ t('dashboard.receivedFor', { day: dayWord, today: kip(money.received_for.today_bills), old: kip(money.received_for.old_bills) }) }}</div>
           </template>
           <template v-else>{{ t('dashboard.noReceived') }}</template>
         </KpiCard>
-        <KpiCard :label="t('dashboard.owingToday')" :value="kip(money.owing_today)" :unit="t('common.kip')" icon="mdi-receipt-text-clock-outline" tone="warning" :empty="!money.owing_today" :hint="t('dashboard.hintOwingToday')">
+        <KpiCard :label="t('dashboard.owingToday', { day: dayShort })" :value="kip(money.owing_today)" :unit="t('common.kip')" icon="mdi-receipt-text-clock-outline" tone="warning" :empty="!money.owing_today" :hint="t('dashboard.hintOwingToday', { day: dayWord })">
           <template v-if="money.owing_today">{{ t('dashboard.bills', { n: money.owing_today_bills }) }}</template>
           <template v-else-if="money.revenue">{{ t('dashboard.allPaid') }}</template>
-          <template v-else>{{ t('dashboard.noSales') }}</template>
+          <template v-else>{{ noSalesText }}</template>
         </KpiCard>
         <KpiCard
           :label="t('dashboard.owing')" :value="kip(money.owing_total)" :unit="t('common.kip')" icon="mdi-account-clock-outline" tone="error"
           :empty="!money.owing_total" :alert="money.owing_total > 0" :to="auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null"
           :hint="t('dashboard.hintOwing')"
         >
-          {{ t('dashboard.owingCustomers', { n: money.owing_customers }) }}
+          {{ t('dashboard.owingNow', { n: money.owing_customers }) }}
         </KpiCard>
       </div>
       <div v-else class="kpis two">
         <KpiCard :label="t('dashboard.tanksOut')" :value="qty(data.tanks.out)" :unit="t('common.tanks')" icon="mdi-truck-outline" tone="info" :empty="!data.tanks.out">
-          {{ channelLine || t('dashboard.noSales') }}
+          {{ channelLine || noSalesText }}
         </KpiCard>
-        <KpiCard :label="t('dashboard.washed')" :value="qty(data.tanks.washed)" :unit="t('common.tanks')" icon="mdi-water-sync" tone="primary" :empty="!data.tanks.washed">
+        <KpiCard :label="t('dashboard.washed', { day: dayWord })" :value="qty(data.tanks.washed)" :unit="t('common.tanks')" icon="mdi-water-sync" tone="primary" :empty="!data.tanks.washed">
           {{ data.tanks.washed ? '' : t('dashboard.noWash') }}
         </KpiCard>
       </div>
@@ -84,7 +91,7 @@
       <div class="grid" :class="{ single: !canProfit || folded }">
         <v-card v-if="canProfit" v-show="!folded">
           <div class="card-head wrap">
-            <h2>{{ t('dashboard.chartTitle') }}</h2>
+            <h2>{{ t('dashboard.chartTitle') }} <span class="chart-dates">{{ rangeDates }}</span></h2>
             <RangeToggle v-model="range" />
           </div>
           <div class="totals">
@@ -100,7 +107,9 @@
               <span class="tot-val num">{{ kip(profit?.expenses ?? 0) }}</span>
             </div>
             <div>
-              <span class="tot-lbl"><span class="sw pro" :class="{ line: chartDense }" />{{ t('dashboard.profit') }}</span>
+              <span class="tot-lbl"><!-- over 14 days profit is the line in the chart: the key is a small line chart, not a dash that reads as "minus" -->
+                <svg v-if="chartDense" class="sw-line" viewBox="0 0 16 10" aria-hidden="true"><polyline points="1,8 5,3 9,6 15,1" /></svg>
+                <span v-else class="sw pro" />{{ t('dashboard.profit') }}</span>
               <span class="tot-val num" :class="{ neg: (profit?.profit ?? 0) < 0 && !monthOpen, soft: (profit?.profit ?? 0) < 0 && monthOpen, pos: (profit?.profit ?? 0) > 0 }">{{ kip(profit?.profit ?? 0) }}</span>
               <span v-if="(profit?.profit ?? 0) < 0 && monthOpen" class="tot-sub">{{ t('dashboard.profitPartial') }}</span>
               <!-- a loss day is drawn below 0 in striped dark red, unlike the expense bar -->
@@ -141,7 +150,8 @@
       </div>
 
       <!-- Getting ready: full tanks, empties, stops still waiting, what runs usually take, agents' tanks left with us -->
-      <v-card v-if="prep" class="prep">
+      <!-- planning for today (full tanks ready now, stops still waiting): not shown for a past day -->
+      <v-card v-if="prep && isToday" class="prep">
         <div class="card-head wrap">
           <h2>{{ t('prep.title') }}</h2>
           <span class="prep-verdict" :class="`tone-${verdict.tone}`"><v-icon :icon="verdict.icon" size="18" />{{ verdict.text }}</span>
@@ -202,7 +212,7 @@
           <div class="card-head wrap">
             <h2>{{ t('dashboard.methodTitle') }}</h2>
             <RangeToggle v-if="!canProfit" v-model="range" />
-            <span v-else class="text-muted head-note">{{ rangeLabel }}</span>
+            <span v-else class="text-muted head-note">{{ rangeLabel }} · {{ rangeDates }}</span>
           </div>
           <div v-if="received?.total" class="pad">
             <DonutChart
@@ -234,7 +244,7 @@
               <span class="text-muted">{{ t('dashboard.noTankCount') }}</span>
               <router-link v-if="auth.can('stock.view')" :to="{ name: 'stock' }">{{ t('dashboard.setTanks') }}</router-link>
             </div>
-            <div class="kv today"><span>{{ t('dashboard.todayOutWashed') }}</span><b class="num">{{ qty(data.tanks.out) }} / {{ qty(data.tanks.washed) }}</b></div>
+            <div class="kv today"><span>{{ t('dashboard.todayOutWashed', { day: dayWord }) }}</span><b class="num">{{ qty(data.tanks.out) }} / {{ qty(data.tanks.washed) }}</b></div>
           </div>
         </v-card>
 
@@ -254,7 +264,7 @@
           </div>
           <div v-if="money" class="pad expense-today">
             <component :is="auth.can('expenses.view') ? 'router-link' : 'div'" :to="{ name: 'expenses', query: { date: day } }" class="kv">
-              <span>{{ t('dashboard.expenseToday') }}</span><b class="num">{{ kip(money.expenses) }}</b>
+              <span>{{ t('dashboard.expenseToday', { day: dayWord }) }}</span><b class="num">{{ kip(money.expenses) }}</b>
             </component>
           </div>
           <EmptyState v-else compact icon="mdi-wallet-outline" :title="t('dashboard.noAccounts')" />
@@ -384,6 +394,13 @@ const error = ref('');
 
 const canProfit = computed(() => auth.can('reports.profit'));
 const canReports = computed(() => auth.can('reports.view'));
+const isToday = computed(() => day.value === today);
+// the picked day inside labels: "today" or its date, so a past day never reads as today
+const dayWord = computed(() => (isToday.value ? t('dashboard.dayToday') : t('dashboard.dayOn', { d: shortDate(day.value) })));
+// a card label has no room for a date; the strip above the cards gives it
+const dayShort = computed(() => (isToday.value ? t('dashboard.dayToday') : t('dashboard.dayThat')));
+const dayLong = computed(() => (isToday.value ? `${t('dashboard.dayToday')} · ${shortDate(day.value)}` : dayWord.value));
+const noSalesText = computed(() => (isToday.value ? t('dashboard.noSales') : t('dashboard.noSalesDay')));
 const longDate = computed(() => formatLongDate(new Date(`${day.value}T12:00:00+07:00`), locale.value));
 const money = computed(() => data.value?.money || null);
 const prevMoney = computed(() => prev.value?.money || null);
@@ -430,6 +447,8 @@ const dates = computed(() => {
   return { from, to, prevFrom: addDays(from, -len), prevTo: addDays(from, -1) };
 });
 const rangeLabel = computed(() => t(`dashboard.range.${range.value}`));
+// the chart's own days, so it is not read as the picked day only
+const rangeDates = computed(() => `${shortDate(dates.value.from)} – ${shortDate(dates.value.to)}`);
 
 // Where the plant's tanks are; the bar needs all three parts present
 const poolParts = computed(() => {
@@ -590,8 +609,41 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 
 <style scoped>
 .day-input {
-  width: 160px;
+  width: 170px;
   flex: none;
+}
+.day-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--c-primary-soft);
+  color: var(--c-primary);
+  font-size: var(--fs-sm);
+}
+.day-strip-main {
+  font-weight: 600;
+}
+.day-strip.past {
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+  border-left: 3px solid currentColor;
+}
+.day-strip.past .day-strip-main {
+  color: var(--c-text);
+}
+.day-strip-note {
+  flex-basis: 100%;
+  color: var(--c-text-muted);
+}
+.chart-dates {
+  margin-left: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--c-text-muted);
 }
 .kpis {
   display: grid;
@@ -701,7 +753,8 @@ a.prep-sub,
 .sw.exp { background: var(--c-chart-expense); }
 .sw.pro { background: var(--c-chart-profit); }
 .sw.loss { background: repeating-linear-gradient(45deg, var(--c-chart-loss) 0 3px, var(--c-chart-loss-stripe) 3px 5px); }
-.sw.pro.line { height: 2px; width: 12px; border-radius: 1px; }
+.sw-line { width: 16px; height: 10px; flex: none; overflow: visible; }
+.sw-line polyline { fill: none; stroke: var(--c-chart-profit); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .sw.loss.dot { background: var(--c-chart-loss); border-radius: 50%; }
 .loss-key { display: inline-flex; align-items: center; gap: 4px; }
 .chart-box {

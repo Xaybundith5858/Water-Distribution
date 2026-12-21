@@ -13,8 +13,8 @@
       <span v-if="icon" class="kpi-ic" :class="`tone-${tone}`"><v-icon :icon="icon" size="17" /></span>
     </div>
     <div class="kpi-val" :class="{ zero: empty }">
-      <template v-if="empty">—</template>
-      <template v-else>{{ value }}<small v-if="unit">{{ unit }}</small></template>
+      <!-- nothing yet is a grey 0, not a dash: a dash reads as "minus" or "missing" -->
+      {{ empty && (value === '' || value == null) ? 0 : value }}<small v-if="unit">{{ unit }}</small>
     </div>
     <div class="kpi-sub"><slot /></div>
   </component>
@@ -22,7 +22,7 @@
 
 <script setup>
 import { tapTip } from '@/utils/tapTip';
-// One headline figure. `empty` shows a quiet dash instead of a big 0 when there is nothing yet.
+// One headline figure. `empty` greys the figure out (a 0 that is "nothing yet", not a warning).
 defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], default: '' },
