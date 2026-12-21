@@ -21,6 +21,7 @@
         <ErrorState v-if="list.error.value" :message="list.error.value" class="ma-4" @retry="list.load()" />
         <div v-if="sum" class="summary-strip" aria-live="polite">
           <span>{{ t('ux.salesBills') }}<b>{{ sum.bills.toLocaleString('en-US') }}</b></span>
+          <span>{{ t('ux.salesTanks') }}<b>{{ qty(sum.tanks) }}</b></span>
           <span>{{ t('ux.salesTotal') }}<b>{{ kip(sum.total) }}</b></span>
           <span>{{ t('ux.salesOwed') }}<b :class="{ 'text-error': sum.owed > 0 }">{{ kip(sum.owed) }}</b></span>
           <span v-if="sum.voided" class="text-muted">{{ t('ux.salesVoided', { n: sum.voided }) }}</span>
@@ -47,6 +48,11 @@
           <template #item.customer="{ item }">
             <div>{{ item.customer.name }}</div>
             <div class="text-muted sub">{{ item.sale_no }} · {{ item.opening_amount ? t('opening.title') : t(`channel.${item.channel}`) }}</div>
+          </template>
+          <!-- water tanks on the bill (API tanks, read only); bonus and gift tanks noted under them -->
+          <template #item.tanks="{ item }">
+            <span v-if="item.tanks?.total" class="num" :class="{ struck: item.status === 'VOID' }">{{ qty(item.tanks.total) }}</span>
+            <div v-if="item.tanks?.free" class="text-muted sub">{{ t('sales.billFree', { n: qty(item.tanks.free) }) }}</div>
           </template>
           <template #item.grand_total="{ item }"><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.grand_total) }}</span></template>
           <template #item.balance_due="{ item }"><span v-if="item.status !== 'VOID' && item.balance_due" class="num">{{ kip(item.balance_due) }}</span></template>
@@ -87,7 +93,7 @@ import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import BonusPanel from '@/components/sales/BonusPanel.vue';
 import OpeningDebtDialog from '@/components/sales/OpeningDebtDialog.vue';
 import { bonusCapped } from '@/utils/bonusCapped';
-import { addDays, kip, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
+import { addDays, kip, qty, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
 import DateField from '@/components/DateField.vue';
 
 const { t } = useI18n();
@@ -135,6 +141,8 @@ const exportCols = computed(() => [
   { title: t('sales.customer'), value: (r) => r.customer?.name },
   { title: t('master.code'), value: (r) => r.customer?.code },
   { title: t('sales.channel'), value: (r) => (r.opening_amount ? t('opening.title') : t(`channel.${r.channel}`)) },
+  { title: t('common.tanks'), value: (r) => r.tanks?.total || null },
+  { title: `${t('reports.bonus')} / ${t('reports.gift')}`, value: (r) => r.tanks?.free || null },
   { title: t('sales.grandTotal'), value: (r) => r.grand_total },
   { title: t('sales.balance'), value: (r) => (r.status === 'VOID' ? 0 : r.balance_due) },
   { title: t('common.status'), value: (r) => t(`status.${r.status === 'VOID' ? 'VOID' : r.payment_status}`) },
@@ -142,6 +150,7 @@ const exportCols = computed(() => [
 const headers = computed(() => mobileKeep([
   { title: t('common.date'), key: 'sale_date', sortable: false },
   { title: t('sales.customer'), key: 'customer', sortable: false },
+  { title: t('common.tanks'), key: 'tanks', align: 'end', sortable: false },
   { title: t('sales.grandTotal'), key: 'grand_total', align: 'end', sortable: false },
   { title: t('sales.balance'), key: 'balance_due', align: 'end', sortable: false },
   { title: t('common.status'), key: 'payment_status', sortable: false },
@@ -152,6 +161,7 @@ const sum = useListSum(list, '/sales', (rows) => {
   const live = rows.filter((r) => r.status !== 'VOID');
   return {
     bills: live.length,
+    tanks: live.reduce((a, r) => a + (r.tanks?.total || 0), 0),
     total: live.reduce((a, r) => a + Number(r.grand_total), 0),
     owed: live.reduce((a, r) => a + Number(r.balance_due), 0),
     voided: rows.length - live.length,

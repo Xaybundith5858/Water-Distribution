@@ -228,11 +228,28 @@ async function receivables() {
       ORDER BY c.balance_due DESC`,
   );
   const alertDays = settings ? settings.debt_alert_days : 30;
+  // Read only: the unpaid tanks behind each debt, bill by bill: charged water tanks x balance / bill total
+  // (x100 whole number: 1250 = 12.5 tanks). Opening debts carry no tanks.
+  const open = await q(
+    `SELECT s.customer_id, s.balance_due, s.grand_total, COALESCE(w.qty, 0) AS qty
+       FROM sales s
+       LEFT JOIN (SELECT si.sale_id, SUM(si.qty_charged) AS qty FROM sale_items si
+                    JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
+                   GROUP BY si.sale_id) w ON w.sale_id = s.id
+      WHERE s.status = 'COMPLETED' AND s.balance_due > 0`,
+  );
+  const owingTanks = new Map();
+  for (const b of open) {
+    const qty = n(b.qty);
+    const total = n(b.grand_total);
+    const x100 = qty && total > 0 ? Math.min(qty * 100, Math.round((qty * n(b.balance_due) * 100) / total)) : 0;
+    owingTanks.set(n(b.customer_id), (owingTanks.get(n(b.customer_id)) || 0) + x100);
+  }
   const customers = rows.map((r) => {
     const days = Math.round((new Date(`${today}T00:00:00Z`) - new Date(`${r.oldest}T00:00:00Z`)) / 86400000);
-    return { customer_id: r.id, code: r.code, name: r.name, category: r.category, phone: r.phone, owing: n(r.balance_due), open_bills: n(r.open_bills), oldest_bill: r.oldest, days_oldest: days, overdue: days > alertDays };
+    return { customer_id: r.id, code: r.code, name: r.name, category: r.category, phone: r.phone, owing: n(r.balance_due), open_bills: n(r.open_bills), oldest_bill: r.oldest, days_oldest: days, overdue: days > alertDays, owing_tanks_x100: owingTanks.get(n(r.id)) || 0 };
   });
-  return { as_of: today, alert_days: alertDays, customers, total: customers.reduce((s, c) => s + c.owing, 0) };
+  return { as_of: today, alert_days: alertDays, customers, total: customers.reduce((s, c) => s + c.owing, 0), total_tanks_x100: customers.reduce((s, c) => s + c.owing_tanks_x100, 0) };
 }
 
 // The agent's month as in the logbook: each pickup and payment, with a running balance

@@ -71,6 +71,7 @@
               <tr>
                 <th>{{ t('sales.saleNo') }}</th>
                 <th>{{ t('common.date') }}</th>
+                <th v-if="billTanks" class="num">{{ t('common.tanks') }}</th>
                 <th class="num">{{ t('sales.grandTotal') }}</th>
                 <th class="num">{{ t('sales.balance') }}</th>
               </tr>
@@ -79,6 +80,7 @@
               <tr v-for="b in bills" :key="b.id" :class="{ 'this-bill': forBill && b.id === forBill.id }">
                 <td>{{ b.sale_no }}</td>
                 <td>{{ shortDate(b.sale_date) }}</td>
+                <td v-if="billTanks" class="num">{{ b.tanks?.total ? qty(b.tanks.total) : '' }}</td>
                 <td class="num">{{ kip(b.grand_total) }}</td>
                 <td class="num card-amt">{{ kip(b.balance_due) }}</td>
               </tr>
@@ -139,6 +141,8 @@ const customerItems = computed(() => [...customers.items.value]
   .sort((a, b) => (Number(b.balance_due) || 0) - (Number(a.balance_due) || 0) || String(a.code).localeCompare(String(b.code)))
   .map((c) => ({ ...c, label: customerLabel(c) })));
 const customer = ref(null);
+// water tanks on each open bill (sales list API, read only); the column shows only when a bill has tanks
+const billTanks = computed(() => bills.value.some((b) => b.tanks?.total));
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
 const forBill = computed(() => (props.saleId && form.customer_id === props.customerId ? bills.value.find((b) => b.id === props.saleId) || null : null));
 // Cash and transfers may land in the same account: every active account is offered

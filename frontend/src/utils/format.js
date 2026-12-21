@@ -10,6 +10,9 @@ export const qty = (n) => (n === null || n === undefined ? '' : num.format(n));
 export const share = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : (x100 / 100).toFixed(2));
 // For washers: a split count shows as whole tanks with "≈" (14867 -> "≈149"); the money is still worked out on the exact share
 export const shareTanks = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : `≈${num.format(Math.round(x100 / 100))}`);
+// Tanks behind money (x100 whole number from the API): whole as is, a share of a bill as about one decimal (231 -> "≈2.3")
+const num1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+export const tankShare = (x100) => (x100 % 100 === 0 ? num.format(x100 / 100) : `≈${num1.format(x100 / 100)}`);
 export const isSplit = (x100) => x100 % 100 !== 0;
 
 // How a customer reads in every select: code, name, village and phone, so two people with one name

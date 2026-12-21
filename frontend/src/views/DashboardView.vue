@@ -49,6 +49,7 @@
         >
           <!-- each "channel N" stays whole; lines break only between channels -->
           <div v-if="channelLine"><template v-for="(c, i) in channelParts" :key="i"><template v-if="i"> · </template><span class="nobr">{{ c }}</span></template></div>
+          <div v-if="data.tanks?.out">{{ t('dashboard.tanksOutN', { n: qty(data.tanks.out) }) }}</div>
           <div v-if="money.deposit_today">{{ t('dashboard.depositToday', { n: kip(money.deposit_today) }) }}</div>
           <div v-if="delta">
             <span :class="delta.up ? 'up' : 'down'"><v-icon :icon="delta.up ? 'mdi-arrow-up' : 'mdi-arrow-down'" size="13" />{{ delta.pct }}%</span>
@@ -77,6 +78,7 @@
           :hint="t('dashboard.hintOwing')"
         >
           {{ t('dashboard.owingNow', { n: money.owing_customers }) }}
+          <div v-if="receivables?.total_tanks_x100">{{ tankShare(receivables.total_tanks_x100) }} {{ t('common.tanks') }}</div>
         </KpiCard>
       </div>
       <div v-else class="kpis two">
@@ -348,7 +350,7 @@ import MoneyChart from '@/components/dashboard/MoneyChart.vue';
 import DonutChart from '@/components/dashboard/DonutChart.vue';
 import RangeToggle from '@/components/dashboard/RangeToggle.vue';
 import { formatLongDate } from '@/utils/date';
-import { addDays, kip, qty, shortDate, todayISO } from '@/utils/format';
+import { addDays, kip, qty, shortDate, tankShare, todayISO } from '@/utils/format';
 
 const { t, locale } = useI18n();
 const auth = useAuthStore();
@@ -508,7 +510,7 @@ const todo = computed(() => {
     items.push({
       key: `debt-${c.customer_id}`, icon: 'mdi-clock-alert-outline', tone: 'error',
       ...(auth.can('payments.create') ? { to: { name: 'payments', query: { customer: c.customer_id, back: '/' } }, action: t('dashboard.actPay') } : { to: { name: 'reports', query: { tab: 'receivables' } }, action: t('dashboard.actView') }),
-      title: t('dashboard.todoOverdue', { days: c.days_oldest, name: c.name }), sub: t('dashboard.todoOverdueSub', { amount: kip(c.owing), bills: c.open_bills }),
+      title: t('dashboard.todoOverdue', { days: c.days_oldest, name: c.name }), sub: t('dashboard.todoOverdueSub', { amount: kip(c.owing), bills: c.open_bills }) + (c.owing_tanks_x100 ? ` · ${tankShare(c.owing_tanks_x100)} ${t('common.tanks')}` : ''),
     });
   }
   if (overdue.length > 3) {

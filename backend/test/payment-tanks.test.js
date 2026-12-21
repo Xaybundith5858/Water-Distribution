@@ -59,3 +59,36 @@ describe('payments show the tanks they paid for', () => {
     assert.equal((await models.MoneyAccount.findByPk(cash.id)).balance, 104000);
   });
 });
+
+describe('bills and debts show their tanks', () => {
+  let admin;
+  let cust;
+  let w20;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Vientiane' });
+
+  before(async () => {
+    admin = api(await loginAs());
+    cust = (await admin.post('/master/customers', { name: 'ບ້ານ ໜີ້ຕຸກ (pay-tanks)', category: 'RETAIL' })).body;
+    w20 = await models.Product.findOne({ where: { code: 'W20' } });
+    await admin.post(`/customers/${cust.id}/prices`, { product_id: w20.id, price: 13000, effective_from: '2026-01-01' });
+  });
+
+  test('the sales list gives each bill its water tanks', async () => {
+    const s = await admin.post('/sales', { customer_id: cust.id, channel: 'VILLAGE', shift: 'MORNING', sale_date: today, items: [{ product_id: w20.id, qty: 5 }] });
+    assert.equal(s.status, 201, JSON.stringify(s.body));
+    const list = await admin.get(`/sales?customer_id=${cust.id}`);
+    assert.equal(list.status, 200);
+    assert.deepEqual(list.body.data.find((x) => x.id === s.body.id).tanks, { total: 5, charged: 5, free: 0 });
+  });
+
+  test('debtors: the unpaid tanks behind the debt (5 tanks, 26,000 of 65,000 paid -> 3 tanks owed)', async () => {
+    const cash = (await admin.post('/master/money-accounts', { name: 'ເງິນສົດ ໜີ້ຕຸກ (pay-tanks)', type: 'CASH' })).body;
+    const p = await admin.post('/payments', { customer_id: cust.id, amount: 26000, method: 'CASH', money_account_id: cash.id });
+    assert.equal(p.status, 201, JSON.stringify(p.body));
+    const r = await admin.get('/reports/receivables');
+    assert.equal(r.status, 200);
+    const row = r.body.customers.find((c) => c.customer_id === cust.id);
+    assert.equal(row.owing, 39000);
+    assert.equal(row.owing_tanks_x100, 300);
+  });
+});

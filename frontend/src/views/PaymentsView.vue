@@ -87,7 +87,7 @@
                   <span class="cell-sub d-block narrow-only">{{ t('payments.billTotal') }} {{ kip(a.sale.grand_total) }} · <span :class="a.sale.balance_due ? 'text-error' : 'text-success'">{{ a.sale.balance_due ? `${t('payments.owingNow')} ${kip(a.sale.balance_due)}` : t('payments.paidUp') }}</span></span>
                 </td>
                 <td class="num wide-only">{{ kip(a.sale.grand_total) }}</td>
-                <td v-if="allocTanks" class="num">{{ a.tanks_x100 ? tanksText(a.tanks_x100) : '' }}</td>
+                <td v-if="allocTanks" class="num">{{ a.tanks_x100 ? tankShare(a.tanks_x100) : '' }}</td>
                 <td class="num strong">{{ kip(a.amount) }}</td>
                 <td class="num wide-only" :class="a.sale.balance_due ? 'text-error' : 'text-success'">{{ a.sale.balance_due ? kip(a.sale.balance_due) : t('payments.paidUp') }}</td>
               </tr>
@@ -123,7 +123,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
-import { addDays, kip, qty, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
+import { addDays, kip, qty, tankShare, shortDate, shortDateTime, todayISO, customerLabel, dayFromQuery } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -188,8 +188,7 @@ const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, l
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
 // Tanks a payment paid for: the count typed when paid by tanks, otherwise worked out from the bills it went to
 // (API bill_tanks_x100, read only). Whole tanks as they are; a part of a bill as about one decimal.
-const tanksText = (x100) => (x100 % 100 === 0 ? qty(x100 / 100) : `≈${(x100 / 100).toFixed(1)}`);
-const tanksOf = (p) => (p.tank_count ? qty(p.tank_count) : p.bill_tanks_x100 ? tanksText(p.bill_tanks_x100) : '');
+const tanksOf = (p) => (p.tank_count ? qty(p.tank_count) : p.bill_tanks_x100 ? tankShare(p.bill_tanks_x100) : '');
 const allocTanks = computed(() => !!detail.value?.allocations?.some((a) => a.tanks_x100));
 const exportCols = computed(() => [
   { title: t('payments.paidAt'), value: (r) => shortDateTime(r.paid_at) },

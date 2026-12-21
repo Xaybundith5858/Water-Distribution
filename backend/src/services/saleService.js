@@ -301,6 +301,21 @@ async function get(id, user) {
   return sale;
 }
 
+// Read only: water tanks on each bill (FILL and WATER lines): all that went out, the charged ones, and the free
+// ones (bonus or gift). Opening-balance bills have no lines, so no tanks.
+async function waterTanks(saleIds) {
+  const out = new Map();
+  if (!saleIds.length) return out;
+  const rows = await sequelize.query(
+    `SELECT si.sale_id, SUM(si.qty_total) AS total, SUM(si.qty_charged) AS charged, SUM(si.qty_free) AS free
+       FROM sale_items si JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
+      WHERE si.sale_id IN (:ids) GROUP BY si.sale_id`,
+    { replacements: { ids: saleIds }, type: sequelize.QueryTypes.SELECT },
+  );
+  for (const r of rows) out.set(Number(r.sale_id), { total: Number(r.total), charged: Number(r.charged), free: Number(r.free) });
+  return out;
+}
+
 async function list(query, user, { limit, offset }) {
   const where = { ...ownScope(user) };
   const from = v.date(query.date_from, 'date_from', { optional: true });
@@ -311,13 +326,16 @@ async function list(query, user, { limit, offset }) {
   if (query.customer_id) where.customer_id = v.id(query.customer_id, 'customer_id');
   if (query.status) where.status = v.oneOf(query.status, 'status', ['PENDING', 'COMPLETED', 'VOID']);
   if (query.payment_status) where.payment_status = v.oneOf(query.payment_status, 'payment_status', ['UNPAID', 'PARTIAL', 'PAID']);
-  return Sale.findAndCountAll({
+  const res = await Sale.findAndCountAll({
     where,
     include: [{ model: Customer, as: 'customer', attributes: ['id', 'code', 'name'] }],
     order: [['sale_date', 'DESC'], ['id', 'DESC']],
     limit,
     offset,
   });
+  const tanks = await waterTanks(res.rows.map((r) => r.id));
+  const none = { total: 0, charged: 0, free: 0 };
+  return { count: res.count, rows: res.rows.map((r) => ({ ...r.toJSON(), tanks: tanks.get(r.id) || none })) };
 }
 
 module.exports = { create, createOpening, createInTransaction, parseInput, checkDiscountRight, quote, voidSale, get, list, paymentStatus, ownScope };

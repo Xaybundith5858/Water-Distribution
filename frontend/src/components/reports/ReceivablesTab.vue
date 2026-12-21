@@ -6,7 +6,7 @@
     <template v-else>
       <div class="r-kpis">
         <KpiCard :label="t('reports.owingTotal')" :value="kip(data.total)" :unit="t('common.kip')" :icon="ICON.receivables" tone="error" alert>
-          {{ t('reports.asOf', { date: shortDate(data.as_of) }) }}
+          {{ t('reports.asOf', { date: shortDate(data.as_of) }) }}<template v-if="data.total_tanks_x100"> · {{ tankShare(data.total_tanks_x100) }} {{ t('common.tanks') }}</template>
         </KpiCard>
         <KpiCard :label="t('reports.owingCustomers')" :value="qty(data.customers.length)" :icon="ICON.customer" tone="info">
           {{ t('reports.openBillsN', { n: qty(openBills) }) }}
@@ -41,7 +41,7 @@
                   {{ shortDate(c.oldest_bill) }}
                   <span :class="c.overdue ? 'age warn' : 'age'">{{ t('reports.daysAgo', { n: Math.max(0, c.days_oldest) }) }}</span>
                 </td>
-                <td class="num strong card-amt">{{ kip(c.owing) }}</td>
+                <td class="num strong card-amt">{{ kip(c.owing) }}<div v-if="c.owing_tanks_x100" class="text-muted sub owe-tanks">{{ tankShare(c.owing_tanks_x100) }} {{ t('common.tanks') }}</div></td>
                 <td>
                   <span class="row-acts">
                     <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id, back: '/reports?tab=receivables' } }" @click="keepSpot" />
@@ -57,7 +57,7 @@
                 <td colspan="2">{{ t('common.total') }}</td>
                 <td class="num">{{ qty(openBills) }}</td>
                 <td />
-                <td class="num">{{ kip(data.total) }}</td>
+                <td class="num">{{ kip(data.total) }}<div v-if="data.total_tanks_x100" class="text-muted sub owe-tanks">{{ tankShare(data.total_tanks_x100) }} {{ t('common.tanks') }}</div></td>
                 <td />
               </tr>
             </tfoot>
@@ -83,7 +83,7 @@ import ReportSection from './ReportSection.vue';
 import ShareList from './ShareList.vue';
 import { useReport } from './useReport';
 import { useLimit, useSort } from './reportTools';
-import { kip, phoneText, qty, shortDate } from '@/utils/format';
+import { kip, phoneText, qty, shortDate, tankShare } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 
 defineEmits(['statement']);
@@ -150,6 +150,9 @@ defineExpose({
 </script>
 
 <style scoped>
+.owe-tanks {
+  font-weight: 400;
+}
 /* a long name keeps at most two lines on a wide screen (it broke into three while other columns had room) */
 @media (min-width: 600px) {
   .cust-cell {
