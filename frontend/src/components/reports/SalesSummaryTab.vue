@@ -120,11 +120,16 @@ import ShareList from './ShareList.vue';
 import { presets } from './period';
 import { useReport } from './useReport';
 import { change, fullRange, previousRange, rangeText, useLimit, useSort } from './reportTools';
-import { addDays, kip, qty, shortDate } from '@/utils/format';
+import { addDays, dayFromQuery, kip, qty, shortDate } from '@/utils/format';
+import { useRoute } from 'vue-router';
 import { ICON } from '@/utils/icons';
 
 const { t } = useI18n();
-const range = reactive({ ...presets().thisMonth });
+// opened from the dashboard's "several days": starts on the day picked there (?from=&to=)
+const route = useRoute();
+const qFrom = dayFromQuery(route.query.from);
+const qTo = dayFromQuery(route.query.to);
+const range = reactive(qFrom && qTo && qFrom <= qTo ? { from: qFrom, to: qTo } : { ...presets().thisMonth });
 const url = (r) => (r.from && r.to ? `/reports/sales-summary?date_from=${r.from}&date_to=${r.to}` : null);
 const { data, error, load } = useReport(() => url(range));
 // Same report for the period just before, only for the comparison under revenue

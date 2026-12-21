@@ -3,6 +3,8 @@
     <PageHeader :title="t('dashboard.greeting', { name: auth.displayName })" :subtitle="longDate">
       <!-- a wrapper carries the width: DateField passes its class on to an inner field this page's scoped style cannot reach -->
       <div class="day-input"><DateField v-model="day" :max="today" hide-details :label="t('dashboard.pickDay')" /></div>
+      <!-- this page is one day; a range of days is the sales report, opened on the picked day -->
+      <v-btn v-if="canReports" variant="text" prepend-icon="mdi-calendar-range" :to="{ name: 'reports', query: { tab: 'sales', from: day, to: day } }">{{ t('dashboard.manyDays') }}</v-btn>
       <v-btn v-if="auth.can('production.manage')" variant="outlined" prepend-icon="mdi-water-sync" :to="{ name: 'production', query: { new: '1', back: '/' } }">{{ t('production.new') }}</v-btn>
       <!-- a driver on an open trip: the trip card below is the main action, so the sale button steps back to outlined -->
       <v-btn v-if="auth.can('sales.create')" color="primary" :variant="myRun ? 'outlined' : 'flat'" prepend-icon="mdi-plus" :title="t('ux.shortcutNew')" :to="{ name: 'sales', query: { new: '1' } }">{{ t('sales.new') }}<kbd class="kbd-hint">N</kbd></v-btn>
@@ -33,12 +35,11 @@
         <span class="my-run-go">{{ t('dashboard.startRun') }}<v-icon icon="mdi-chevron-right" size="20" /></span>
       </v-card>
       <!-- Which day the cards below are for: the picked date is easy to miss in the header, and a past day
-           must not read as today. The boxes counted up to now say so, since they do not follow the date. -->
+           must not read as today. Boxes that do not follow the date carry a "now" tag of their own. -->
       <div class="day-strip" :class="{ past: !isToday }" role="status">
         <v-icon :icon="isToday ? 'mdi-calendar-today' : 'mdi-calendar-alert'" size="18" />
         <span class="day-strip-main">{{ t('dashboard.dayView', { day: dayLong }) }}</span>
         <v-btn v-if="!isToday" size="small" variant="flat" color="primary" @click="day = today">{{ t('dashboard.backToday') }}</v-btn>
-        <span v-if="!isToday" class="day-strip-note">{{ t('dashboard.liveNote') }}</span>
       </div>
       <!-- 1. Today's money (or today's tanks for roles that do not see money) -->
       <div v-if="money" class="kpis">
@@ -228,7 +229,7 @@
 
         <v-card>
           <div class="card-head">
-            <h2>{{ t('dashboard.tanksTitle') }}</h2>
+            <h2>{{ t('dashboard.tanksTitle') }}<span v-if="!isToday" class="now-tag">{{ t('dashboard.nowTag') }}</span></h2>
             <span v-if="pool" class="text-muted head-note">{{ t('dashboard.tanksAll', { n: qty(pool.owned) }) }}</span>
           </div>
           <div class="pad">
@@ -250,7 +251,7 @@
 
         <v-card v-if="holders">
           <div class="card-head">
-            <h2>{{ t('dashboard.holdersTitle') }}</h2>
+            <h2>{{ t('dashboard.holdersTitle') }}<span v-if="!isToday" class="now-tag">{{ t('dashboard.nowTag') }}</span></h2>
             <router-link :to="{ name: 'money' }" class="head-note">{{ t('dashboard.holdersTotal', { n: kip(holders.totals.all) }) }}</router-link>
           </div>
           <div v-if="holders.accounts.length" class="pad">
@@ -635,9 +636,16 @@ watch([day, range], () => day.value && loadRange(), { immediate: true });
 .day-strip.past .day-strip-main {
   color: var(--c-text);
 }
-.day-strip-note {
-  flex-basis: 100%;
-  color: var(--c-text-muted);
+/* on a past day: this box is the figure right now, not on the picked day */
+.now-tag {
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c-info-soft);
+  color: var(--c-info);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  vertical-align: middle;
 }
 .chart-dates {
   margin-left: var(--sp-1);
