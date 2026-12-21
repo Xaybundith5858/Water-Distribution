@@ -14,6 +14,8 @@ export function change(now, before) {
   return Math.round(((now - before) * 100) / before);
 }
 export const rangeText = (r) => `${shortDate(r.from).slice(0, 5)}–${shortDate(r.to)}`;
+// printed under a report's name: the full dates of the range
+export const fullRange = (r) => (r.from && r.to ? `${shortDate(r.from)} – ${shortDate(r.to)}` : '');
 
 // Click-to-sort for a report table. Rows stay in API order until a header is clicked.
 export function useSort(rows) {
@@ -42,9 +44,17 @@ export function useSort(rows) {
 }
 
 // Long tables show the first rows until "show all"
+// While printing every row is shown: paper has no "show all" button, so a cut list would drop rows unseen.
+// Set by the print button (before window.print) and by the browser's own print (Ctrl+P).
+export const printing = ref(false);
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeprint', () => { printing.value = true; });
+  window.addEventListener('afterprint', () => { printing.value = false; });
+}
+
 export function useLimit(rows, size = 10) {
   const all = ref(false);
-  const shown = computed(() => (all.value ? rows.value : rows.value.slice(0, size)));
+  const shown = computed(() => (all.value || printing.value ? rows.value : rows.value.slice(0, size)));
   const more = computed(() => rows.value.length > size);
   const rowsCount = computed(() => rows.value.length); // a total row under a cut list says it counts all of them
   return { shown, all, more, rowsCount };

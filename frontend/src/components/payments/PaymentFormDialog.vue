@@ -19,7 +19,11 @@
 
         <div v-if="customer" class="owed">
           <span class="text-muted">{{ t('payments.owed') }}</span>
-          <span class="num owed-amount">{{ kip(owed) }} {{ t('common.kip') }}</span>
+          <span class="owed-right">
+            <span class="num owed-amount">{{ kip(owed) }} {{ t('common.kip') }}</span>
+            <!-- paying in tanks: the same debt counted in tanks at the price the payment will use -->
+            <span v-if="owedTanks" class="owed-tanks">{{ owedTanks.rest ? t('payments.owedTanksRest', owedTanks.args) : t('payments.owedTanks', owedTanks.args) }}</span>
+          </span>
         </div>
         <!-- opened from one bill: that bill's balance is the figure, and the whole debt stays in view -->
         <div v-if="forBill" class="for-bill" role="status">
@@ -36,7 +40,10 @@
         </div>
 
         <div class="form-grid">
-          <v-text-field v-if="mode === 'tanks'" v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="check.msg('tank_count', overMsg)" class="has-hint" />
+          <div v-if="mode === 'tanks'">
+            <v-text-field v-model.number="form.tank_count" type="number" min="1" :label="req(t('payments.tankCount'))" :hint="tankHint" persistent-hint :error-messages="check.msg('tank_count', overMsg)" class="has-hint" />
+            <v-btn v-if="owedTanks && owedTanks.n > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.tank_count = owedTanks.n">{{ t('payments.payAllTanks', { n: qty(owedTanks.n) }) }}</v-btn>
+          </div>
           <div v-else>
             <KipField v-model.number="form.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="debtAfterText" persistent-hint :error-messages="check.msg('amount', overMsg)" class="has-hint" />
             <v-btn v-if="customer && owed > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.amount = owed">{{ t('pay.payAll', { amount: kip(owed) }) }}</v-btn>
@@ -102,7 +109,7 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, nowLocalInput, shortDate, req, customerLabel, todayISO } from '@/utils/format';
+import { kip, qty, nowLocalInput, shortDate, req, customerLabel, todayISO } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -206,9 +213,21 @@ async function loadTankPrice() {
 }
 watch([customer, mode, () => form.paid_at?.slice(0, 10), () => products.items.value.length], loadTankPrice);
 const tankAmount = computed(() => (tankPrice.value && Number.isInteger(form.tank_count) && form.tank_count > 0 ? form.tank_count * tankPrice.value : null));
-const tankHint = computed(() => (tankAmount.value !== null
-  ? t('payments.tankAmount', { n: form.tank_count, price: kip(tankPrice.value), amount: kip(tankAmount.value) })
-  : t('payments.tankHint')));
+// The debt in tanks at that price: whole tanks, and what is left over when the debt does not divide evenly
+const owedTanks = computed(() => {
+  if (mode.value !== 'tanks' || !tankPrice.value || billsLoading.value || owed.value <= 0) return null;
+  const n = Math.floor(owed.value / tankPrice.value);
+  const rest = owed.value - n * tankPrice.value;
+  return { n, rest, args: { n: qty(n), price: kip(tankPrice.value), rest: kip(rest) } };
+});
+const tankHint = computed(() => {
+  if (tankAmount.value === null) return t('payments.tankHint');
+  const base = t('payments.tankAmount', { n: form.tank_count, price: kip(tankPrice.value), amount: kip(tankAmount.value) });
+  const left = owed.value - tankAmount.value;
+  if (!customer.value || billsLoading.value || left < 0) return base;
+  if (left === 0) return `${base} · ${t('pay.debtCleared')}`;
+  return `${base} · ${t('payments.tanksLeft', { n: qty(Math.floor(left / tankPrice.value)), amount: kip(left) })}`;
+});
 
 // Money beyond the open bills is refused by the API (no prepayment); say so while typing, not after Save
 const payingAmount = computed(() => (mode.value === 'tanks' ? tankAmount.value : form.amount));
@@ -338,6 +357,16 @@ tr.this-bill td {
   background: var(--c-bg);
   border-radius: var(--r-md);
   margin-bottom: var(--sp-4);
+}
+.owed-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+.owed-tanks {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
 }
 .owed-amount {
   font-size: var(--fs-lg);

@@ -75,7 +75,7 @@ import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import ReportSection from './ReportSection.vue';
-import { useSort } from './reportTools';
+import { fullRange, useSort } from './reportTools';
 import { ICON } from '@/utils/icons';
 import RangeBar from './RangeBar.vue';
 import { presets } from './period';
@@ -97,6 +97,7 @@ const sum = (k) => rows.value.reduce((a, c) => a + c[k], 0);
 const signed = (n) => (n > 0 ? `+${qty(n)}` : qty(n));
 
 defineExpose({
+  printRange: computed(() => fullRange(range)),
   csv: () => ({
     name: `tanks-${range.from}_${range.to}`,
     rows: [

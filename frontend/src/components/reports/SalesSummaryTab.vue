@@ -119,7 +119,7 @@ import BarChart from './BarChart.vue';
 import ShareList from './ShareList.vue';
 import { presets } from './period';
 import { useReport } from './useReport';
-import { change, previousRange, rangeText, useLimit, useSort } from './reportTools';
+import { change, fullRange, previousRange, rangeText, useLimit, useSort } from './reportTools';
 import { addDays, kip, qty, shortDate } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 
@@ -158,6 +158,7 @@ const cust = useLimit(cs.sorted);
 const days = useLimit(computed(() => [...(data.value?.days || [])].reverse()));
 
 defineExpose({
+  printRange: computed(() => fullRange(range)),
   csv: () => ({
     name: `sales-${range.from}_${range.to}`,
     rows: [

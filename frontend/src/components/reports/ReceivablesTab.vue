@@ -138,6 +138,7 @@ const aging = computed(() => BUCKETS.map((b, i) => {
 }));
 
 defineExpose({
+  printRange: computed(() => (data.value?.as_of ? t('reports.asOf', { date: shortDate(data.value.as_of) }) : '')),
   csv: () => ({
     name: `receivables-${data.value?.as_of || ''}`,
     rows: [

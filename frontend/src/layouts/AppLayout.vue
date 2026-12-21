@@ -262,6 +262,12 @@ function logout() {
 .main {
   background: var(--c-bg);
 }
+/* paper is white: the grey page colour stays on screen */
+@media print {
+  .main {
+    background: #fff;
+  }
+}
 .page {
   padding: var(--sp-6) var(--sp-7) var(--sp-8);
 }

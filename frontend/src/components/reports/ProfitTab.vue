@@ -57,7 +57,7 @@ import ReportSection from './ReportSection.vue';
 import ShareList from './ShareList.vue';
 import { presets } from './period';
 import { useReport } from './useReport';
-import { change, previousRange, rangeText } from './reportTools';
+import { change, fullRange, previousRange, rangeText } from './reportTools';
 import { kip, qty } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 
@@ -75,6 +75,7 @@ const expenseCount = computed(() => (data.value?.categories || []).reduce((s, c)
 const catBars = computed(() => (data.value?.categories || []).map((c) => ({ key: c.category_id, label: c.name, value: c.amount, text: kip(c.amount) })));
 
 defineExpose({
+  printRange: computed(() => fullRange(range)),
   csv: () => ({
     name: `profit-${range.from}_${range.to}`,
     rows: [

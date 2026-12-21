@@ -20,6 +20,13 @@
     <p class="rdesc no-print">{{ t(`reports.desc.${tab}`) }}</p>
     <p v-if="csvEmpty" class="rdesc text-warning no-print">{{ t('reports.nothingToExport') }}</p>
 
+    <!-- on paper only: whose report, which report and for which days (the statement prints its own head) -->
+    <div v-if="tab !== 'statement'" class="print-only rp-head">
+      <div class="rp-company">{{ company?.name }}</div>
+      <div class="rp-title">{{ t(ALL.find((x) => x.key === tab).label) }}</div>
+      <div class="rp-sub">{{ [current?.printRange, t('reports.printedAt', { at: printedAt })].filter(Boolean).join(' · ') }}</div>
+    </div>
+
     <SalesSummaryTab v-if="tab === 'sales'" ref="current" />
     <ReceivablesTab v-else-if="tab === 'receivables'" ref="current" @statement="openStatement" />
     <AgentStatementTab v-else-if="tab === 'statement'" ref="current" :initial-customer="statementFor" />
@@ -29,7 +36,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
@@ -40,9 +47,11 @@ import ReceivablesTab from '@/components/reports/ReceivablesTab.vue';
 import AgentStatementTab from '@/components/reports/AgentStatementTab.vue';
 import ProfitTab from '@/components/reports/ProfitTab.vue';
 import TanksTab from '@/components/reports/TanksTab.vue';
-import { downloadCsv } from '@/components/reports/reportTools';
+import { downloadCsv, printing } from '@/components/reports/reportTools';
 import { downloadXlsx } from '@/utils/excel';
 import { ICON } from '@/utils/icons';
+import { api } from '@/api/http';
+import { nowLocalInput, shortDateTime } from '@/utils/format';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -92,7 +101,20 @@ async function exportXlsx() {
     xlsxBusy.value = false;
   }
 }
-const print = () => window.print();
+// every row on paper first (lists cut at 10 open up), then the print window
+async function print() {
+  printing.value = true;
+  stamp();
+  await nextTick();
+  window.print();
+}
+// the printed head: shop name and when it was printed (Ctrl+P too)
+const company = ref(null);
+api('/company').then((c) => (company.value = c)).catch(() => {});
+const printedAt = ref('');
+const stamp = () => { printedAt.value = shortDateTime(nowLocalInput()); };
+onMounted(() => { stamp(); window.addEventListener('beforeprint', stamp); });
+onBeforeUnmount(() => window.removeEventListener('beforeprint', stamp));
 </script>
 
 <style scoped>
@@ -104,6 +126,19 @@ const print = () => window.print();
   :deep(.ph-actions .v-btn) {
     min-height: 44px;
   }
+}
+.rp-head {
+  margin-bottom: var(--sp-4);
+}
+.rp-company {
+  font-weight: 600;
+}
+.rp-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.rp-sub {
+  font-size: var(--fs-sm);
 }
 .rdesc {
   margin: var(--sp-3) var(--sp-1) var(--sp-4);

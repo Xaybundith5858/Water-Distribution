@@ -445,21 +445,66 @@ tbody tr[tabindex='0']:focus-visible {
 }
 
 /* Printing a report: only the report itself, no app chrome */
+.print-only {
+  display: none;
+}
 @media print {
+  /* margin only: the paper size is the printer's own (A4 office printer, 80mm bill printer) */
+  @page {
+    margin: 12mm;
+  }
+  /* white paper: the app's grey page colour must not print as a big grey box */
+  html,
+  body,
+  #app,
+  .v-application,
+  .v-application__wrap,
+  .v-layout,
+  .v-main,
+  main {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
   .v-navigation-drawer,
   .v-app-bar,
-  .no-print {
+  .no-print,
+  .skip-link,
+  .v-snackbar,
+  .v-overlay,
+  .page-header {
     display: none !important;
+  }
+  /* buttons do nothing on paper (row "receive money", open, print, tabs) */
+  .v-btn,
+  .row-open {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
   }
   .v-main {
     padding: 0 !important;
   }
   .v-card {
-    border: none !important;
+    border: 1px solid #d5dbe3 !important;
     box-shadow: none !important;
   }
-  .page-header {
-    display: none;
+  /* a big figure prints whole instead of "2,025,00…" */
+  .kpi-val {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: 18px !important;
+  }
+  /* long tables run on to the next page (header row repeated) instead of jumping whole to page 2 */
+  .rsec:has(table) {
+    break-inside: auto !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
   }
 }
 

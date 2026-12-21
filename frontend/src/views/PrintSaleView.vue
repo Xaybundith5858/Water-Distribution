@@ -171,12 +171,15 @@ onMounted(async () => {
 footer {
   margin-top: 3mm;
 }
+/* a named page: this style stays loaded after leaving the bill, so an unnamed @page would turn later
+   report printouts into 80mm slips too; only the bill itself uses the slip page */
+@page slip {
+  size: 80mm auto;
+  margin: 0;
+}
 @media print {
-  @page {
-    size: 80mm auto;
-    margin: 0;
-  }
   .print-page {
+    page: slip;
     padding: 0;
     background: #fff;
   }
