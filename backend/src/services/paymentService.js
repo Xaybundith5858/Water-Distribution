@@ -138,6 +138,36 @@ async function voidPayment(id, body, ctx) {
   return get(id, ctx.user);
 }
 
+// Read only: how many water tanks each payment paid for, from the bills it was allocated to.
+// A bill's tanks are the charged tanks of its water lines (FILL, WATER); free and bonus tanks are not paid for.
+// A part payment pays that share of them: tanks x allocated / bill total, kept x100 as a whole number
+// (300 = 3 tanks, 233 = about 2.3). An opening-balance bill has no lines, so no tanks.
+async function billTanks(paymentIds) {
+  const out = new Map();
+  if (!paymentIds.length) return out;
+  const rows = await sequelize.query(
+    `SELECT pa.payment_id, pa.sale_id, pa.amount, s.grand_total, COALESCE(w.qty, 0) AS qty
+       FROM payment_allocations pa
+       JOIN sales s ON s.id = pa.sale_id
+       LEFT JOIN (SELECT si.sale_id, SUM(si.qty_charged) AS qty FROM sale_items si
+                    JOIN products p ON p.id = si.product_id AND p.kind IN ('FILL', 'WATER')
+                   GROUP BY si.sale_id) w ON w.sale_id = pa.sale_id
+      WHERE pa.payment_id IN (:ids)`,
+    { replacements: { ids: paymentIds }, type: sequelize.QueryTypes.SELECT },
+  );
+  for (const r of rows) {
+    const qty = Number(r.qty);
+    const total = Number(r.grand_total);
+    const amount = Number(r.amount);
+    const x100 = qty && total > 0 ? Math.min(qty * 100, Math.round((qty * amount * 100) / total)) : 0;
+    const p = out.get(Number(r.payment_id)) || { total: 0, bySale: new Map() };
+    p.total += x100;
+    p.bySale.set(Number(r.sale_id), x100);
+    out.set(Number(r.payment_id), p);
+  }
+  return out;
+}
+
 async function get(id, user) {
   const payment = await Payment.findOne({
     where: { id: v.id(id, 'id'), ...ownScope(user) },
@@ -149,7 +179,11 @@ async function get(id, user) {
     order: [[{ model: PaymentAllocation, as: 'allocations' }, 'id', 'ASC']],
   });
   if (!payment) throw AppError.notFound();
-  return payment;
+  const tanks = (await billTanks([payment.id])).get(payment.id);
+  const json = payment.toJSON();
+  json.bill_tanks_x100 = tanks ? tanks.total : 0;
+  for (const a of json.allocations) a.tanks_x100 = tanks?.bySale.get(Number(a.sale_id)) ?? 0;
+  return json;
 }
 
 async function list(query, user, { limit, offset }) {
@@ -163,7 +197,7 @@ async function list(query, user, { limit, offset }) {
   if (query.method) where.method = v.oneOf(query.method, 'method', ['CASH', 'TRANSFER']);
   if (query.money_account_id) where.money_account_id = v.id(query.money_account_id, 'money_account_id');
   if (query.status) where.status = v.oneOf(query.status, 'status', ['ACTIVE', 'VOID']);
-  return Payment.findAndCountAll({
+  const res = await Payment.findAndCountAll({
     where,
     include: [
       { model: Customer, as: 'customer', attributes: ['id', 'code', 'name'] },
@@ -173,6 +207,8 @@ async function list(query, user, { limit, offset }) {
     limit,
     offset,
   });
+  const tanks = await billTanks(res.rows.map((r) => r.id));
+  return { count: res.count, rows: res.rows.map((r) => ({ ...r.toJSON(), bill_tanks_x100: tanks.get(r.id)?.total ?? 0 })) };
 }
 
 module.exports = { create, createInTransaction, voidPayment, get, list };

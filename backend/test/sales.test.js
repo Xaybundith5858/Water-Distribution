@@ -108,6 +108,8 @@ describe('sales, bonus and payments', () => {
     assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.amount, 525000);
     assert.deepEqual(res.body.allocations.map((a) => a.amount), [420000, 105000]);
+    // read-only tank count from the bills paid: 120 of 120 + 130 x 105,000 / 455,000 = 30 -> the 150 tanks paid for
+    assert.equal(res.body.bill_tanks_x100, 15000);
     const [first, second] = res.body.allocations.map((a) => a.sale_id);
     assert.equal((await reload(models.Sale, first)).payment_status, 'PAID');
     const s2 = await reload(models.Sale, second);

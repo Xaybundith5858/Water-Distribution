@@ -44,7 +44,7 @@
           <div>{{ item.account.name }}</div>
           <div class="text-muted sub">{{ t(`method.${item.method}`) }}</div>
         </template>
-        <template #item.tank_count="{ value }"><span class="num">{{ value ? qty(value) : '' }}</span></template>
+        <template #item.tank_count="{ item }"><span class="num">{{ tanksOf(item) }}</span></template>
         <!-- Only a void payment has a status worth showing: it sits beside the struck-out amount, no column of its own -->
         <template #item.amount="{ item }"><StatusChip v-if="item.status === 'VOID'" value="VOID" class="mr-2" /><span class="num" :class="{ struck: item.status === 'VOID' }">{{ kip(item.amount) }}</span></template>
         <template #no-data>
@@ -62,7 +62,7 @@
           <dl class="kv">
             <dt>{{ t('sales.customer') }}</dt><dd>{{ detail.customer.code }} · {{ detail.customer.name }}</dd>
             <dt>{{ t('payments.paidAt') }}</dt><dd>{{ shortDateTime(detail.paid_at) }}</dd>
-            <dt>{{ t('common.amount') }}</dt><dd class="num-left">{{ kip(detail.amount) }} {{ t('common.kip') }}<span v-if="detail.tank_count"> ({{ qty(detail.tank_count) }} {{ t('common.tanks') }})</span></dd>
+            <dt>{{ t('common.amount') }}</dt><dd class="num-left">{{ kip(detail.amount) }} {{ t('common.kip') }}<span v-if="tanksOf(detail)"> · {{ tanksOf(detail) }} {{ t('common.tanks') }}</span></dd>
             <dt>{{ t('payments.account') }}</dt><dd>{{ detail.account.name }} · {{ t(`method.${detail.method}`) }}</dd>
             <template v-if="detail.transfer_ref"><dt>{{ t('payments.transferRef') }}</dt><dd>{{ detail.transfer_ref }}</dd></template>
             <template v-if="detail.note"><dt>{{ t('common.note') }}</dt><dd>{{ detail.note }}</dd></template>
@@ -75,6 +75,7 @@
               <tr>
                 <th>{{ t('payments.bill') }}</th>
                 <th class="num wide-only">{{ t('payments.billTotal') }}</th>
+                <th v-if="allocTanks" class="num">{{ t('common.tanks') }}</th>
                 <th class="num">{{ t('payments.thisPayment') }}</th>
                 <th class="num wide-only">{{ t('payments.owingNow') }}</th>
               </tr>
@@ -86,6 +87,7 @@
                   <span class="cell-sub d-block narrow-only">{{ t('payments.billTotal') }} {{ kip(a.sale.grand_total) }} · <span :class="a.sale.balance_due ? 'text-error' : 'text-success'">{{ a.sale.balance_due ? `${t('payments.owingNow')} ${kip(a.sale.balance_due)}` : t('payments.paidUp') }}</span></span>
                 </td>
                 <td class="num wide-only">{{ kip(a.sale.grand_total) }}</td>
+                <td v-if="allocTanks" class="num">{{ a.tanks_x100 ? tanksText(a.tanks_x100) : '' }}</td>
                 <td class="num strong">{{ kip(a.amount) }}</td>
                 <td class="num wide-only" :class="a.sale.balance_due ? 'text-error' : 'text-success'">{{ a.sale.balance_due ? kip(a.sale.balance_due) : t('payments.paidUp') }}</td>
               </tr>
@@ -184,13 +186,18 @@ const voidOpen = ref(false);
 
 const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
 const statusItems = computed(() => ['ACTIVE', 'VOID'].map((v) => ({ value: v, title: t(`status.${v}`) })));
+// Tanks a payment paid for: the count typed when paid by tanks, otherwise worked out from the bills it went to
+// (API bill_tanks_x100, read only). Whole tanks as they are; a part of a bill as about one decimal.
+const tanksText = (x100) => (x100 % 100 === 0 ? qty(x100 / 100) : `≈${(x100 / 100).toFixed(1)}`);
+const tanksOf = (p) => (p.tank_count ? qty(p.tank_count) : p.bill_tanks_x100 ? tanksText(p.bill_tanks_x100) : '');
+const allocTanks = computed(() => !!detail.value?.allocations?.some((a) => a.tanks_x100));
 const exportCols = computed(() => [
   { title: t('payments.paidAt'), value: (r) => shortDateTime(r.paid_at) },
   { title: 'No.', value: (r) => r.payment_no },
   { title: t('sales.customer'), value: (r) => r.customer?.name },
   { title: t('payments.account'), value: (r) => r.account?.name },
   { title: t('payments.method'), value: (r) => t(`method.${r.method}`) },
-  { title: t('common.tanks'), value: (r) => r.tank_count || null },
+  { title: t('common.tanks'), value: (r) => r.tank_count || (r.bill_tanks_x100 ? Math.round(r.bill_tanks_x100) / 100 : null) },
   { title: t('common.amount'), value: (r) => r.amount },
   { title: t('common.status'), value: (r) => t(`status.${r.status}`) },
 ]);
