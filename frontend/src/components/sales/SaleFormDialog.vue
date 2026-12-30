@@ -5,15 +5,21 @@
       <v-card-text class="pt-4">
         <v-alert v-if="error" ref="errorBox" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
+        <!-- Two kinds of sale that never mix: an agent refills their own tanks, a customer buys water in ours.
+             The choice decides which customers and which products can be picked -->
+        <v-btn-toggle :model-value="kind" mandatory divided variant="outlined" color="primary" class="pay-toggle kind-toggle" :aria-label="t('sales.kindLabel')" @update:model-value="pickKind">
+          <v-btn value="RETAIL" prepend-icon="mdi-account-outline">{{ t('sales.kindRetail') }}</v-btn>
+          <v-btn value="AGENT" prepend-icon="mdi-water-sync">{{ t('sales.kindAgent') }}</v-btn>
+        </v-btn-toggle>
+
         <div class="form-grid" :class="{ brief }">
           <v-autocomplete
             v-model="form.customer_id"
             :items="customerItems"
             item-title="label"
             item-value="id"
-            :label="req(brief ? t('simple.who') : t('sales.customer'))"
+            :label="req(kind === 'AGENT' ? t('sales.whichAgent') : brief ? t('simple.who') : t('sales.customer'))"
             :loading="customers.loading.value"
-            :item-props="(c) => ({ subtitle: c.category === 'AGENT' ? t('customers.agent') : t('customers.retail') })"
             :autofocus="!customerId"
             class="span-2"
             :error-messages="check.msg('customer_id')"
@@ -242,14 +248,19 @@ const products = useLookup('products');
 const accounts = useLookup('money-accounts');
 const today = todayISO();
 
+// Which kind of sale this is. A customer sold a refill by mistake would pay the refill price and our tanks would
+// not be counted, so each kind offers only its own customers and never the other kind's water.
+const kind = ref('RETAIL');
+const NOT_FOR = { AGENT: 'WATER', RETAIL: 'FILL' };
 const customerItems = computed(() =>
-  [...customers.items.value]
-    .sort((a, b) => (a.category === b.category ? a.code.localeCompare(b.code) : a.category === 'AGENT' ? -1 : 1))
+  customers.items.value
+    .filter((c) => c.category === kind.value)
+    .sort((a, b) => a.code.localeCompare(b.code))
     .map((c) => ({ ...c, label: customerLabel(c) })),
 );
 // Water first, then refills, then caps and the rest, so the list opens on what is sold most
 const KIND_ORDER = { WATER: 0, FILL: 1 };
-const productItems = computed(() => products.items.value.filter((p) => p.is_sellable).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)));
+const productItems = computed(() => products.items.value.filter((p) => p.is_sellable && p.kind !== NOT_FOR[kind.value]).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)));
 const shiftItems = computed(() => ['MORNING', 'EVENING', 'EXTRA'].map((v) => ({ value: v, title: t(`shift.${v}`) })));
 
 const blank = () => ({
@@ -282,9 +293,21 @@ const customer = computed(() => customers.items.value.find((c) => c.id === form.
 const accountItems = computed(() => accounts.items.value);
 const myEmployee = useAuthStore().user?.employee?.id ?? null; // their own cash account is the default for cash
 
-function defaultProduct(category) {
-  const kind = category === 'AGENT' ? 'FILL' : 'WATER';
-  return productItems.value.find((p) => p.kind === kind)?.id ?? null;
+function defaultProduct() {
+  const usual = kind.value === 'AGENT' ? 'FILL' : 'WATER';
+  return productItems.value.find((p) => p.kind === usual)?.id ?? null;
+}
+// Changing the kind starts the customer and the items over; the date and shift stay
+function pickKind(k) {
+  if (!k || k === kind.value) return;
+  kind.value = k;
+  form.customer_id = null;
+  form.discount = 0;
+  form.items = [{ product_id: defaultProduct(), qty: null, gift_qty: 0 }];
+  quote.value = null;
+  quoteError.value = '';
+  error.value = '';
+  check.reset();
 }
 
 // Agents always buy through the AGENT channel. Others start on the channel of their last bill (owner, 2026-12-12:
@@ -321,6 +344,11 @@ watch(customer, (c, before) => {
   channelAsk += 1;
   channelFrom.value = '';
   if (!c) return;
+  // set from a link or a draft, not from the list: the kind follows the customer, and no item of the other kind stays
+  if (c.category !== kind.value) {
+    kind.value = c.category;
+    form.items.forEach((it) => { if (!productItems.value.some((p) => p.id === it.product_id)) it.product_id = defaultProduct(); });
+  }
   if (c.category === 'AGENT') form.channel = 'AGENT';
   else {
     const day = new Date(`${form.sale_date}T12:00:00Z`).getUTCDay();
@@ -328,7 +356,7 @@ watch(customer, (c, before) => {
     channelFrom.value = 'day';
     if (useAuthStore().can('sales.view')) lastChannel(c);
   }
-  if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct(c.category);
+  if (form.items.length === 1 && !form.items[0].qty) form.items[0].product_id = defaultProduct();
   if (c.category === 'AGENT') loadAgentNow(c.id);
   // the customer is picked: the quantity is the next thing to type (after the picker's menu has closed)
   if (!form.items[0]?.qty) setTimeout(() => firstQty?.focus(), 200);
@@ -417,7 +445,8 @@ function onOpen(open) {
   error.value = '';
   quoteError.value = '';
   check.reset();
-  form.items[0].product_id = defaultProduct('RETAIL');
+  kind.value = customer.value?.category || 'RETAIL';
+  form.items[0].product_id = defaultProduct();
   if (draft) {
     Object.assign(form, draft.form);
     // the customer watcher resets channel, empties and payment when the customer is set: put the draft's back after it
@@ -433,7 +462,7 @@ function onOpen(open) {
 watch(() => props.modelValue, onOpen);
 // opened from a link before the products arrived: the first line gets its product once they do
 watch(() => productItems.value.length, (n) => {
-  if (n && props.modelValue && form.items.length === 1 && !form.items[0].product_id) form.items[0].product_id = defaultProduct(customer.value?.category);
+  if (n && props.modelValue && form.items.length === 1 && !form.items[0].product_id) form.items[0].product_id = defaultProduct();
 });
 // a page may open the form (?new=1, ?customer=) before this dialog is mounted: fill it once everything is set up
 onMounted(() => onOpen(props.modelValue));
@@ -612,6 +641,14 @@ function close() {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0 var(--sp-3);
+}
+.kind-toggle {
+  height: 48px;
+  margin-bottom: var(--sp-4);
+}
+.kind-toggle .v-btn {
+  min-width: 0;
+  padding-inline: var(--sp-2);
 }
 .span-2 {
   grid-column: span 2;

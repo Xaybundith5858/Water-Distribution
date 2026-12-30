@@ -378,6 +378,7 @@ export default {
   method: { CASH: 'Cash', TRANSFER: 'Transfer / QR' },
   void: { hint: 'The document stays on record marked void. Please give a reason.', reason: 'Reason', confirm: 'Void' },
   sales: {
+    kindLabel: 'Kind of sale', kindRetail: 'Customer · water', kindAgent: 'Agent · refill', whichAgent: 'Which agent',
     priceNotYet: '{name}\'s price of {own} kip starts {from}', priceNotYetSub: 'A bill dated {date} uses the common price, {used} kip · if that is wrong, add a price that starts earlier in Customers → Prices', billFree: '{n} free', quoting: 'Working out the price, wait a moment and save again',
     quoteHint: 'Pick a customer and a product to see prices and the total here', quoteHintQty: 'Enter the quantity to see prices and the total here', subtitle: 'Agent pickups, weekend delivery and village sales',
     new: 'New sale', tabList: 'Sales', tabBonus: 'Free tanks', owingNow: 'Owes {n} kip now', tanksHeldNow: 'Holds {n} plant tanks',
