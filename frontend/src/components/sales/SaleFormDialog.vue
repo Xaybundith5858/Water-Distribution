@@ -18,13 +18,21 @@
             class="span-2"
             :error-messages="check.msg('customer_id')"
           />
-          <DateField v-if="!brief" v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
+          <!-- simple view: the day the bill is for is always readable, and opens when it was sold another day -->
+          <div v-if="brief && !dateOpen" class="date-brief">
+            <span>{{ t('common.date') }} <b>{{ shortDate(form.sale_date) }}</b></span>
+            <v-btn size="small" variant="outlined" @click="dateOpen = true">{{ t('simple.fix') }}</v-btn>
+          </div>
+          <DateField v-else v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
           <v-select v-if="!brief" v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
         </div>
         <div v-if="customer && (customer.balance_due > 0 || customer.tanks_held > 0)" class="cust-now">
           <span v-if="customer.balance_due > 0" class="text-warning">{{ t('sales.owingNow', { n: kip(customer.balance_due) }) }}</span>
           <span v-if="customer.tanks_held > 0" class="text-muted">{{ t('sales.tanksHeldNow', { n: qty(customer.tanks_held) }) }}</span>
         </div>
+
+        <!-- the person's own house: not agents (they come to the plant), not the shared walk-in customer -->
+        <SalePin v-if="canPin && customer && customer.category !== 'AGENT' && customer.code !== 'C0000'" :customer="customer" />
 
         <!-- Agents: their tanks at the plant as soon as the agent is picked; the washed ones fill the quantity -->
         <div v-if="agentNow" class="agent-now">
@@ -197,6 +205,7 @@ import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, shortDate, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
 import TankSwap from './TankSwap.vue';
+import SalePin from './SalePin.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -210,6 +219,7 @@ const { t } = useI18n();
 const { xs } = useDisplay();
 // Discounts and gift tanks lower the set price; only roles with sales.discount see them (the API enforces it too)
 const canDiscount = useAuthStore().can('sales.discount');
+const canPin = useAuthStore().can('customers.manage');
 const canIntake = useAuthStore().can('production.manage');
 // agent tanks this bill takes beyond the ones recorded washed
 const unwashedShort = computed(() => {
@@ -291,7 +301,12 @@ async function lastChannel(c) {
 }
 // the date moved after the channel was set from it: the note would no longer be true
 watch(() => form.sale_date, () => { if (channelFrom.value === 'day') channelFrom.value = ''; });
-watch(customer, (c) => {
+watch(customer, (c, before) => {
+  // the list was loaded again (a pin or a drop-off saved from this form): same customer, keep what was chosen
+  if (c && c.id === before?.id) {
+    if (c.category === 'AGENT') loadAgentNow(c.id);
+    return;
+  }
   form.tanks_returned = null;
   payMode.value = c && c.category !== 'AGENT' ? 'CASH' : 'LATER';
   channelAsk += 1;
@@ -357,6 +372,7 @@ function onOpen(open) {
   if (!open) return;
   const draft = props.resume ? takeDraft() : null;
   Object.assign(form, blank(), { customer_id: props.customerId });
+  dateOpen.value = false;
   more.value = !!draft; // a draft may carry values from the full form
   payMode.value = customer.value && customer.value.category !== 'AGENT' ? 'CASH' : 'LATER';
   Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
@@ -401,6 +417,7 @@ watch(payNow, (on) => {
 // once opened it stays open for this bill, so nothing typed there is ever out of sight.
 const simple = useSimpleStore();
 const more = ref(false);
+const dateOpen = ref(false);
 const briefProduct = computed(() => products.items.value.find((p) => p.id === form.items[0]?.product_id));
 const brief = computed(() => simple.on && !more.value && form.items.length === 1 && !!briefProduct.value);
 // the account is asked only when the system cannot pick it by itself (e.g. two banks)
@@ -549,6 +566,14 @@ function close() {
 }
 .form-grid.brief .span-2 {
   grid-column: 1 / -1;
+}
+.date-brief {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
 }
 .stepper {
   display: grid;

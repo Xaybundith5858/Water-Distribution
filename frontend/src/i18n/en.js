@@ -453,6 +453,7 @@ export default {
     effectiveFrom: 'From date', current: 'Current', noPrices: 'No own price; the product price is used',
   },
   gps: {
+    onMap: 'House is on the map · open',
     pin: 'Pin', repin: 'Re-pin', pinHere: 'Pin where I stand', repinHere: 'Re-pin where I stand',
     finding: 'Finding location…', m: 'm', none: 'House not pinned yet', clear: 'Remove pin', manual: 'Type the numbers',
     weak: 'Weak GPS signal (±{n} m): step into the open and pin again for a better spot',
