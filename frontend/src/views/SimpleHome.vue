@@ -85,10 +85,6 @@ function onPaid(p) {
 </script>
 
 <style scoped>
-.simple-home {
-  max-width: 640px;
-  margin: 0 auto;
-}
 h1 {
   font-size: var(--fs-xl);
   line-height: var(--lh-lao);
@@ -172,5 +168,32 @@ h1 {
 }
 .today-row .v-icon {
   color: var(--c-text-faint);
+}
+/* wide screens: use the full width, buttons in one row and figures side by side */
+@media (min-width: 960px) {
+  .jobs {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr); /* one column per button the role may use */
+    gap: var(--sp-4);
+  }
+  .job {
+    min-height: 168px;
+  }
+}
+@media (min-width: 1280px) {
+  .today {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+  }
+  .today-row {
+    min-height: 88px;
+    padding: var(--sp-3) var(--sp-5);
+  }
+  .today-row + .today-row {
+    border-top: 0;
+    border-left: 1px solid var(--c-divider);
+  }
 }
 </style>
