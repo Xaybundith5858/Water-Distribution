@@ -13,6 +13,21 @@ export default {
     network: 'Cannot reach the server, please try again',
   },
   repeat: { laterTitle: 'There is a bill with a later date', laterAsk: 'Does that bill already include the tanks of {date}? If so, do not save this one.', laterOk: 'Not included · save', saleTitle: 'Already billed on {date}', payTitle: 'Already paid on {date}', saleAsk: 'Is this the same bill? If so, do not save it again.', payAsk: 'Is this the same money? If so, do not save it again.', saleOk: 'New bill · save', payOk: 'New payment · save', back: 'Go back', savedAt: 'saved {at}', more: 'and {n} more' },
+  week: {
+    open: 'Enter several days', title: 'Agent refills · whole week', sub: 'Tanks for each day, as in the notebook', reviewSub: 'Check before saving',
+    prev: 'Previous week', next: 'Next week', saveFirst: 'Save this week before changing to another', noAgents: 'No agents yet · add them on the customers page',
+    already: 'Already billed', blank: 'Leave blank the days they did not come', check: 'Check totals', save: 'Save {n} bills', line: '{bills} days · {tanks} tanks', free: '{n} free',
+    later: 'There is already a bill for {n} tanks dated {date} · if it covers these days, do not save them again',
+    twoMonths: 'Two months: the new month\'s free tanks depend on last month\'s bills, so the final amount may differ slightly', owed: 'Every bill is saved as unpaid · press Receive money when the agent pays',
+    taken: '{n} days already have a bill and were removed · please check again', nothing: 'No tanks entered yet', noProduct: 'No refill product yet · add it in Settings → Products',
+    saved: '{n} bills · {tanks} tanks saved', partly: '{ok} bills saved · {left} could not be saved', lost: 'Press try again to see which days were saved',
+  },
+  month: {
+    title: 'Month summary', sub: 'Sold minus spent, and what is left', rowSub: 'Sold − spent = profit', label: 'Month', prev: 'Previous month', next: 'Next month',
+    sold: 'Sold', spent: 'Spent', profit: 'Profit', loss: 'Loss', washUnpaid: 'Wash pay not paid yet: {n} kip · not taken off the profit',
+    collect: 'Money collected', received: 'Received this month', receivedSub: 'Includes old debts and tank deposits', owing: 'This month\'s bills not paid yet', owingSub: 'Counted as sold, but the money is not in',
+    accounts: 'Money in the accounts', now: '(now)',
+  },
   simple: { payWash: 'Pay washing', washer: 'Pay whom', noWasher: 'No washer yet · add one in Settings → Staff', washedHow: 'Tanks washed (from the notebook)', washedMore: 'More tanks washed (blank if none)', priorUnpaid: '{n} tanks still unpaid', lastPaid: 'Last paid {date} · {tanks} tanks · {n} kip', noRate: 'No wash rate per tank yet · set it in Settings → Shop details', unpaidChanged: 'The unpaid amount changed · check the figures, then pay', washKept: 'The tanks are recorded but not paid yet · press pay again, no need to retype the number', home: 'Home', sell: 'Sell water', deliver: 'Deliver', receive: 'Receive money', customers: 'Customers', soldToday: 'Sold today', receivedToday: 'Received today', owed: 'Customers still owe', otherMenus: 'Other menus', turnOn: 'Simple view', turnOff: 'Show all menus', who: 'Who is buying', howMany: 'How many tanks', howPaid: 'How they pay', less: 'One less', plus: 'One more', fix: 'Change' },
   nav: {
     dashboard: 'Overview',
@@ -440,6 +455,7 @@ export default {
     source: { PAYMENT: 'Payment', EXPENSE: 'Expense', TRANSFER: 'Hand-over', ADVANCE: 'Advance', PAYROLL: 'Payroll', DEBT: 'Debt', OPENING: 'Opening', ADJUST: 'Adjust' },
   },
   expenses: {
+    descriptionOptional: 'Description (optional)',
     subtitle: 'Money paid out, by category and by who paid',
     new: 'New expense', category: 'Category', description: 'Description', paidFrom: 'Paid from', autoPosted: 'Posted automatically from the Payroll page', autoPostedHint: 'This category is posted automatically from the Payroll page · entering it here too may count it twice',
     amountLak: 'Amount in kip', voidAtSource: 'Made by {doc} · open it to void there', atSource: 'Source', currency: 'Paid in', foreignAmount: 'Original amount', usedBefore: 'Used before', paidForeign: 'Paid in a foreign currency', vehicle: 'Vehicle',

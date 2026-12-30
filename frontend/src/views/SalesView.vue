@@ -72,7 +72,7 @@
       <BonusPanel v-else />
     </v-card>
 
-    <SaleFormDialog v-model="formOpen" :customer-id="formCustomer" :resume="formResume" @saved="onSaved" />
+    <SaleFormDialog v-model="formOpen" :customer-id="formCustomer" :resume="formResume" @saved="onSaved" @week="list.load()" />
     <OpeningDebtDialog v-model="openingOpen" @saved="onSaved" />
     <SaleDetailDialog :sale-id="openId" @close="openId = null" @changed="list.load()" />
   </div>

@@ -12,6 +12,9 @@
       <button v-if="auth.can('payroll.manage') && auth.can('production.manage')" type="button" :class="['job', { active: picked === 'wash' }]" @click="picked = 'wash'; washOpen = true">
         <v-icon icon="mdi-account-cash-outline" size="34" /><span>{{ t('simple.payWash') }}</span>
       </button>
+      <button v-if="auth.can('expenses.manage')" type="button" :class="['job', { active: picked === 'expense' }]" @click="picked = 'expense'; expenseOpen = true">
+        <v-icon icon="mdi-receipt-text-outline" size="34" /><span>{{ t('nav.expenses') }}</span>
+      </button>
       <router-link v-if="auth.can('customers.view')" :to="{ name: 'customers' }" :class="['job', { active: picked === 'customers' }]" @click="picked = 'customers'">
         <v-icon icon="mdi-account-group-outline" size="34" /><span>{{ t('simple.customers') }}</span>
       </router-link>
@@ -21,14 +24,15 @@
     <v-card v-if="money" class="today">
       <component :is="r.to ? 'router-link' : 'div'" v-for="r in rows" :key="r.key" :to="r.to" class="today-row">
         <span>{{ r.label }}<small v-if="r.sub">{{ r.sub }}</small></span>
-        <b class="num">{{ kip(r.amount) }} <small>{{ t('common.kip') }}</small></b>
+        <b v-if="r.amount !== undefined" class="num">{{ kip(r.amount) }} <small>{{ t('common.kip') }}</small></b>
         <v-icon v-if="r.to" icon="mdi-chevron-right" size="20" />
       </component>
     </v-card>
 
-    <SaleFormDialog v-model="saleOpen" @saved="onSale" />
+    <SaleFormDialog v-model="saleOpen" @saved="onSale" @week="load" />
     <PaymentFormDialog v-model="payOpen" @saved="onPaid" />
     <QuickWashPay v-model="washOpen" />
+    <ExpenseFormDialog v-model="expenseOpen" />
   </div>
 </template>
 
@@ -49,6 +53,7 @@ import { bonusCapped } from '@/utils/bonusCapped';
 import { kip, todayISO } from '@/utils/format';
 import ErrorState from '@/components/ErrorState.vue';
 import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
+import ExpenseFormDialog from '@/components/expenses/ExpenseFormDialog.vue';
 import QuickWashPay from '@/components/payroll/QuickWashPay.vue';
 import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
 
@@ -60,6 +65,7 @@ const toMessage = useApiError();
 const saleOpen = ref(false);
 const payOpen = ref(false);
 const washOpen = ref(false);
+const expenseOpen = ref(false);
 const money = ref(null); // null for roles that do not see money
 const error = ref('');
 
@@ -69,6 +75,7 @@ const rows = computed(() => {
     { key: 'sold', label: t('simple.soldToday'), amount: money.value.revenue, sub: money.value.deposit_today ? t('dashboard.depositToday', { n: kip(money.value.deposit_today) }) : '', to: auth.can('sales.view') ? { name: 'sales', query: { date: day } } : null },
     { key: 'got', label: t('simple.receivedToday'), amount: money.value.received_total, to: auth.can('payments.view') ? { name: 'payments', query: { date: day } } : null },
     { key: 'owed', label: t('simple.owed'), amount: money.value.owing_total, to: auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null },
+    ...(auth.can('reports.profit') ? [{ key: 'month', label: t('month.title'), sub: t('month.rowSub'), to: { name: 'month' } }] : []),
   ];
 });
 
@@ -163,6 +170,10 @@ h1 {
 .today-row + .today-row {
   border-top: 1px solid var(--c-divider);
 }
+
+.today-row b + .v-icon {
+  margin-left: 0;
+}
 .today-row b {
   margin-left: auto;
   white-space: nowrap;
@@ -175,7 +186,12 @@ h1 {
   font-weight: 400;
   color: var(--c-text-muted);
 }
+/* two in a row: a fifth button takes the last row whole */
+.job:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .today-row .v-icon {
+  margin-left: auto;
   color: var(--c-text-faint);
 }
 /* wide screens: use the full width, buttons in one row and figures side by side */
@@ -186,6 +202,9 @@ h1 {
     grid-auto-columns: minmax(0, 1fr); /* one column per button the role may use */
     gap: var(--sp-4);
   }
+  .job:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
   .job {
     min-height: 168px;
   }
@@ -193,7 +212,8 @@ h1 {
 @media (min-width: 1280px) {
   .today {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     padding: 0;
   }
   .today-row {

@@ -11,6 +11,8 @@
           <v-btn value="RETAIL" prepend-icon="mdi-account-outline">{{ t('sales.kindRetail') }}</v-btn>
           <v-btn value="AGENT" prepend-icon="mdi-water-sync">{{ t('sales.kindAgent') }}</v-btn>
         </v-btn-toggle>
+        <!-- agents come every day: the notebook's week goes in on one page instead of a bill at a time -->
+        <v-btn v-if="kind === 'AGENT' && canWeek" variant="tonal" color="primary" prepend-icon="mdi-table-edit" class="mb-4" :disabled="saving" @click="openWeek">{{ t('week.open') }}</v-btn>
 
         <div class="form-grid" :class="{ brief }">
           <v-autocomplete
@@ -200,6 +202,7 @@
       <RepeatDialog ref="repeat" />
     </v-card>
   </v-dialog>
+  <AgentWeekDialog v-model="weekOpen" @saved="emit('week')" />
 </template>
 
 <script setup>
@@ -217,6 +220,7 @@ import { useSimpleStore } from '@/stores/simple';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, shortDate, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
+import AgentWeekDialog from './AgentWeekDialog.vue';
 import TankSwap from './TankSwap.vue';
 import SalePin from './SalePin.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
@@ -227,12 +231,13 @@ import ConfirmMoney from '@/components/ConfirmMoney.vue';
 import RepeatDialog from '@/components/RepeatDialog.vue';
 
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, resume: Boolean });
-const emit = defineEmits(['update:modelValue', 'saved']);
+const emit = defineEmits(['update:modelValue', 'saved', 'week']);
 const { t } = useI18n();
 // the longest form: full screen on a phone, like the wash and delivery forms
 const { xs } = useDisplay();
 // Discounts and gift tanks lower the set price; only roles with sales.discount see them (the API enforces it too)
 const canDiscount = useAuthStore().can('sales.discount');
+const canWeek = useAuthStore().can('sales.view'); // the week page shows the bills already there
 const canPin = useAuthStore().can('customers.manage');
 const canIntake = useAuthStore().can('production.manage');
 // agent tanks this bill takes beyond the ones recorded washed
@@ -251,6 +256,11 @@ const today = todayISO();
 // Which kind of sale this is. A customer sold a refill by mistake would pay the refill price and our tanks would
 // not be counted, so each kind offers only its own customers and never the other kind's water.
 const kind = ref('RETAIL');
+const weekOpen = ref(false);
+function openWeek() {
+  emit('update:modelValue', false);
+  weekOpen.value = true;
+}
 const NOT_FOR = { AGENT: 'WATER', RETAIL: 'FILL' };
 const customerItems = computed(() =>
   customers.items.value

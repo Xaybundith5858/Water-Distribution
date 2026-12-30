@@ -35,6 +35,8 @@ const routes = [
       { path: '', name: 'dashboard', component: () => import('@/views/HomeView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard' } },
       // the full dashboard while the simple view's home is at /
       { path: 'overview', name: 'overview', component: () => import('@/views/DashboardView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard', navName: 'dashboard' } },
+      // one month for the owner, opened from the simple home
+      { path: 'month', name: 'month', component: () => import('@/views/MonthView.vue'), meta: { permission: 'reports.profit', titleKey: 'month.title', navName: 'reports' } },
       ...moduleRoutes,
       // One run with its stops; navName keeps the sidebar and breadcrumb on Delivery
       { path: 'delivery/:id', name: 'delivery-run', component: () => import('@/views/DeliveryRunView.vue'), meta: { permission: 'delivery.view', titleKey: 'nav.delivery', navName: 'delivery' } },
