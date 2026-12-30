@@ -3,16 +3,16 @@
     <h1>{{ t('dashboard.greeting', { name: auth.displayName }) }}</h1>
 
     <div class="jobs">
-      <button v-if="auth.can('sales.create')" type="button" class="job main" @click="saleOpen = true">
+      <button v-if="auth.can('sales.create')" type="button" :class="['job', { active: picked === 'sell' }]" @click="picked = 'sell'; saleOpen = true">
         <v-icon icon="mdi-water-plus-outline" size="34" /><span>{{ t('simple.sell') }}</span>
       </button>
-      <button v-if="auth.can('payments.create')" type="button" class="job" @click="payOpen = true">
+      <button v-if="auth.can('payments.create')" type="button" :class="['job', { active: picked === 'receive' }]" @click="picked = 'receive'; payOpen = true">
         <v-icon icon="mdi-cash-check" size="34" /><span>{{ t('simple.receive') }}</span>
       </button>
-      <button v-if="auth.can('payroll.manage') && auth.can('production.manage')" type="button" class="job" @click="washOpen = true">
+      <button v-if="auth.can('payroll.manage') && auth.can('production.manage')" type="button" :class="['job', { active: picked === 'wash' }]" @click="picked = 'wash'; washOpen = true">
         <v-icon icon="mdi-account-cash-outline" size="34" /><span>{{ t('simple.payWash') }}</span>
       </button>
-      <router-link v-if="auth.can('customers.view')" :to="{ name: 'customers' }" class="job">
+      <router-link v-if="auth.can('customers.view')" :to="{ name: 'customers' }" :class="['job', { active: picked === 'customers' }]" @click="picked = 'customers'">
         <v-icon icon="mdi-account-group-outline" size="34" /><span>{{ t('simple.customers') }}</span>
       </router-link>
     </div>
@@ -31,6 +31,12 @@
     <QuickWashPay v-model="washOpen" />
   </div>
 </template>
+
+<script>
+import { ref as keep } from 'vue';
+// The button used last carries the colour. Kept outside the page so it is still there on coming back to it.
+const picked = keep('sell');
+</script>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
@@ -120,19 +126,19 @@ h1 {
 .job .v-icon {
   color: var(--c-primary);
 }
-.job.main {
+.job.active {
   background: var(--c-primary);
   border-color: var(--c-primary);
   color: #fff;
 }
-.job.main .v-icon {
+.job.active .v-icon {
   color: #fff;
 }
 @media (hover: hover) {
   .job:hover {
     background: var(--c-primary-soft);
   }
-  .job.main:hover {
+  .job.active:hover {
     background: var(--c-primary-hover);
   }
 }
