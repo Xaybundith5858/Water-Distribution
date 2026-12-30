@@ -64,10 +64,10 @@ router.beforeEach(async (to) => {
   return true;
 });
 
-// A page chunk that fails to load (new deploy, dev re-optimize) gets one full reload instead of a blank screen
+// A page chunk that fails to load (new deploy, dev re-optimize) gets one full reload; if it fails again the error is shown
 router.onError((err, to) => {
   const chunkFailed = /dynamically imported module|Importing a module script failed/i.test(err?.message || '');
-  if (!chunkFailed) throw err;
+  if (!chunkFailed) return showStartError(err);
   let reloaded = null;
   try {
     reloaded = sessionStorage.getItem('chunk-reload');
@@ -75,9 +75,16 @@ router.onError((err, to) => {
   } catch {
     /* storage blocked */
   }
-  if (reloaded !== to.fullPath) window.location.assign(to.fullPath);
-  else throw err;
+  if (reloaded !== to.fullPath) return window.location.assign(to.fullPath);
+  return showStartError(err);
 });
+
+// The router's own start-up warning leaves the cause out, and with no page yet the screen stayed blank:
+// log the cause, and when nothing is shown yet let App.vue show it with a retry button
+function showStartError(err) {
+  console.error('[router]', err);
+  if (!router.currentRoute.value.matched.length) useAuthStore().startError = err;
+}
 
 router.afterEach(() => {
   try {
