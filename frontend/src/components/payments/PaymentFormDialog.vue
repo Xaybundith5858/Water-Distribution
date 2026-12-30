@@ -96,6 +96,7 @@
         <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
       <ConfirmMoney v-model="confirming" :title="t('pay.confirmDebtTitle')" :rows="confirmRows" @confirm="save" />
+      <RepeatDialog ref="repeat" />
     </v-card>
   </v-dialog>
 </template>
@@ -116,6 +117,7 @@ import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
+import RepeatDialog from '@/components/RepeatDialog.vue';
 
 // saleId: opened from one unpaid bill (its detail window): that bill is prefilled and paid first
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, saleId: { type: Number, default: null } });
@@ -135,6 +137,7 @@ const billsLoading = ref(false);
 const saving = ref(false);
 const error = ref('');
 const confirming = ref(false);
+const repeat = ref(null);
 
 // debtors first, the largest debt on top; then everyone else by code
 const customerItems = computed(() => [...customers.items.value]
@@ -250,7 +253,18 @@ const confirmRows = computed(() => [
   { label: t('pay.taken'), amount: payingAmount.value || 0 },
   { label: t('pay.stillOwed'), amount: debtAfter.value ?? 0, strong: true },
 ]);
-function trySave() {
+async function trySave() {
+  // already a payment for this customer that day? ask before a second one
+  saving.value = true;
+  error.value = '';
+  try {
+    if (!(await repeat.value.check('payment', customer.value, form.paid_at.slice(0, 10)))) return;
+  } catch (err) {
+    error.value = toMessage(err);
+    return;
+  } finally {
+    saving.value = false;
+  }
   if (debtAfter.value > 0) confirming.value = true;
   else save();
 }

@@ -185,6 +185,7 @@
         <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
       <ConfirmMoney v-model="confirming" :title="payNow ? t('pay.confirmTitle') : t('sales.confirmUnpaidTitle')" :rows="confirmRows" @confirm="save" />
+      <RepeatDialog ref="repeat" />
     </v-card>
   </v-dialog>
 </template>
@@ -211,6 +212,7 @@ import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import PayAmount from '@/components/PayAmount.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
+import RepeatDialog from '@/components/RepeatDialog.vue';
 
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, resume: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -257,6 +259,7 @@ const form = reactive(blank());
 const payMode = ref('LATER'); // CASH / TRANSFER / LATER (the toggle)
 const pay = reactive({ method: 'CASH', money_account_id: null, amount: null, part: false });
 const confirming = ref(false);
+const repeat = ref(null);
 const quote = ref(null);
 const payNow = computed(() => payMode.value !== 'LATER' && !!quote.value && quote.value.totals.grand_total > 0);
 const quoteError = ref('');
@@ -527,7 +530,18 @@ const confirmRows = computed(() => {
     { label: t('pay.stillOwed'), amount: total - taken, strong: true },
   ];
 });
-function trySave() {
+async function trySave() {
+  // already a bill for this customer that day? ask before a second one
+  saving.value = true;
+  error.value = '';
+  try {
+    if (!(await repeat.value.check('sale', customer.value, form.sale_date))) return;
+  } catch (err) {
+    error.value = toMessage(err);
+    return;
+  } finally {
+    saving.value = false;
+  }
   if ((payNow.value && pay.part) || unpaidRetail.value) confirming.value = true;
   else save();
 }
