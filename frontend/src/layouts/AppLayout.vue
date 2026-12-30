@@ -13,10 +13,16 @@
     </div>
 
     <nav class="sidebar-nav">
-      <template v-for="group in visibleGroups" :key="group.key">
-        <div class="nav-group">{{ t(`nav.${group.key}`) }}</div>
+      <template v-for="group in shownGroups" :key="group.key">
+        <!-- simple view: the daily pages, then everything else behind one button -->
+        <button v-if="group.key === 'more'" type="button" class="nav-item nav-more" :aria-expanded="moreOpen" @click="moreOpen = !moreOpen">
+          <v-icon icon="mdi-dots-horizontal" size="20" />
+          <span>{{ t('simple.otherMenus') }}</span>
+          <v-icon :icon="moreOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" class="ml-auto" />
+        </button>
+        <div v-else-if="group.key !== 'simple'" class="nav-group">{{ t(`nav.${group.key}`) }}</div>
         <router-link
-          v-for="item in group.items"
+          v-for="item in group.key === 'more' && !moreOpen ? [] : group.items"
           :key="item.name"
           :to="item.path"
           class="nav-item"
@@ -58,6 +64,7 @@
         <v-list-item class="d-sm-none">
           <LanguageSwitcher />
         </v-list-item>
+        <v-list-item :prepend-icon="simple.on ? 'mdi-view-dashboard-outline' : 'mdi-gesture-tap-button'" :title="simple.on ? t('simple.turnOff') : t('simple.turnOn')" @click="toggleSimple" />
         <v-list-item prepend-icon="mdi-book-open-variant-outline" :title="t('common.manual')" href="/api/manual.pdf" target="_blank" rel="noopener" />
         <v-list-item prepend-icon="mdi-logout" :title="t('common.logout')" @click="logout" />
       </v-list>
@@ -72,11 +79,12 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useSimpleStore } from '@/stores/simple';
 import { NAV_GROUPS, NAV_ITEMS } from '@/router/nav';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 
@@ -106,9 +114,31 @@ const visibleGroups = computed(() =>
   })).filter((g) => g.items.length),
 );
 
+// Simple view: home and the four daily pages stay in sight, the rest opens under "other menus"
+const simple = useSimpleStore();
+const DAILY = ['sales', 'delivery', 'payments', 'customers'];
+const shownGroups = computed(() => {
+  if (!simple.on) return visibleGroups.value;
+  const items = visibleGroups.value.flatMap((g) => g.items);
+  const home = items.filter((n) => n.name === 'dashboard');
+  return [
+    { key: 'simple', items: [...home.map((n) => ({ ...n, icon: 'mdi-home-outline', titleKey: 'simple.home' })), ...items.filter((n) => DAILY.includes(n.name))] },
+    { key: 'more', items: [...home.map((n) => ({ ...n, name: 'overview', path: '/overview' })), ...items.filter((n) => n.name !== 'dashboard' && !DAILY.includes(n.name))] },
+  ].filter((g) => g.items.length);
+});
+// open by itself on a page that lives there, so the current page is always marked in the menu
+const moreOpen = ref(false);
+watch([() => route.path, () => simple.on], () => {
+  moreOpen.value = !!shownGroups.value.find((g) => g.key === 'more')?.items.some(isActive);
+}, { immediate: true });
+function toggleSimple() {
+  simple.set(!simple.on);
+  router.push('/');
+}
+
 // the 404 and forbidden pages have no menu title: they name themselves, so the trail never ends in a bare ›
 const ERROR_TITLE = { 'not-found': 'error.notFound', forbidden: 'error.forbidden' };
-const pageTitle = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : ERROR_TITLE[route.name] ? t(ERROR_TITLE[route.name]) : ''));
+const pageTitle = computed(() => (simple.on && route.name === 'dashboard' ? t('simple.home') : route.meta.titleKey ? t(route.meta.titleKey) : ERROR_TITLE[route.name] ? t(ERROR_TITLE[route.name]) : ''));
 const groupTitle = computed(() => {
   const group = NAV_GROUPS.find((g) => g.items.includes(route.meta.navName || route.name));
   return group ? t(`nav.${group.key}`) : t('app.name');
@@ -190,6 +220,14 @@ function logout() {
   .nav-item {
     min-height: 44px; /* touch drawer on phones and tablets */
   }
+}
+.nav-more {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .nav-item .v-icon {
   color: var(--c-text-faint);

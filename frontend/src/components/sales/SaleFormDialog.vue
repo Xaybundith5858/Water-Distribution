@@ -1,25 +1,25 @@
 <template>
   <v-dialog :model-value="modelValue" max-width="860" scrollable persistent :fullscreen="xs" @update:model-value="close">
     <v-card>
-      <DialogHeader :title="t('sales.new')" :subtitle="t('dlg.sale')" :icon="ICON.sale" :disabled="saving" @close="close" />
+      <DialogHeader :title="brief ? t('simple.sell') : t('sales.new')" :subtitle="brief ? '' : t('dlg.sale')" :icon="ICON.sale" :disabled="saving" @close="close" />
       <v-card-text class="pt-4">
         <v-alert v-if="error" ref="errorBox" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
-        <div class="form-grid">
+        <div class="form-grid" :class="{ brief }">
           <v-autocomplete
             v-model="form.customer_id"
             :items="customerItems"
             item-title="label"
             item-value="id"
-            :label="req(t('sales.customer'))"
+            :label="req(brief ? t('simple.who') : t('sales.customer'))"
             :loading="customers.loading.value"
             :item-props="(c) => ({ subtitle: c.category === 'AGENT' ? t('customers.agent') : t('customers.retail') })"
             :autofocus="!customerId"
             class="span-2"
             :error-messages="check.msg('customer_id')"
           />
-          <DateField v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
-          <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
+          <DateField v-if="!brief" v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
+          <v-select v-if="!brief" v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
         </div>
         <div v-if="customer && (customer.balance_due > 0 || customer.tanks_held > 0)" class="cust-now">
           <span v-if="customer.balance_due > 0" class="text-warning">{{ t('sales.owingNow', { n: kip(customer.balance_due) }) }}</span>
@@ -36,7 +36,7 @@
             <span v-else-if="agentNow.ready <= 0" class="d-block text-warning">{{ t('intake.agentNoneReady') }}</span>
           </div>
         </div>
-        <div v-if="customer && customer.category !== 'AGENT'" class="mb-2">
+        <div v-if="!brief && customer && customer.category !== 'AGENT'" class="mb-2">
           <span class="field-label">{{ t('sales.channel') }}</span>
           <v-btn-toggle v-model="form.channel" mandatory density="comfortable" variant="outlined" divided color="primary">
             <v-btn value="WEEKEND" @click="channelFrom = ''">{{ t('channel.WEEKEND') }}</v-btn>
@@ -46,6 +46,16 @@
           <div v-if="channelFrom" class="channel-from"><v-icon icon="mdi-information-outline" size="16" />{{ channelFrom === 'day' ? t('sales.channelDay') : t('sales.channelLast', { date: shortDate(channelFrom) }) }}</div>
         </div>
 
+        <!-- Simple view: one product (the usual one for this customer), so only the number of tanks is asked -->
+        <template v-if="brief">
+          <label class="field-label" for="brief-qty">{{ t('simple.howMany') }} · {{ briefProduct?.name }}</label>
+          <div class="stepper">
+            <v-btn icon="mdi-minus" variant="outlined" :aria-label="t('simple.less')" @click="step(-1)" />
+            <v-text-field id="brief-qty" :ref="(el) => setQtyRef(el, 0)" v-model.number="form.items[0].qty" type="number" min="1" inputmode="numeric" hide-details="auto" :error-messages="check.msg('q0')" />
+            <v-btn icon="mdi-plus" variant="outlined" :aria-label="t('simple.plus')" @click="step(1)" />
+          </div>
+        </template>
+        <template v-else>
         <div class="section-title">{{ t('sales.items') }}</div>
         <div v-for="(it, i) in form.items" :key="i" class="item-row">
           <v-select v-model="it.product_id" :items="productItems" item-title="name" item-value="id" :label="req(t('sales.product'))" class="item-product" hide-details="auto" :error-messages="check.msg(`p${i}`)" />
@@ -54,13 +64,14 @@
           <v-btn icon="mdi-close" variant="text" size="small" :disabled="form.items.length === 1" :aria-label="t('common.remove')" @click="form.items.splice(i, 1)" />
         </div>
         <v-btn variant="text" prepend-icon="mdi-plus" size="small" class="mt-1" @click="addItem">{{ t('sales.addItem') }}</v-btn>
+        </template>
 
         <!-- Server-computed preview: prices and free tanks come from the API, never typed here -->
-        <div class="quote">
+        <div v-if="!brief || quote || quoteError" class="quote">
           <div v-if="quoting" class="text-muted">{{ t('common.loading') }}</div>
           <v-alert v-else-if="quoteError" type="warning" density="compact">{{ quoteError }}</v-alert>
           <template v-else-if="quote">
-            <div v-if="quote.bonus" class="bonus-line">
+            <div v-if="quote.bonus && (!brief || quote.bonus.entitled_qty > 0)" class="bonus-line">
               <v-icon icon="mdi-gift-outline" size="18" />
               {{ t('sales.bonusInfo', { entitled: quote.bonus.entitled_qty, used: quote.bonus.used_before, now: quote.bonus.used_now, left: quote.bonus.left_after }) }}
             </div>
@@ -94,7 +105,7 @@
               </v-btn>
             </div>
             <v-alert v-if="intakeError" type="error" density="compact" class="mb-2">{{ intakeError }}</v-alert>
-            <v-table v-card-table density="compact" class="quote-table">
+            <v-table v-if="!brief" v-card-table density="compact" class="quote-table">
               <thead>
                 <tr>
                   <th>{{ t('sales.product') }}</th>
@@ -118,7 +129,7 @@
               </tbody>
             </v-table>
             <div class="totals">
-              <div v-if="canDiscount" class="total-row">
+              <div v-if="canDiscount && !brief" class="total-row">
                 <span>{{ t('sales.discount') }}</span>
                 <KipField v-model.number="form.discount" density="compact" hide-details="auto" class="discount" :error-messages="check.msg('discount')" />
               </div>
@@ -135,25 +146,32 @@
           <div v-else class="quote-hint"><v-icon icon="mdi-information-outline" size="18" />{{ customer && form.items[0]?.product_id ? t('sales.quoteHintQty') : t('sales.quoteHint') }}</div>
         </div>
 
-        <TankSwap v-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
+        <!-- Empties back decide what the customer holds, so the simple view still says the number it will save -->
+        <div v-if="brief && quote?.tanks" class="swap-brief">
+          <v-icon icon="mdi-swap-horizontal" size="20" />
+          <span>{{ t('tanks.swapLine', { out: quote.tanks.out, back: quote.tanks.returned }) }}</span>
+          <v-btn size="small" variant="outlined" @click="more = true">{{ t('simple.fix') }}</v-btn>
+        </div>
+        <TankSwap v-else-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
 
         <!-- Same three choices as the delivery stop: cash / transfer / pay later. A non-agent sale starts on cash
              (most village sales are paid at once); agents pay in instalments, so they start on later -->
         <template v-if="quote && quote.totals.grand_total > 0">
-          <span class="field-label">{{ t('payments.method') }}</span>
-          <v-btn-toggle v-model="payMode" mandatory divided variant="outlined" color="primary" class="pay-toggle">
+          <span class="field-label">{{ brief ? t('simple.howPaid') : t('payments.method') }}</span>
+          <v-btn-toggle v-model="payMode" mandatory divided variant="outlined" color="primary" class="pay-toggle" :class="{ tall: brief }">
             <v-btn value="CASH">{{ t('method.CASH') }}</v-btn>
             <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
             <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
           </v-btn-toggle>
         </template>
         <template v-if="payNow">
-          <v-select v-if="accountItems.length !== 1" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
-          <PayAmount v-model="pay.amount" v-model:part="pay.part" :total="quote?.totals.grand_total ?? null" :label="req(t('common.amount'))" :error-messages="check.msg('pay_amount')" class="pay-box" />
+          <v-select v-if="showAccount" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
+          <PayAmount v-show="!brief" v-model="pay.amount" v-model:part="pay.part" :total="quote?.totals.grand_total ?? null" :label="req(t('common.amount'))" :error-messages="check.msg('pay_amount')" class="pay-box" />
         </template>
+        <v-btn v-if="brief" variant="text" size="small" append-icon="mdi-chevron-down" class="mt-2" @click="more = true">{{ t('common.moreFields') }}</v-btn>
       </v-card-text>
       <v-card-actions>
-        <span class="req-note">{{ t('check.requiredNote') }}</span>
+        <span v-if="!brief" class="req-note">{{ t('check.requiredNote') }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
@@ -174,6 +192,7 @@ import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
+import { useSimpleStore } from '@/stores/simple';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
 import { kip, qty, shortDate, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
@@ -338,6 +357,7 @@ function onOpen(open) {
   if (!open) return;
   const draft = props.resume ? takeDraft() : null;
   Object.assign(form, blank(), { customer_id: props.customerId });
+  more.value = !!draft; // a draft may carry values from the full form
   payMode.value = customer.value && customer.value.category !== 'AGENT' ? 'CASH' : 'LATER';
   Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
   confirming.value = false;
@@ -376,6 +396,18 @@ watch(payNow, (on) => {
     if (!pay.money_account_id) pay.money_account_id = accountForMethod(accountItems.value, pay.method, myEmployee);
   }
 });
+
+// Simple view: who, how many, how paid. The rest keeps the system's usual values and shows under "more details";
+// once opened it stays open for this bill, so nothing typed there is ever out of sight.
+const simple = useSimpleStore();
+const more = ref(false);
+const briefProduct = computed(() => products.items.value.find((p) => p.id === form.items[0]?.product_id));
+const brief = computed(() => simple.on && !more.value && form.items.length === 1 && !!briefProduct.value);
+// the account is asked only when the system cannot pick it by itself (e.g. two banks)
+const showAccount = computed(() => accountItems.value.length !== 1 && (!brief.value || !accountForMethod(accountItems.value, pay.method, myEmployee)));
+function step(n) {
+  form.items[0].qty = Math.max(1, (Number(form.items[0].qty) || 0) + n);
+}
 
 function addItem() {
   form.items.push({ product_id: null, qty: null, gift_qty: 0 });
@@ -514,6 +546,43 @@ function close() {
 }
 .span-2 {
   grid-column: span 2;
+}
+.form-grid.brief .span-2 {
+  grid-column: 1 / -1;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 160px) 56px;
+  gap: var(--sp-3);
+  align-items: start;
+  margin-top: var(--sp-1);
+}
+.stepper .v-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-sm);
+  border-color: var(--c-border-strong);
+}
+.stepper :deep(input) {
+  min-height: 56px;
+  text-align: center;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+.pay-toggle.tall {
+  height: 52px;
+}
+.swap-brief {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.swap-brief .v-icon {
+  color: var(--c-primary);
+}
+.swap-brief .v-btn {
+  margin-left: auto;
 }
 /* An agent's tanks at the plant, shown on pick */
 .agent-now {

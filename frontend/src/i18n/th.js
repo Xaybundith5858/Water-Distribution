@@ -12,6 +12,7 @@ export default {
     locked: 'ใส่รหัสผ่านผิดหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่',
     network: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่',
   },
+  simple: { home: 'หน้าหลัก', sell: 'ขายน้ำ', deliver: 'ส่งน้ำ', receive: 'รับเงิน', customers: 'ลูกค้า', soldToday: 'วันนี้ขายได้', receivedToday: 'วันนี้รับเงิน', owed: 'ลูกค้ายังค้างทั้งหมด', otherMenus: 'เมนูอื่น', turnOn: 'แสดงแบบง่าย', turnOff: 'แสดงทุกเมนู', who: 'ขายให้ใคร', howMany: 'กี่ถัง', howPaid: 'จ่ายอย่างไร', less: 'ลด 1', plus: 'เพิ่ม 1', fix: 'แก้' },
   nav: {
     dashboard: 'ภาพรวม',
     sales: 'การขาย',

@@ -1,0 +1,176 @@
+<template>
+  <div class="simple-home">
+    <h1>{{ t('dashboard.greeting', { name: auth.displayName }) }}</h1>
+
+    <div class="jobs">
+      <button v-if="auth.can('sales.create')" type="button" class="job main" @click="saleOpen = true">
+        <v-icon icon="mdi-water-plus-outline" size="34" /><span>{{ t('simple.sell') }}</span>
+      </button>
+      <router-link v-if="auth.can('delivery.view')" :to="{ name: 'delivery' }" class="job">
+        <v-icon icon="mdi-truck-delivery-outline" size="34" /><span>{{ t('simple.deliver') }}</span>
+      </router-link>
+      <button v-if="auth.can('payments.create')" type="button" class="job" @click="payOpen = true">
+        <v-icon icon="mdi-cash-check" size="34" /><span>{{ t('simple.receive') }}</span>
+      </button>
+      <router-link v-if="auth.can('customers.view')" :to="{ name: 'customers' }" class="job">
+        <v-icon icon="mdi-account-group-outline" size="34" /><span>{{ t('simple.customers') }}</span>
+      </router-link>
+    </div>
+
+    <ErrorState v-if="error" :message="error" class="mt-4" @retry="load" />
+    <v-card v-if="money" class="today">
+      <component :is="r.to ? 'router-link' : 'div'" v-for="r in rows" :key="r.key" :to="r.to" class="today-row">
+        <span>{{ r.label }}<small v-if="r.sub">{{ r.sub }}</small></span>
+        <b class="num">{{ kip(r.amount) }} <small>{{ t('common.kip') }}</small></b>
+        <v-icon v-if="r.to" icon="mdi-chevron-right" size="20" />
+      </component>
+    </v-card>
+
+    <SaleFormDialog v-model="saleOpen" @saved="onSale" />
+    <PaymentFormDialog v-model="payOpen" @saved="onPaid" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { api } from '@/api/http';
+import { useAuthStore } from '@/stores/auth';
+import { useNotifyStore } from '@/stores/notify';
+import { useApiError } from '@/composables/useApiError';
+import { bonusCapped } from '@/utils/bonusCapped';
+import { kip, todayISO } from '@/utils/format';
+import ErrorState from '@/components/ErrorState.vue';
+import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
+import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const notify = useNotifyStore();
+const toMessage = useApiError();
+
+const saleOpen = ref(false);
+const payOpen = ref(false);
+const money = ref(null); // null for roles that do not see money
+const error = ref('');
+
+const rows = computed(() => {
+  const day = todayISO();
+  return [
+    { key: 'sold', label: t('simple.soldToday'), amount: money.value.revenue, sub: money.value.deposit_today ? t('dashboard.depositToday', { n: kip(money.value.deposit_today) }) : '', to: auth.can('sales.view') ? { name: 'sales', query: { date: day } } : null },
+    { key: 'got', label: t('simple.receivedToday'), amount: money.value.received_total, to: auth.can('payments.view') ? { name: 'payments', query: { date: day } } : null },
+    { key: 'owed', label: t('simple.owed'), amount: money.value.owing_total, to: auth.can('reports.view') ? { name: 'reports', query: { tab: 'receivables' } } : null },
+  ];
+});
+
+async function load() {
+  error.value = '';
+  try {
+    money.value = (await api(`/reports/dashboard?date=${todayISO()}`)).money ?? null;
+  } catch (err) {
+    error.value = toMessage(err);
+  }
+}
+onMounted(load);
+
+function onSale(sale) {
+  notify.success(t('sales.saved', { no: sale.sale_no }));
+  bonusCapped(sale);
+  load();
+}
+function onPaid(p) {
+  notify.success(t('payments.saved', { no: p.payment_no, amount: kip(p.amount) }));
+  load();
+}
+</script>
+
+<style scoped>
+.simple-home {
+  max-width: 640px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-lao);
+  margin-bottom: var(--sp-4);
+}
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.job {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 128px;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 20px;
+  line-height: var(--lh-lao);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.job .v-icon {
+  color: var(--c-primary);
+}
+.job.main {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: #fff;
+}
+.job.main .v-icon {
+  color: #fff;
+}
+@media (hover: hover) {
+  .job:hover {
+    background: var(--c-primary-soft);
+  }
+  .job.main:hover {
+    background: var(--c-primary-hover);
+  }
+}
+.job:focus-visible,
+.today-row:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.today {
+  margin-top: var(--sp-5);
+  padding: 0 var(--sp-4);
+}
+.today-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 56px;
+  color: var(--c-text);
+  font-size: var(--fs-lg);
+  text-decoration: none;
+}
+.today-row + .today-row {
+  border-top: 1px solid var(--c-divider);
+}
+.today-row b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.today-row span small {
+  display: block;
+  font-size: var(--fs-sm);
+}
+.today-row small {
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.today-row .v-icon {
+  color: var(--c-text-faint);
+}
+</style>

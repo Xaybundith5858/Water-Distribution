@@ -12,6 +12,7 @@ export default {
     locked: 'ໃສ່ລະຫັດຜ່ານຜິດຫຼາຍເທື່ອ ກະລຸນາລໍຖ້າ 15 ນາທີ ແລ້ວລອງໃໝ່',
     network: 'ເຊື່ອມຕໍ່ເຊີບເວີບໍ່ໄດ້ ກະລຸນາລອງໃໝ່',
   },
+  simple: { home: 'ໜ້າຫຼັກ', sell: 'ຂາຍນ້ຳ', deliver: 'ສົ່ງນ້ຳ', receive: 'ຮັບເງິນ', customers: 'ລູກຄ້າ', soldToday: 'ມື້ນີ້ຂາຍໄດ້', receivedToday: 'ມື້ນີ້ຮັບເງິນ', owed: 'ລູກຄ້າຍັງຄ້າງທັງໝົດ', otherMenus: 'ເມນູອື່ນ', turnOn: 'ສະແດງແບບງ່າຍ', turnOff: 'ສະແດງທຸກເມນູ', who: 'ຂາຍໃຫ້ໃຜ', howMany: 'ຈັກຕຸກ', howPaid: 'ຈ່າຍແນວໃດ', less: 'ຫຼຸດ 1', plus: 'ເພີ່ມ 1', fix: 'ແກ້' },
   nav: {
     dashboard: 'ພາບລວມ',
     sales: 'ການຂາຍ',

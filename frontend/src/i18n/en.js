@@ -12,6 +12,7 @@ export default {
     locked: 'Too many wrong passwords. Wait 15 minutes and try again.',
     network: 'Cannot reach the server, please try again',
   },
+  simple: { home: 'Home', sell: 'Sell water', deliver: 'Deliver', receive: 'Receive money', customers: 'Customers', soldToday: 'Sold today', receivedToday: 'Received today', owed: 'Customers still owe', otherMenus: 'Other menus', turnOn: 'Simple view', turnOff: 'Show all menus', who: 'Who is buying', howMany: 'How many tanks', howPaid: 'How they pay', less: 'One less', plus: 'One more', fix: 'Change' },
   nav: {
     dashboard: 'Overview',
     sales: 'Sales',

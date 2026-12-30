@@ -32,7 +32,9 @@ const routes = [
     path: '/',
     component: () => import('@/layouts/AppLayout.vue'),
     children: [
-      { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard' } },
+      { path: '', name: 'dashboard', component: () => import('@/views/HomeView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard' } },
+      // the full dashboard while the simple view's home is at /
+      { path: 'overview', name: 'overview', component: () => import('@/views/DashboardView.vue'), meta: { permission: 'dashboard.view', titleKey: 'nav.dashboard', navName: 'dashboard' } },
       ...moduleRoutes,
       // One run with its stops; navName keeps the sidebar and breadcrumb on Delivery
       { path: 'delivery/:id', name: 'delivery-run', component: () => import('@/views/DeliveryRunView.vue'), meta: { permission: 'delivery.view', titleKey: 'nav.delivery', navName: 'delivery' } },
