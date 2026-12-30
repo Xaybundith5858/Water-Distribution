@@ -14,4 +14,4 @@ uploads/
 *.xlsx
 
 # server login notes (secrets, never commit)
-Zcom-server.txt
+Zcom-server*.txt

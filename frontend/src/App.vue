@@ -1,5 +1,7 @@
 <template>
   <v-app>
+    <!-- the trial site looks exactly like the real one: say so on every page -->
+    <v-system-bar v-if="trial" height="28" class="trial-bar">{{ t('app.trial') }}</v-system-bar>
     <v-main v-if="auth.startError" class="start-error">
       <ErrorState :message="apiError(auth.startError)" :on-retry="reload" />
     </v-main>
@@ -48,12 +50,27 @@ watch(() => [notify.show, notify.text], ([show]) => {
 }, { flush: 'post' }); // after the DOM update, so a dialog closed in the same tick already carries its leave class
 
 // Keep Vuetify's own texts (table footer, no-data) in the app language
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const vuetifyLocale = useLocale();
 watch(locale, (l) => { vuetifyLocale.current.value = l; }, { immediate: true });
+
+// Built with VITE_TRIAL=1 (docs/DEPLOYMENT.md): a copy of the data, nothing entered here counts
+const trial = import.meta.env.VITE_TRIAL === '1';
+if (trial) document.title = `[TRIAL] ${document.title}`;
 </script>
 
 <style>
+.trial-bar.v-system-bar {
+  justify-content: center;
+  background: #b45309;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media print {
+  .trial-bar.v-system-bar { display: none; }
+}
 .start-error {
   width: 100%;
   max-width: 560px;

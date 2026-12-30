@@ -1,5 +1,5 @@
 export default {
-  app: { name: 'Chaleunsap', subtitle: 'Water plant system' },
+  app: { name: 'Chaleunsap', subtitle: 'Water plant system', trial: 'Trial site · not the real records' },
   login: {
     tagline: 'Sales, money and tank washing in one place',
     title: 'Sign in',
