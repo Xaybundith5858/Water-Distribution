@@ -206,8 +206,8 @@ A wash record whose wages were paid cannot be voided (`WASH_PAID`); the monthly 
 | GET | `/reports/profit?date_from=&date_to=` (sales minus ACTIVE expenses by category; `by_day [{date, revenue, expenses, profit}]` every day, revenue by sale_date without opening debts, expenses by expense_date) | reports.profit |
 | GET | `/profit-splits?period=YYYY-MM` | investors' split of a month: `collected, deposits, expenses, available, split, left`, active `partners`, `splits` with lines | reports.profit |
 | PUT | `/profit-splits/partners` `{partners: [{id?, name, share_bp}]}` the whole list, must total 10000 (`SHARES_NOT_FULL`, `PARTNER_TWICE`); anyone left out becomes inactive | money.adjust |
-| POST | `/profit-splits` `{period, split_on, amount, note?, lines: [{partner_id, money_account_id, expected_amount}]}` number `PS-`; each share rounded down to 1,000 kip and paid from its account in one transaction (`SPLIT_OVER`, `AMOUNT_CHANGED`, `SPLIT_TOO_SMALL`, `INSUFFICIENT_FUNDS`) | money.adjust |
-| POST | `/profit-splits/:id/void` `{reason}` money back to the accounts | money.adjust |
+| POST | `/profit-splits` `{period, split_on, amount, note?, lines: [{partner_id, expected_amount}]}` number `PS-`; each share rounded down to 1,000 kip; the money leaves the accounts by itself, cash first then bank, in one transaction (`SPLIT_OVER`, `AMOUNT_CHANGED`, `SPLIT_TOO_SMALL`, `SPLIT_NO_MONEY`) | money.adjust |
+| POST | `/profit-splits/:id/void` `{reason}` money back to the accounts it left | money.adjust |
 | GET | `/reports/tanks?date_from=&date_to=` (plant tanks: held per customer now, full tanks on open runs, OUT / RETURN / adjustments in the range; voided bills left out; agents not listed; `pool` = owned (TANK stock) - at customers - on trucks = `at_plant`, `low` under the TANK min_stock, null when no TANK product is tracked) | reports.view |
 
 - Only COMPLETED sales and ACTIVE payments, expenses and batches count. Ranges are at most 1,100 days.

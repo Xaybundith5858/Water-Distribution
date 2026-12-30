@@ -6,12 +6,12 @@
         <v-alert v-if="error" type="error" density="compact" class="mb-3">{{ error }}</v-alert>
         <v-alert v-if="washUnpaid" type="warning" density="compact" class="mb-3">{{ t('split.washUnpaid', { n: kip(washUnpaid) }) }}</v-alert>
         <v-alert v-if="month.period === monthISO()" type="info" variant="tonal" density="compact" class="mb-3">{{ t('split.monthOpen') }}</v-alert>
-        <KipField v-model.number="form.amount" :label="req(t('split.amount'))" :suffix="t('common.kip')" :hint="t('split.amountHint', { n: kip(month.left) })" persistent-hint :disabled="saving" :error-messages="check.msg('amount')" class="mb-4" />
+        <KipField v-model.number="form.amount" :label="req(t('split.amount'))" :suffix="t('common.kip')" :hint="t('split.amountHint', { n: kip(max) })" persistent-hint :disabled="saving" :error-messages="check.msg('amount')" class="mb-4" />
 
         <div v-for="p in month.partners" :key="p.id" class="who">
           <div class="who-row"><span>{{ p.name }} · {{ percent(p.share_bp) }}</span><b class="num">{{ kip(shares[p.id]) }} {{ t('common.kip') }}</b></div>
-          <v-select v-model="form.from[p.id]" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :no-data-text="t('payments.noAccount')" :disabled="saving" :error-messages="check.msg(`from${p.id}`)" />
         </div>
+        <p class="text-muted rest">{{ t(inHand < month.left ? 'split.fromShort' : 'split.from', { n: kip(inHand) }) }}</p>
         <p v-if="rest > 0" class="text-muted rest">{{ t('split.rest', { n: kip(rest) }) }}</p>
         <DateField v-model="form.split_on" :label="req(t('split.on'))" :min="`${month.period}-01`" :max="today" :error-messages="check.msg('split_on')" />
       </v-card-text>
@@ -29,13 +29,10 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
-import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
-import { useFunds } from '@/composables/useFunds';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { useLookup } from '@/composables/useLookups';
-import { accountForMethod } from '@/utils/accounts';
 import { kip, monthISO, req, todayISO } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 import { UNIT, percent, shareOf } from '@/utils/split';
@@ -48,45 +45,36 @@ const props = defineProps({ modelValue: Boolean, month: { type: Object, required
 const emit = defineEmits(['update:modelValue', 'saved', 'stale']);
 const { t } = useI18n();
 const { xs } = useDisplay();
-const auth = useAuthStore();
 const notify = useNotifyStore();
 const toMessage = useApiError();
-const shortOf = useFunds();
 const accounts = useLookup('money-accounts');
 const today = todayISO();
-const form = reactive({ amount: null, from: {}, split_on: today });
+const form = reactive({ amount: null, split_on: today });
 const saving = ref(false);
 const error = ref('');
 
 const monthText = computed(() => props.month.period.split('-').reverse().join('/'));
-const accTitle = (a) => (!a ? '' : a.balance == null ? a.name : `${a.name} · ${kip(a.balance)}`);
+// The server takes the money itself, cash first and then the bank; the form only needs what they hold together
+// (accounts not loaded: nothing to warn about here, the server checks)
+const inHand = computed(() => (accounts.items.value.length ? accounts.items.value.reduce((s, a) => s + Number(a.balance || 0), 0) : props.month.left));
+const max = computed(() => Math.max(0, Math.min(props.month.left, inHand.value)));
 const amount = computed(() => (Number.isInteger(form.amount) && form.amount > 0 ? form.amount : 0));
 const shares = computed(() => Object.fromEntries(props.month.partners.map((p) => [p.id, shareOf(amount.value, p.share_bp)])));
 const total = computed(() => Object.values(shares.value).reduce((s, x) => s + x, 0));
 const rest = computed(() => amount.value - total.value);
-// two people may be paid from one account: it must hold both shares
-const fundsOf = (id) => shortOf(accounts.items.value.find((a) => a.id === id), props.month.partners.reduce((s, p) => s + (form.from[p.id] === id ? shares.value[p.id] : 0), 0));
-
 const check = useFormCheck(() => ({
-  amount: wholeNumber(form.amount, { min: UNIT, max: props.month.left }) || (props.month.partners.some((p) => !shares.value[p.id]) && 'split.tooSmall'),
-  ...Object.fromEntries(props.month.partners.map((p) => [`from${p.id}`, need(form.from[p.id]) || (fundsOf(form.from[p.id]) && { text: fundsOf(form.from[p.id]) })])),
+  amount: wholeNumber(form.amount, { min: UNIT, max: max.value }) || (props.month.partners.some((p) => !shares.value[p.id]) && 'split.tooSmall'),
   split_on: need(form.split_on),
 }));
 
-function pickAccounts() {
-  const first = accountForMethod(accounts.items.value, 'CASH', auth.user?.employee?.id ?? null);
-  for (const p of props.month.partners) form.from[p.id] ??= first;
-}
 watch(() => props.modelValue, (open) => {
   if (!open) return;
-  Object.assign(form, { amount: Math.max(0, props.month.left), from: {}, split_on: today });
+  Object.assign(form, { amount: max.value, split_on: today });
   error.value = '';
   unsure = false;
   lastSeen = props.month.splits[0]?.id ?? null;
-  pickAccounts();
   check.reset();
 });
-watch(() => accounts.items.value.length, () => { if (props.modelValue) pickAccounts(); });
 
 // No reply (network) may still have saved: the next press looks first, so the money is never split twice
 let unsure = false;
@@ -110,7 +98,7 @@ async function submit() {
       method: 'POST',
       body: {
         period: props.month.period, split_on: form.split_on, amount: form.amount,
-        lines: props.month.partners.map((p) => ({ partner_id: p.id, money_account_id: form.from[p.id], expected_amount: shares.value[p.id] })),
+        lines: props.month.partners.map((p) => ({ partner_id: p.id, expected_amount: shares.value[p.id] })),
       },
     });
     done(s);
@@ -118,7 +106,7 @@ async function submit() {
     error.value = toMessage(err);
     if (err.code === 'NETWORK') unsure = true;
     // the month moved under the form: show what the server has now
-    if (['SPLIT_OVER', 'AMOUNT_CHANGED'].includes(err.code)) emit('stale');
+    if (['SPLIT_OVER', 'SPLIT_NO_MONEY', 'AMOUNT_CHANGED'].includes(err.code)) emit('stale');
   } finally {
     saving.value = false;
   }

@@ -140,14 +140,10 @@ module.exports = (sequelize) => {
     partner_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     share_bp: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     amount: money(),
-    money_account_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   }, { tableName: 'profit_split_lines', timestamps: false });
 
   ProfitSplit.associate = (m) => ProfitSplit.hasMany(m.ProfitSplitLine, { foreignKey: 'split_id', as: 'lines' });
-  ProfitSplitLine.associate = (m) => {
-    ProfitSplitLine.belongsTo(m.Partner, { foreignKey: 'partner_id', as: 'partner' });
-    ProfitSplitLine.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
-  };
+  ProfitSplitLine.associate = (m) => ProfitSplitLine.belongsTo(m.Partner, { foreignKey: 'partner_id', as: 'partner' });
 
   Payroll.associate = (m) => {
     Payroll.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });

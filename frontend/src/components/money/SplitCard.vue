@@ -16,12 +16,12 @@
       <p v-if="data.left < 0 && data.split" class="text-muted note">{{ t('split.overdoneSub') }}</p>
 
       <div v-if="data.partners.length" class="who">
-        <div v-for="p in data.partners" :key="p.id" class="line part"><span>{{ p.name }} · {{ percent(p.share_bp) }}</span><span v-if="data.left >= UNIT" class="num">{{ kip(shareOf(data.left, p.share_bp)) }}</span></div>
+        <div v-for="p in data.partners" :key="p.id" class="line part"><span>{{ p.name }} · {{ percent(p.share_bp) }}</span><span v-if="shareable" class="num">{{ kip(shareOf(data.left, p.share_bp)) }}</span></div>
       </div>
       <p v-else class="text-muted note">{{ t('split.noPartners') }}</p>
 
       <div v-if="canSplit" class="acts">
-        <v-btn v-if="data.partners.length" color="primary" variant="flat" :prepend-icon="ICON.payroll" :disabled="data.left < UNIT" @click="splitting = true">{{ t('split.button') }}</v-btn>
+        <v-btn v-if="data.partners.length" color="primary" variant="flat" :prepend-icon="ICON.payroll" :disabled="!shareable" @click="splitting = true">{{ t('split.button') }}</v-btn>
         <v-btn :color="data.partners.length ? undefined : 'primary'" :variant="data.partners.length ? 'outlined' : 'flat'" :prepend-icon="ICON.customer" @click="naming = true">{{ t('split.partners') }}</v-btn>
       </div>
 
@@ -30,7 +30,7 @@
           <span><b>{{ shortDate(s.split_on) }}</b> · {{ s.split_no }}<template v-if="s.status === 'VOID'"> · {{ t('split.voided') }}: {{ s.void_reason }}</template></span>
           <v-btn v-if="canSplit && s.status === 'ACTIVE'" size="small" variant="text" color="error" :prepend-icon="ICON.void" @click="voiding = s">{{ t('common.void') }}</v-btn>
         </div>
-        <div v-for="l in s.lines" :key="l.id" class="line part"><span>{{ l.partner.name }} · {{ percent(l.share_bp) }}<small>{{ l.account.name }}</small></span><span class="num">{{ kip(l.amount) }}</span></div>
+        <div v-for="l in s.lines" :key="l.id" class="line part"><span>{{ l.partner.name }} · {{ percent(l.share_bp) }}</span><span class="num">{{ kip(l.amount) }}</span></div>
         <p v-if="s.note" class="text-muted note">{{ s.note }}</p>
       </section>
     </template>
@@ -49,7 +49,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useApiError } from '@/composables/useApiError';
 import { kip, shortDate } from '@/utils/format';
 import { ICON } from '@/utils/icons';
-import { UNIT, percent, shareOf } from '@/utils/split';
+import { percent, shareOf } from '@/utils/split';
 import ErrorState from '@/components/ErrorState.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
 import PartnersDialog from './PartnersDialog.vue';
@@ -62,6 +62,8 @@ const auth = useAuthStore();
 const toMessage = useApiError();
 const canSplit = computed(() => auth.can('money.adjust'));
 const data = ref(null);
+// everyone gets at least 1,000 kip out of what is left
+const shareable = computed(() => data.value.partners.every((p) => shareOf(data.value.left, p.share_bp) > 0));
 const error = ref('');
 const splitting = ref(false);
 const naming = ref(false);

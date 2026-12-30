@@ -2,6 +2,7 @@
 const { models, sequelize, loginAs, userWithRole, api } = require('./helpers');
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { Op } = require('sequelize');
 
 after(() => sequelize.close());
 
@@ -25,7 +26,7 @@ describe('monthly split between investors', () => {
   };
   const split = (amount, shares, extra = {}) => admin.post('/profit-splits', {
     period: MAY, split_on: '2024-06-01', amount,
-    lines: partners.map((p, i) => ({ partner_id: p.id, money_account_id: cash.id, expected_amount: shares[i] })), ...extra,
+    lines: partners.map((p, i) => ({ partner_id: p.id, expected_amount: shares[i] })), ...extra,
   });
 
   before(async () => {
@@ -80,7 +81,7 @@ describe('monthly split between investors', () => {
     assert.deepEqual(partners.map((p) => p.share_bp), [6000, 4000]);
   });
 
-  test('a split pays whole thousands from the accounts and is not an expense', async () => {
+  test('a split pays whole thousands from the accounts and is not an expense', () => alone(async () => {
     const had = await balance(cash);
     const profit = async () => (await admin.get('/reports/profit?date_from=2024-05-01&date_to=2024-05-31')).body;
     const profitBefore = await profit();
@@ -100,25 +101,41 @@ describe('monthly split between investors', () => {
     assert.deepEqual(await profit(), profitBefore);
     const again = await split(3425500, [2055000, 1370000]);
     assert.equal(again.body.error.code, 'SPLIT_OVER');
-  });
+  }));
 
-  test('an account without enough money refuses the whole split', async () => {
+  // The other test files leave accounts behind: park them so only these two hold money
+  const alone = async (fn) => {
+    const others = await models.MoneyAccount.findAll({ where: { is_active: true, id: { [Op.notIn]: [cash.id, bank.id] } } });
+    const ids = others.map((a) => a.id);
+    await models.MoneyAccount.update({ is_active: false }, { where: { id: ids } });
+    try { await fn(); } finally { await models.MoneyAccount.update({ is_active: true }, { where: { id: ids } }); }
+  };
+  const june = (amount, shares) => ({ period: JUNE, split_on: '2024-06-30', amount, lines: partners.map((p, i) => ({ partner_id: p.id, expected_amount: shares[i] })) });
+
+  test('no account is asked for: cash goes first, then the bank; void puts each back', () => alone(async () => {
+    // leave 700,000 in cash and 300,000 in the bank for a 1,000,000 split
     const had = await balance(cash);
-    const res = await admin.post('/profit-splits', {
-      period: JUNE, split_on: '2024-06-30', amount: 1000000,
-      lines: [{ partner_id: partners[0].id, money_account_id: cash.id, expected_amount: 600000 }, { partner_id: partners[1].id, money_account_id: bank.id, expected_amount: 400000 }],
-    });
-    assert.deepEqual([res.status, res.body.error.code], [409, 'INSUFFICIENT_FUNDS']);
-    assert.equal(await balance(cash), had);
-    assert.equal((await month(JUNE)).split, 0);
-  });
+    await admin.post('/money/adjustments', { source: 'ADJUST', money_account_id: cash.id, amount: 700000 - had, note: 'ທົດສອບ' });
+    await admin.post('/money/adjustments', { source: 'OPENING', money_account_id: bank.id, amount: 299000, note: 'ທົດສອບ' });
+    const short = await admin.post('/profit-splits', june(1000000, [600000, 400000]));
+    assert.deepEqual([short.status, short.body.error.code, short.body.error.details.balance], [409, 'SPLIT_NO_MONEY', 999000]);
+    assert.deepEqual([await balance(cash), await balance(bank), (await month(JUNE)).split], [700000, 299000, 0]);
+    await admin.post('/money/adjustments', { source: 'ADJUST', money_account_id: bank.id, amount: 1000, note: 'ທົດສອບ' });
+    const res = await admin.post('/profit-splits', june(1000000, [600000, 400000]));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual([await balance(cash), await balance(bank)], [0, 0]);
+    const moves = await models.MoneyMovement.findAll({ where: { ref_table: 'profit_splits', ref_id: res.body.id }, order: [['id', 'ASC']] });
+    assert.deepEqual(moves.map((x) => [x.money_account_id, x.amount]), [[cash.id, -600000], [cash.id, -100000], [bank.id, -300000]]);
+    assert.equal((await admin.post(`/profit-splits/${res.body.id}/void`, { reason: 'x' })).status, 200);
+    assert.deepEqual([await balance(cash), await balance(bank)], [700000, 300000]);
+  }));
 
-  test('two splits at the same time: one wins', async () => {
-    const body = { period: JUNE, split_on: '2024-06-30', amount: 1000000, lines: [{ partner_id: partners[0].id, money_account_id: cash.id, expected_amount: 600000 }, { partner_id: partners[1].id, money_account_id: cash.id, expected_amount: 400000 }] };
+  test('two splits at the same time: one wins', () => alone(async () => {
+    const body = { period: JUNE, split_on: '2024-06-30', amount: 1000000, lines: [{ partner_id: partners[0].id, expected_amount: 600000 }, { partner_id: partners[1].id, expected_amount: 400000 }] };
     const both = await Promise.all([admin.post('/profit-splits', body), admin.post('/profit-splits', body)]);
     assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
     assert.equal((await month(JUNE)).left, 0);
-  });
+  }));
 
   test('void gives the money back once; the shares used stay on the split', async () => {
     const had = await balance(cash);
@@ -135,7 +152,7 @@ describe('monthly split between investors', () => {
   });
 
   test('dates and rights', async () => {
-    const one = (extra) => admin.post('/profit-splits', { period: MAY, split_on: '2024-06-01', amount: 100000, lines: [{ partner_id: partners[0].id, money_account_id: cash.id, expected_amount: 100000 }], ...extra });
+    const one = (extra) => admin.post('/profit-splits', { period: MAY, split_on: '2024-06-01', amount: 100000, lines: [{ partner_id: partners[0].id, expected_amount: 100000 }], ...extra });
     assert.equal((await one({ split_on: '2024-04-30' })).body.error.code, 'SPLIT_BEFORE_MONTH');
     assert.equal((await one({ split_on: '2999-01-01' })).body.error.code, 'FUTURE_DATE');
     assert.equal((await one({ amount: 999 })).status, 400);

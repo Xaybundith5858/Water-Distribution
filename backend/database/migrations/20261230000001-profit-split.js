@@ -3,7 +3,8 @@
 // is shared by their percentages. A debt collected later belongs to the month it is collected in.
 // Taking a share is not an expense: the money leaves an account (money_movements source SPLIT) and profit stays as it is.
 // - partners: who shares and how much (share_bp of 10000); past splits keep the share they used in their lines.
-// - profit_splits + profit_split_lines: one split of a month, one line per partner and the account it was paid from.
+// - profit_splits + profit_split_lines: one split of a month, one line per partner. Which accounts the
+//   money left is in money_movements (cash first, then bank: nobody picks an account).
 const { TS, OPT } = require('../sql-helpers');
 
 const SOURCES = "'PAYMENT','EXPENSE','TRANSFER','ADVANCE','PAYROLL','DEBT','OPENING','ADJUST','DEPOSIT'";
@@ -49,11 +50,9 @@ module.exports = {
       partner_id INT UNSIGNED NOT NULL,
       share_bp INT UNSIGNED NOT NULL,
       amount BIGINT NOT NULL,
-      money_account_id INT UNSIGNED NOT NULL,
       UNIQUE KEY uq_split_partner (split_id, partner_id),
       CONSTRAINT fk_sl_split FOREIGN KEY (split_id) REFERENCES profit_splits(id) ON DELETE CASCADE,
       CONSTRAINT fk_sl_partner FOREIGN KEY (partner_id) REFERENCES partners(id),
-      CONSTRAINT fk_sl_account FOREIGN KEY (money_account_id) REFERENCES money_accounts(id),
       CONSTRAINT ck_sl_amount CHECK (amount > 0)
     ) ${OPT}`);
   },
