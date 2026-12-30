@@ -28,6 +28,16 @@ export default {
     collect: 'Money collected', received: 'Received this month', receivedSub: 'Includes old debts and tank deposits', owing: 'This month\'s bills not paid yet', owingSub: 'Counted as sold, but the money is not in',
     accounts: 'Money in the accounts', now: '(now)',
   },
+  split: {
+    title: 'Split between investors', collected: 'Collected this month', collectedSub: 'Only money received · a debt counts in the month it is paid',
+    deposits: 'Tank deposits', depositsSub: "Customers' money, paid back when tanks return", available: 'Can be split', short: 'Nothing to split this month',
+    done: 'Already split', left: 'Left to split', overdone: 'Split too much', overdoneSub: "This month's records changed after the split · check them, or void and split again",
+    noPartners: 'Add the investors and their percentages first', button: 'Split money', partners: 'Investors', partnersSub: 'The percentages must add up to 100%', partnersSaved: 'Investors saved',
+    name: 'Name', share: 'Share', addPartner: 'Add person', remove: 'Remove {name}', sum: 'Total {n}',
+    dialogSub: 'Money of {month}', washUnpaid: 'Wash pay of {n} kip is unpaid · pay it before splitting', monthOpen: 'The month is not over · expenses added after the split would make it too much',
+    amount: 'Amount to split', amountHint: 'Up to {n} kip · enter less to keep some in hand', rest: 'Rounded down to 1,000 kip · {n} kip stays in the account', tooSmall: 'Too little · each person must get at least 1,000 kip',
+    on: 'Split on', confirm: 'Split {n} kip', saved: 'Split {n} kip · {no}', voided: 'Void', voidTitle: 'Void split {no}',
+  },
   simple: { payWash: 'Pay washing', washer: 'Pay whom', noWasher: 'No washer yet · add one in Settings → Staff', washedHow: 'Tanks washed (from the notebook)', washedMore: 'More tanks washed (blank if none)', priorUnpaid: '{n} tanks still unpaid', lastPaid: 'Last paid {date} · {tanks} tanks · {n} kip', noRate: 'No wash rate per tank yet · set it in Settings → Shop details', unpaidChanged: 'The unpaid amount changed · check the figures, then pay', washKept: 'The tanks are recorded but not paid yet · press pay again, no need to retype the number', home: 'Home', sell: 'Sell water', deliver: 'Deliver', receive: 'Receive money', customers: 'Customers', soldToday: 'Sold today', receivedToday: 'Received today', owed: 'Customers still owe', otherMenus: 'Other menus', turnOn: 'Simple view', turnOff: 'Show all menus', who: 'Who is buying', howMany: 'How many tanks', howPaid: 'How they pay', less: 'One less', plus: 'One more', fix: 'Change' },
   nav: {
     dashboard: 'Overview',
@@ -368,6 +378,7 @@ export default {
     ROLE_LOCKED: 'Administrator permissions cannot be changed',
     USERNAME_TAKEN: 'This username is already taken', SELF_CHANGE: 'You cannot change your own role or disable yourself', LAST_ADMIN: 'At least one active ADMIN is required',
     DUPLICATE: 'This code or name already exists',
+    SPLIT_OVER: "This month's money changed and does not cover the split · check the figures", AMOUNT_CHANGED: 'The figures changed · check again before saving', SHARES_NOT_FULL: 'The shares must add up to 100%', PARTNER_TWICE: 'This name is already there', NO_PARTNERS: 'No investors yet', SPLIT_BEFORE_MONTH: 'The date is before the month being split', SPLIT_TOO_SMALL: 'Each person must get at least 1,000 kip',
     INSUFFICIENT_FUNDS: 'Not enough money in this account (has {balance} kip)',
     INSUFFICIENT_STOCK: 'Not enough stock (has {stock})',
     TRUCK_SHORT: 'Only {left} full tanks are left on the truck', NOT_DRIVER: 'This employee is not ticked Can drive', VEHICLE_BUSY: 'This truck is still on run {run_no} · close that run first', DRIVER_BUSY: 'This driver is still on run {run_no} · close that run first', CUSTOMER_ON_RUN: '{name} is still waiting on run {run_no}',
@@ -452,7 +463,7 @@ export default {
     voidTransfer: 'Void {no}',
     emptyTitle: 'No money accounts', emptyBody: 'Add a cash account per person and their bank accounts in Settings',
     type: { CASH: 'Cash', BANK: 'Bank' },
-    source: { PAYMENT: 'Payment', EXPENSE: 'Expense', TRANSFER: 'Hand-over', ADVANCE: 'Advance', PAYROLL: 'Payroll', DEBT: 'Debt', OPENING: 'Opening', ADJUST: 'Adjust' },
+    source: { PAYMENT: 'Payment', EXPENSE: 'Expense', TRANSFER: 'Hand-over', ADVANCE: 'Advance', PAYROLL: 'Payroll', DEBT: 'Debt', OPENING: 'Opening', ADJUST: 'Adjust', DEPOSIT: 'Deposit refund', SPLIT: 'Investor split' },
   },
   expenses: {
     descriptionOptional: 'Description (optional)',

@@ -95,7 +95,7 @@ module.exports = (sequelize) => {
     moved_at: { type: DataTypes.DATE, allowNull: false },
     money_account_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     amount: money(),
-    source: enumOf('PAYMENT', 'EXPENSE', 'TRANSFER', 'ADVANCE', 'PAYROLL', 'DEBT', 'OPENING', 'ADJUST'),
+    source: enumOf('PAYMENT', 'EXPENSE', 'TRANSFER', 'ADVANCE', 'PAYROLL', 'DEBT', 'OPENING', 'ADJUST', 'DEPOSIT', 'SPLIT'),
     ref_table: DataTypes.STRING(40),
     ref_id: DataTypes.BIGINT.UNSIGNED,
     note: DataTypes.STRING(255),
@@ -111,6 +111,43 @@ module.exports = (sequelize) => {
     note: DataTypes.STRING(255),
     counted_by: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   }, { tableName: 'cash_counts', ...createdOnly });
+
+  // Investors and the monthly split of the money collected (profitSplitService)
+  const Partner = sequelize.define('Partner', {
+    name: { type: DataTypes.STRING(120), allowNull: false },
+    share_bp: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    is_active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+  }, { tableName: 'partners' });
+
+  const ProfitSplit = sequelize.define('ProfitSplit', {
+    split_no: { type: DataTypes.STRING(20), allowNull: false, unique: true },
+    period: { type: DataTypes.CHAR(7), allowNull: false },
+    split_on: { type: DataTypes.DATEONLY, allowNull: false },
+    collected: money(),
+    deposits: money(),
+    expenses: money(),
+    total: money(),
+    status,
+    void_reason: DataTypes.STRING(255),
+    voided_at: DataTypes.DATE,
+    voided_by: DataTypes.INTEGER.UNSIGNED,
+    note: DataTypes.STRING(255),
+    created_by: userId,
+  }, { tableName: 'profit_splits' });
+
+  const ProfitSplitLine = sequelize.define('ProfitSplitLine', {
+    split_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    partner_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    share_bp: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+    amount: money(),
+    money_account_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  }, { tableName: 'profit_split_lines', timestamps: false });
+
+  ProfitSplit.associate = (m) => ProfitSplit.hasMany(m.ProfitSplitLine, { foreignKey: 'split_id', as: 'lines' });
+  ProfitSplitLine.associate = (m) => {
+    ProfitSplitLine.belongsTo(m.Partner, { foreignKey: 'partner_id', as: 'partner' });
+    ProfitSplitLine.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
+  };
 
   Payroll.associate = (m) => {
     Payroll.belongsTo(m.Employee, { foreignKey: 'employee_id', as: 'employee' });
@@ -137,5 +174,5 @@ module.exports = (sequelize) => {
   MoneyMovement.associate = (m) => MoneyMovement.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
   CashCount.associate = (m) => CashCount.belongsTo(m.MoneyAccount, { foreignKey: 'money_account_id', as: 'account' });
 
-  return { Payroll, SalaryAdvance, Debt, DebtTransaction, Expense, MoneyTransfer, MoneyMovement, CashCount };
+  return { Payroll, SalaryAdvance, Debt, DebtTransaction, Expense, MoneyTransfer, MoneyMovement, CashCount, Partner, ProfitSplit, ProfitSplitLine };
 };

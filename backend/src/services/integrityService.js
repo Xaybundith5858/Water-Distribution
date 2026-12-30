@@ -70,6 +70,14 @@ const CHECKS = {
         FROM payrolls p) x
      WHERE (x.status = 'PAID' AND (x.expensed <> x.gross OR x.advances <> x.advance_deducted OR x.taken_back <> x.advance_deducted OR (x.paid > 0 AND x.paid % 1000 <> 0)))
         OR (x.status <> 'PAID' AND (x.expensed <> 0 OR x.advances <> 0 OR x.taken_back <> 0))`,
+  // A split of the month's money moved out exactly its lines; a voided one came back
+  profit_splits: `
+    SELECT * FROM (
+      SELECT s.id, s.split_no, s.status, s.total,
+             COALESCE((SELECT SUM(l.amount) FROM profit_split_lines l WHERE l.split_id = s.id), 0) AS line_sum,
+             COALESCE((SELECT SUM(mm.amount) FROM money_movements mm WHERE mm.ref_table = 'profit_splits' AND mm.ref_id = s.id), 0) AS net
+        FROM profit_splits s) x
+     WHERE x.line_sum <> x.total OR x.net <> IF(x.status = 'ACTIVE', -x.total, 0)`,
   // Each advance moved its money out once; a voided one came back
   advance_money: `
     SELECT a.id, a.status, a.amount, COALESCE(SUM(mm.amount), 0) AS net

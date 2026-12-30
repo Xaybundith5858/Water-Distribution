@@ -8,7 +8,7 @@
     </div>
 
     <ErrorState v-if="error" :message="error" @retry="load" />
-    <v-card v-else-if="loading || !data" class="sheet"><v-skeleton-loader type="list-item-two-line@3" /></v-card>
+    <v-card v-else-if="!data" class="sheet"><v-skeleton-loader type="list-item-two-line@3" /></v-card>
     <template v-else>
       <v-card class="sheet">
         <div class="line"><span>{{ t('month.sold') }}<small>{{ t('reports.billsN', { n: qty(data.profit.bills) }) }}</small></span><b class="num">{{ kip(data.profit.revenue) }}</b></div>
@@ -24,6 +24,8 @@
         <div class="line"><span>{{ t('month.owing') }}<small>{{ t('month.owingSub') }}</small></span><b class="num" :class="{ warn: data.sales.totals.owing > 0 }">{{ kip(data.sales.totals.owing) }}</b></div>
       </v-card>
 
+      <SplitCard :period="month" :wash-unpaid="data.washUnpaid" @changed="load" />
+
       <v-card v-if="data.money" class="sheet">
         <h2>{{ t('month.accounts') }} <small>{{ t('month.now') }}</small></h2>
         <div v-for="a in data.money.accounts" :key="a.id" class="line"><span>{{ a.name }}</span><span class="num">{{ kip(a.balance) }}</span></div>
@@ -35,7 +37,7 @@
 
 <script setup>
 // One month on one page for the owner: sold - spent = profit, what is still owed, and the money there is now.
-// Read only; the same figures as the reports, nothing is worked out here.
+// The same figures as the reports, nothing is worked out here; the investors' split is its own card.
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
@@ -45,6 +47,7 @@ import { kip, monthISO, qty, todayISO } from '@/utils/format';
 import ErrorState from '@/components/ErrorState.vue';
 import MonthField from '@/components/MonthField.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import SplitCard from '@/components/money/SplitCard.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -52,13 +55,14 @@ const toMessage = useApiError();
 const thisMonth = monthISO();
 const month = ref(thisMonth);
 const data = ref(null);
-const loading = ref(false);
 const error = ref('');
 
 function step(n) {
   const [y, m] = month.value.split('-').map(Number);
   month.value = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 }
+
+watch(month, () => { data.value = null; });
 
 let seq = 0;
 async function load() {
@@ -67,7 +71,6 @@ async function load() {
   const from = `${month.value}-01`;
   const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
   const today = todayISO();
-  loading.value = true;
   error.value = '';
   try {
     const [profit, sales, money, wash] = await Promise.all([
@@ -80,8 +83,6 @@ async function load() {
     data.value = { profit, sales, money, washUnpaid: (wash?.people || []).reduce((s, p) => s + Number(p.amount), 0) };
   } catch (err) {
     if (mine === seq) error.value = toMessage(err);
-  } finally {
-    if (mine === seq) loading.value = false;
   }
 }
 watch(month, load, { immediate: true });

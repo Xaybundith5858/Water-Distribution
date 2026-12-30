@@ -119,6 +119,7 @@ erDiagram
 - **production_lines** (2026-11-10) `batch_id, employee_id NULL (นับแยกคน), customer_id NULL (= ถังโรงงาน), qty` ล้างถังของใคร กี่ถัง ใครล้าง; ผลรวม = qty_washed, ถังโรงงาน = plant_qty
 - **customers.tanks_ready** (2026-11-10) ถังสาขาที่ล้างแล้ว รอมารับ (cache ของ pool AGENT_FULL); รอล้าง = tanks_stored − tanks_ready
 - **wash_payments** (2026-11-10) `payment_no WP-, employee_id, paid_at, up_to, qty_x100, amount, money_account_id, status, void_*` จ่ายค่าล้างตามที่ล้าง; `production_workers.wash_payment_id` บอกว่าแถวไหนจ่ายแล้ว, `expenses.wash_payment_id` รายจ่าย WASH ของการจ่ายนั้น; (2026-12-11) `carry_in`/`carry_out` จ่ายเป็นพันกีบ: เงินออก = amount + carry_in − carry_out, `carry_out` < 1,000 ยกไปครั้งหน้าของคนนั้น; `payrolls.carry_in`/`carry_out` (2026-12-11) แบบเดียวกัน เศษต่อคนรวมทั้งสองตาราง
+- **partners / profit_splits / profit_split_lines** (2026-12-30) ผู้ลงทุน (`share_bp` รวม 10000) และการแบ่งเงินรายเดือน `split_no PS-, period, split_on, collected, deposits, expenses, total, status, void_*`; แต่ละบรรทัดเก็บ % ที่ใช้ตอนนั้น + บัญชีที่จ่าย; เงินออก `money_movements.source = 'SPLIT'` ไม่ใช่รายจ่าย
 - **production_workers** `batch_id, employee_id, share_qty_x100 INT, wage_amount BIGINT, wash_payment_id NULL`
   - แบ่งเท่ากันตามคนในทีม เศษให้คนแรก (สมมติฐาน รอ B5)
 - **stock_movements** `moved_at, product_id, type ENUM('PURCHASE','SALE','PRODUCE_USE','ADJUST','DAMAGE'), qty (+/−), ref_table, ref_id, note`

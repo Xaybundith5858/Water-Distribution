@@ -11,6 +11,7 @@ const company = require('../controllers/companyController');
 const stock = require('../controllers/stockController');
 const delivery = require('../controllers/deliveryController');
 const payroll = require('../controllers/payrollController');
+const splits = require('../controllers/profitSplitController');
 const tankStock = require('../controllers/tankStockController');
 
 const router = Router();
@@ -117,6 +118,11 @@ router.get('/reports/sales-summary', can('reports.view'), reports.salesSummary);
 router.get('/reports/receivables', can('reports.view'), reports.receivables);
 router.get('/reports/agent-statement', can('reports.view'), reports.agentStatement);
 router.get('/reports/profit', can('reports.profit'), reports.profit);
+// The investors' monthly split: seen with the profit, done by whoever may take money out by hand
+router.get('/profit-splits', can('reports.profit'), splits.month);
+router.post('/profit-splits', can('money.adjust'), splits.create);
+router.post('/profit-splits/:id/void', can('money.adjust'), splits.voidSplit);
+router.put('/profit-splits/partners', can('money.adjust'), splits.setPartners);
 router.get('/reports/tanks', can('reports.view'), reports.tanks);
 
 // Shop details and plant-wide settings

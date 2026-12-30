@@ -33,6 +33,7 @@ const EMPTY = [
   'stock_movements',
   'salary_advances', 'payrolls',
   'debt_transactions', 'debts',
+  'profit_split_lines', 'profit_splits',
   'cash_counts', 'money_transfers', 'expenses', 'money_movements',
   'customer_prices', 'customers',
   'money_accounts', 'vehicles', 'suppliers', 'employees',
