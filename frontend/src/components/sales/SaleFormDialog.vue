@@ -74,6 +74,12 @@
         <v-btn variant="text" prepend-icon="mdi-plus" size="small" class="mt-1" @click="addItem">{{ t('sales.addItem') }}</v-btn>
         </template>
 
+        <!-- the bill is dated before this customer's own price starts: the common price would be used without a word -->
+        <v-alert v-for="p in priceNotYet" :key="p.product_id" type="warning" density="compact" class="mt-3">
+          <b>{{ t('sales.priceNotYet', { name: customerName, own: kip(p.own), from: shortDate(p.from) }) }}</b>
+          <span class="d-block">{{ t('sales.priceNotYetSub', { date: shortDate(form.sale_date), used: kip(p.used) }) }}</span>
+        </v-alert>
+
         <!-- Server-computed preview: prices and free tanks come from the API, never typed here -->
         <div v-if="!brief || quote || quoteError" class="quote">
           <div v-if="quoting" class="text-muted">{{ t('common.loading') }}</div>
@@ -350,6 +356,32 @@ async function loadAgentNow(id) {
   }
 }
 watch(() => form.customer_id, () => { agentNow.value = null; });
+
+// The customer's own prices with their start dates. A bill dated before the first one is priced at the product's
+// common price (server rule): said here when the two differ, so a back-dated bill is not wrong unnoticed.
+const ownPrices = ref([]);
+const canPrices = useAuthStore().can('customers.view');
+let priceAsk = 0;
+watch([() => form.customer_id, () => props.modelValue], async ([id, open]) => {
+  const ask = ++priceAsk;
+  ownPrices.value = [];
+  if (!id || !open || !canPrices) return;
+  try {
+    const res = await api(`/customers/${id}/prices`);
+    if (ask === priceAsk) ownPrices.value = res.data;
+  } catch {
+    // a hint only: the unit price in the preview is still the server's
+  }
+}, { immediate: true });
+const priceNotYet = computed(() => {
+  if (!form.sale_date) return [];
+  return [...new Set(form.items.map((i) => i.product_id))].flatMap((id) => {
+    const starts = ownPrices.value.filter((p) => p.product_id === id).sort((a, b) => a.effective_from.localeCompare(b.effective_from));
+    const used = products.items.value.find((p) => p.id === id)?.sale_price;
+    if (!starts.length || starts[0].effective_from <= form.sale_date || Number(starts[0].price) === Number(used)) return [];
+    return [{ product_id: id, own: starts[0].price, from: starts[0].effective_from, used }];
+  });
+});
 let firstQty = null;
 function setQtyRef(el, i) { if (i === 0) firstQty = el; }
 

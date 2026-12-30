@@ -12,7 +12,7 @@ export default {
     locked: 'Too many wrong passwords. Wait 15 minutes and try again.',
     network: 'Cannot reach the server, please try again',
   },
-  repeat: { saleTitle: 'Already billed on {date}', payTitle: 'Already paid on {date}', saleAsk: 'Is this the same bill? If so, do not save it again.', payAsk: 'Is this the same money? If so, do not save it again.', saleOk: 'New bill · save', payOk: 'New payment · save', back: 'Go back', savedAt: 'saved {at}', more: 'and {n} more' },
+  repeat: { laterTitle: 'There is a bill with a later date', laterAsk: 'Does that bill already include the tanks of {date}? If so, do not save this one.', laterOk: 'Not included · save', saleTitle: 'Already billed on {date}', payTitle: 'Already paid on {date}', saleAsk: 'Is this the same bill? If so, do not save it again.', payAsk: 'Is this the same money? If so, do not save it again.', saleOk: 'New bill · save', payOk: 'New payment · save', back: 'Go back', savedAt: 'saved {at}', more: 'and {n} more' },
   simple: { payWash: 'Pay washing', washer: 'Pay whom', noWasher: 'No washer yet · add one in Settings → Staff', washedHow: 'Tanks washed (from the notebook)', washedMore: 'More tanks washed (blank if none)', priorUnpaid: '{n} tanks still unpaid', lastPaid: 'Last paid {date} · {tanks} tanks · {n} kip', noRate: 'No wash rate per tank yet · set it in Settings → Shop details', unpaidChanged: 'The unpaid amount changed · check the figures, then pay', washKept: 'The tanks are recorded but not paid yet · press pay again, no need to retype the number', home: 'Home', sell: 'Sell water', deliver: 'Deliver', receive: 'Receive money', customers: 'Customers', soldToday: 'Sold today', receivedToday: 'Received today', owed: 'Customers still owe', otherMenus: 'Other menus', turnOn: 'Simple view', turnOff: 'Show all menus', who: 'Who is buying', howMany: 'How many tanks', howPaid: 'How they pay', less: 'One less', plus: 'One more', fix: 'Change' },
   nav: {
     dashboard: 'Overview',
@@ -377,7 +377,8 @@ export default {
   pay: { full: 'Pay in full', part: 'Pay part', fullHint: 'Equals the bill total · set by the system', leftAfter: '{amount} kip still owed', confirmTitle: 'Confirm part payment', confirmDebtTitle: 'Confirm payment', confirmAsk: 'Check the figures once more. Are they right?', confirmOk: 'Correct, save', back: 'Go back', taken: 'Taken now', stillOwed: 'Still owed', payAll: 'Pay all {amount}', debtAfter: '{amount} kip owed after this', debtCleared: 'Debt fully paid' },
   method: { CASH: 'Cash', TRANSFER: 'Transfer / QR' },
   void: { hint: 'The document stays on record marked void. Please give a reason.', reason: 'Reason', confirm: 'Void' },
-  sales: { billFree: '{n} free', quoting: 'Working out the price, wait a moment and save again',
+  sales: {
+    priceNotYet: '{name}\'s price of {own} kip starts {from}', priceNotYetSub: 'A bill dated {date} uses the common price, {used} kip · if that is wrong, add a price that starts earlier in Customers → Prices', billFree: '{n} free', quoting: 'Working out the price, wait a moment and save again',
     quoteHint: 'Pick a customer and a product to see prices and the total here', quoteHintQty: 'Enter the quantity to see prices and the total here', subtitle: 'Agent pickups, weekend delivery and village sales',
     new: 'New sale', tabList: 'Sales', tabBonus: 'Free tanks', owingNow: 'Owes {n} kip now', tanksHeldNow: 'Holds {n} plant tanks',
     customer: 'Customer', shift: 'Shift', channel: 'Channel', items: 'Items', product: 'Product',
