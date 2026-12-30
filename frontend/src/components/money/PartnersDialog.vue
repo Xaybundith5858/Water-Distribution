@@ -47,8 +47,8 @@ const rows = ref([]);
 const saving = ref(false);
 const error = ref('');
 let key = 0;
-// The percentage is never guessed: the investors agreed on it, the system does not know it
-const blank = () => ({ key: ++key, id: null, name: '', pct: '' });
+// First setup: two investors with half each (owner, 2026-12-30); only the names are left to type
+const blank = (pct = '') => ({ key: ++key, id: null, name: '', pct });
 const sum = computed(() => rows.value.reduce((s, r) => s + (toBp(r.pct) || 0), 0));
 const check = useFormCheck(() => ({
   ...Object.fromEntries(rows.value.flatMap((r, i) => [
@@ -60,7 +60,7 @@ const check = useFormCheck(() => ({
 
 watch(() => props.modelValue, (open) => {
   if (!open) return;
-  rows.value = props.partners.length ? props.partners.map((p) => ({ key: ++key, id: p.id, name: p.name, pct: String(p.share_bp / 100) })) : [blank(), blank()];
+  rows.value = props.partners.length ? props.partners.map((p) => ({ key: ++key, id: p.id, name: p.name, pct: String(p.share_bp / 100) })) : [blank('50'), blank('50')];
   error.value = '';
   check.reset();
 });
