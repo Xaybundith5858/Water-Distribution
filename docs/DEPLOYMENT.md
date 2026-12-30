@@ -89,7 +89,7 @@ npm run user -- disable pop                                  # ปิดบั�
 ```
 npm run db:backup                         # ใน backend
 git pull
-cd backend && npm ci --omit=dev && npm run db:migrate && npm run db:seed
+cd backend && npm ci && npm run db:migrate && npm run db:seed && npm prune --omit=dev   # sequelize-cli อยู่ใน devDependencies
 cd ../frontend && npm ci && npm run build
 # รีสตาร์ต server
 npm run check:integrity                   # ใน backend
@@ -181,6 +181,12 @@ npm run check:integrity                   # ใน backend
 - โค้ดที่ `/opt/water-plant` เป็น git checkout ของ `main` (repo public ตั้งแต่ 2026-12-13): อัปเดตตามข้อ 6 (`git pull` + build frontend บน server: ลองแล้ว build 12 วินาที RAM ~515 MB); โฟลเดอร์ก่อนเปลี่ยนเป็น git อยู่ที่ `/opt/water-plant.old` ลบได้เมื่อใช้งานปกติแล้ว; `.env` สร้างบน server รหัสสุ่ม (`chmod 600`), MySQL user `water` เฉพาะฐาน `water_plant`
 - ข้อมูลตั้งต้นจาก `water_plant_deploy-20261213-115800.sql.gz` integrity 16/0; admin ใช้รหัสเดิมของเครื่องพัฒนาจนกว่าเจ้าของจะ `npm run user -- reset admin`
 - สำรอง cron 21:00 ลง `/opt/water-plant/backups` (log `/var/log/water-plant-backup.log`)
+
+### เว็บทดลอง (2026-12-30)
+- `https://trial.118-27-151-17.sslip.io` แถบส้ม ທົດລອງ ทุกหน้า; โค้ด `/opt/water-plant-trial` (branch `simple-mode`), PM2 `water-plant-trial` port 3211, ฐาน `water_plant_trial` (สำเนาของตัวจริง 2026-12-30), MySQL user `water_trial` เข้าฐานจริงไม่ได้; ไม่มี cron สำรอง (ข้อมูลทิ้งได้); Caddyfile เดิมอยู่ที่ `/etc/caddy/Caddyfile.before-trial`
+- แถบมาจาก `frontend/.env.production.local` (`VITE_TRIAL=1`) ในโฟลเดอร์ทดลองเท่านั้น ห้ามใส่ในตัวจริง
+- รุ่นใหม่ขึ้นตัวทดลองก่อนเสมอ: ใน `/opt/water-plant-trial` `git pull` → `cd backend && npm ci && npm run db:migrate` → `cd ../frontend && npm ci && npm run build` → `pm2 restart water-plant-trial`; เจ้าของพอใจแล้วค่อย merge เข้า `main` และทำข้อ 6 กับตัวจริง
+- คัดลอกข้อมูลจริงมาใหม่ (ทับของทดลองทั้งหมด): ใน `/opt/water-plant/backend` `npm run db:backup` แล้วใน `/opt/water-plant-trial/backend` `node scripts/restore-db.js <ไฟล์> --into water_plant_trial --confirm-overwrite water_plant_trial` → `npm run db:migrate` → restart ตัวทดลอง
 
 ## 10. ยังไม่มีในระบบ (ตามที่เจ้าของเลือก)
 - หนี้ที่โรงงานติดคนอื่น: ลงเป็นรายจ่ายเมื่อจ่าย

@@ -68,6 +68,10 @@ if (trial) document.title = `[TRIAL] ${document.title}`;
   font-weight: 600;
   white-space: nowrap;
 }
+/* the login page fills the window by itself: start it under the bar */
+.trial-bar ~ .login-page {
+  padding-top: 28px;
+}
 @media print {
   .trial-bar.v-system-bar { display: none; }
 }
