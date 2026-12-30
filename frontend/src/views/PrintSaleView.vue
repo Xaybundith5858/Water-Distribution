@@ -43,7 +43,7 @@
         <div class="row"><span>{{ t('ux.slipTanksHeld') }}</span><span>{{ qty(sale.customer.tanks_held) }} {{ t('common.tanks') }}</span></div>
       </template>
       <!-- an agent's own tanks still left at the plant (now), so they know what they can take next time -->
-      <div v-if="sale.status !== 'VOID' && sale.customer.category === 'AGENT' && sale.customer.tanks_stored != null" class="row"><span>{{ t('ux.slipStored') }}</span><span>{{ qty(sale.customer.tanks_stored) }} {{ t('common.tanks') }}</span></div>
+      <div v-if="sale.status !== 'VOID' && sale.customer.category === 'AGENT' && sale.customer.tanks_stored != null && !(simple.on && sale.customer.tanks_stored < 0)" class="row"><span>{{ t('ux.slipStored') }}</span><span>{{ qty(sale.customer.tanks_stored) }} {{ t('common.tanks') }}</span></div>
       <div v-if="sale.customer.balance_due > sale.balance_due" class="row"><span>{{ t('print.owingAfter', { date: shortDate(todayISO()) }) }}</span><span>{{ kip(sale.customer.balance_due) }}</span></div>
       <div class="rule" />
 
@@ -60,6 +60,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
+import { useSimpleStore } from '@/stores/simple';
 import { useApiError } from '@/composables/useApiError';
 import { kip, phoneText, qty, shortDate, shortDateTime, todayISO } from '@/utils/format';
 
@@ -77,6 +78,7 @@ const paidBy = computed(() => {
   return methods.map((m) => t(`method.${m}`)).join(' + ');
 });
 
+const simple = useSimpleStore(); // no negative agent tanks on a slip
 const print = () => window.print();
 
 function back() {

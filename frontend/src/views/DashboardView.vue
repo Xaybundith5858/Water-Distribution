@@ -190,7 +190,7 @@
             <span class="prep-sub text-muted">{{ prep.usual ? t('prep.usualSub', { n: prep.usual.days }) : t('prep.noUsual') }}</span>
           </div>
         </div>
-        <div v-if="prep.agents_stored.length" class="prep-agents">
+        <div v-if="prep.agents_stored.length && !simple.on" class="prep-agents">
           <span class="text-muted">{{ t('prep.agentsStored') }}</span>
           <span v-for="a in agentsShown" :key="a.id" class="prep-agent" :class="{ bad: a.stored < 0 }">
             {{ a.name }} <b class="num" :class="{ neg: a.stored < 0 }">{{ qty(a.stored) }}</b>
@@ -335,6 +335,7 @@ import { tapTip } from '@/utils/tapTip';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useSimpleStore } from '@/stores/simple';
 import { useDisplay } from 'vuetify';
 import { api } from '@/api/http';
 import { pageMemory } from '@/composables/useList';
@@ -355,6 +356,7 @@ import { addDays, kip, qty, shortDate, tankShare, todayISO } from '@/utils/forma
 const { t, locale } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
+const simple = useSimpleStore(); // leaves out agents' tanks at the plant
 const toMessage = useApiError();
 const { xs } = useDisplay();
 const chartsOpen = ref(false);

@@ -249,14 +249,16 @@ import { addDays, kip, laoHour, qty, shareTanks, shortDate, todayISO, req } from
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
+import { useSimpleStore } from '@/stores/simple';
 import TankIntakesTab from '@/components/stock/TankIntakesTab.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const simple = useSimpleStore();
 const { xs } = useDisplay();
 const tabItems = computed(() => [
   { value: 'batches', title: t('production.tabBatches') },
-  { value: 'intakes', title: t('intake.tab') },
+  { value: 'intakes', title: t('intake.tab'), show: !simple.on }, // the simple view leaves out agents' tanks
   { value: 'reconcile', title: t('production.tabReconcile') },
 ]);
 const notify = useNotifyStore();
@@ -270,7 +272,7 @@ const route = useRoute();
 const recFree = computed(() => rec.days.reduce((n, d) => n + (d.tanks_free || 0), 0));
 // ?tab=intakes from the dashboard; ?tab=compare is a second name for the reconcile tab (its title reads ທຽບ)
 const tabAsked = route.query.tab === 'compare' ? 'reconcile' : route.query.tab;
-const tab = ref(['batches', 'intakes', 'reconcile'].includes(tabAsked) ? tabAsked : 'batches');
+const tab = ref(['batches', 'intakes', 'reconcile'].includes(tabAsked) && !(simple.on && tabAsked === 'intakes') ? tabAsked : 'batches');
 const router = useRouter();
 // wash pay lives on the payroll page only (owner, 2026-12-11): an old ?tab=wages link goes there
 if (route.query.tab === 'wages' && auth.can('payroll.manage')) router.replace({ name: 'payroll' });

@@ -6,11 +6,11 @@
       <button v-if="auth.can('sales.create')" type="button" class="job main" @click="saleOpen = true">
         <v-icon icon="mdi-water-plus-outline" size="34" /><span>{{ t('simple.sell') }}</span>
       </button>
-      <router-link v-if="auth.can('delivery.view')" :to="{ name: 'delivery' }" class="job">
-        <v-icon icon="mdi-truck-delivery-outline" size="34" /><span>{{ t('simple.deliver') }}</span>
-      </router-link>
       <button v-if="auth.can('payments.create')" type="button" class="job" @click="payOpen = true">
         <v-icon icon="mdi-cash-check" size="34" /><span>{{ t('simple.receive') }}</span>
+      </button>
+      <button v-if="auth.can('payroll.manage') && auth.can('production.manage')" type="button" class="job" @click="washOpen = true">
+        <v-icon icon="mdi-account-cash-outline" size="34" /><span>{{ t('simple.payWash') }}</span>
       </button>
       <router-link v-if="auth.can('customers.view')" :to="{ name: 'customers' }" class="job">
         <v-icon icon="mdi-account-group-outline" size="34" /><span>{{ t('simple.customers') }}</span>
@@ -28,6 +28,7 @@
 
     <SaleFormDialog v-model="saleOpen" @saved="onSale" />
     <PaymentFormDialog v-model="payOpen" @saved="onPaid" />
+    <QuickWashPay v-model="washOpen" />
   </div>
 </template>
 
@@ -42,6 +43,7 @@ import { bonusCapped } from '@/utils/bonusCapped';
 import { kip, todayISO } from '@/utils/format';
 import ErrorState from '@/components/ErrorState.vue';
 import SaleFormDialog from '@/components/sales/SaleFormDialog.vue';
+import QuickWashPay from '@/components/payroll/QuickWashPay.vue';
 import PaymentFormDialog from '@/components/payments/PaymentFormDialog.vue';
 
 const { t } = useI18n();
@@ -51,6 +53,7 @@ const toMessage = useApiError();
 
 const saleOpen = ref(false);
 const payOpen = ref(false);
+const washOpen = ref(false);
 const money = ref(null); // null for roles that do not see money
 const error = ref('');
 

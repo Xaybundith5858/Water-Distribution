@@ -12,7 +12,7 @@ export default {
     locked: 'Too many wrong passwords. Wait 15 minutes and try again.',
     network: 'Cannot reach the server, please try again',
   },
-  simple: { home: 'Home', sell: 'Sell water', deliver: 'Deliver', receive: 'Receive money', customers: 'Customers', soldToday: 'Sold today', receivedToday: 'Received today', owed: 'Customers still owe', otherMenus: 'Other menus', turnOn: 'Simple view', turnOff: 'Show all menus', who: 'Who is buying', howMany: 'How many tanks', howPaid: 'How they pay', less: 'One less', plus: 'One more', fix: 'Change' },
+  simple: { payWash: 'Pay washing', washer: 'Pay whom', noWasher: 'No washer yet · add one in Settings → Staff', washedHow: 'Tanks washed (from the notebook)', washedMore: 'More tanks washed (blank if none)', priorUnpaid: '{n} tanks still unpaid', lastPaid: 'Last paid {date} · {tanks} tanks · {n} kip', noRate: 'No wash rate per tank yet · set it in Settings → Shop details', unpaidChanged: 'The unpaid amount changed · check the figures, then pay', washKept: 'The tanks are recorded but not paid yet · press pay again, no need to retype the number', home: 'Home', sell: 'Sell water', deliver: 'Deliver', receive: 'Receive money', customers: 'Customers', soldToday: 'Sold today', receivedToday: 'Received today', owed: 'Customers still owe', otherMenus: 'Other menus', turnOn: 'Simple view', turnOff: 'Show all menus', who: 'Who is buying', howMany: 'How many tanks', howPaid: 'How they pay', less: 'One less', plus: 'One more', fix: 'Change' },
   nav: {
     dashboard: 'Overview',
     sales: 'Sales',

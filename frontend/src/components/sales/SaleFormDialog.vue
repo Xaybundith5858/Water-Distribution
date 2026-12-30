@@ -35,13 +35,13 @@
         <SalePin v-if="canPin && customer && customer.category !== 'AGENT' && customer.code !== 'C0000'" :customer="customer" />
 
         <!-- Agents: their tanks at the plant as soon as the agent is picked; the washed ones fill the quantity -->
-        <div v-if="agentNow" class="agent-now">
+        <div v-if="agentNow && (!hideTanks || agentNow.stored > 0)" class="agent-now">
           <v-icon icon="mdi-warehouse" size="18" />
           <div>
             <b>{{ t('intake.agentNow', { name: agentNow.name, stored: qty(agentNow.stored), ready: qty(agentNow.ready), wait: qty(agentNow.wait) }) }}</b>
             <span v-if="agentNow.filled" class="d-block text-muted">{{ t('intake.agentFilled', { n: qty(agentNow.filled) }) }}</span>
-            <span v-else-if="agentNow.stored <= 0" class="d-block text-warning">{{ t('intake.agentNoneStored') }}</span>
-            <span v-else-if="agentNow.ready <= 0" class="d-block text-warning">{{ t('intake.agentNoneReady') }}</span>
+            <span v-else-if="!hideTanks && agentNow.stored <= 0" class="d-block text-warning">{{ t('intake.agentNoneStored') }}</span>
+            <span v-else-if="!hideTanks && agentNow.ready <= 0" class="d-block text-warning">{{ t('intake.agentNoneReady') }}</span>
           </div>
         </div>
         <div v-if="!brief && customer && customer.category !== 'AGENT'" class="mb-2">
@@ -91,7 +91,7 @@
               </span>
             </div>
             <!-- Fewer of their tanks washed than this bill takes: the wash is recorded first (the server checks the same) -->
-            <div v-if="quote.stored && quote.stored.after >= 0 && unwashedShort > 0" class="stored-missing">
+            <div v-if="!hideTanks && quote.stored && quote.stored.after >= 0 && unwashedShort > 0" class="stored-missing">
               <v-icon icon="mdi-water-sync" size="18" />
               <span class="grow">
                 <b>{{ t('intake.saleWashFirst', { name: customerName, ready: Math.max(0, quote.stored.ready), take: quote.stored.take }) }}</b>
@@ -100,7 +100,7 @@
               <v-btn v-if="canIntake" size="small" variant="flat" color="warning" prepend-icon="mdi-water-sync" @click="goWash">{{ t('intake.washBtn') }}</v-btn>
             </div>
             <!-- More taken than the drop-offs recorded: say it plainly and let the drop-off be recorded from here -->
-            <div v-else-if="quote.stored && quote.stored.after < 0" class="stored-missing">
+            <div v-else-if="!hideTanks && quote.stored && quote.stored.after < 0" class="stored-missing">
               <v-icon icon="mdi-warehouse" size="18" />
               <span class="grow">
                 <b>{{ t('intake.saleMissing', { name: customerName, n: -quote.stored.after }) }}</b>
@@ -373,6 +373,7 @@ function onOpen(open) {
   const draft = props.resume ? takeDraft() : null;
   Object.assign(form, blank(), { customer_id: props.customerId });
   dateOpen.value = false;
+  tanksRefused.value = false;
   more.value = !!draft; // a draft may carry values from the full form
   payMode.value = customer.value && customer.value.category !== 'AGENT' ? 'CASH' : 'LATER';
   Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
@@ -417,6 +418,10 @@ watch(payNow, (on) => {
 // once opened it stays open for this bill, so nothing typed there is ever out of sight.
 const simple = useSimpleStore();
 const more = ref(false);
+// Agents' own tanks at the plant are not recorded by someone on the simple view, so what is missing there is not
+// brought up, until the server refuses a bill for it (tank counting is on): then the way to put it right shows.
+const tanksRefused = ref(false);
+const hideTanks = computed(() => simple.on && !tanksRefused.value);
 const dateOpen = ref(false);
 const briefProduct = computed(() => products.items.value.find((p) => p.id === form.items[0]?.product_id));
 const brief = computed(() => simple.on && !more.value && form.items.length === 1 && !!briefProduct.value);
@@ -537,6 +542,7 @@ async function save() {
     emit('saved', sale);
     emit('update:modelValue', false);
   } catch (err) {
+    if (String(err.code).startsWith('AGENT_TANKS_')) tanksRefused.value = true;
     error.value = toMessage(err);
   } finally {
     saving.value = false;

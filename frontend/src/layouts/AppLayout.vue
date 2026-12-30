@@ -114,9 +114,9 @@ const visibleGroups = computed(() =>
   })).filter((g) => g.items.length),
 );
 
-// Simple view: home and the four daily pages stay in sight, the rest opens under "other menus"
+// Simple view: home and the daily pages stay in sight, the rest opens under "other menus"
 const simple = useSimpleStore();
-const DAILY = ['sales', 'delivery', 'payments', 'customers'];
+const DAILY = ['sales', 'payments', 'customers'];
 const shownGroups = computed(() => {
   if (!simple.on) return visibleGroups.value;
   const items = visibleGroups.value.flatMap((g) => g.items);
