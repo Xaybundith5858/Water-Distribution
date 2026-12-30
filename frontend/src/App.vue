@@ -1,6 +1,9 @@
 <template>
   <v-app>
-    <router-view />
+    <v-main v-if="auth.startError" class="start-error">
+      <ErrorState :message="apiError(auth.startError)" :on-retry="reload" />
+    </v-main>
+    <router-view v-else />
     <v-snackbar v-model="notify.show" :color="notify.color" :location="snackTop ? 'top' : 'bottom'" :style="{ '--snack-lift': `${snackLift}px` }" class="app-snack" :timeout="notify.color === 'error' ? 6000 : 3000">
       {{ notify.text }}
     </v-snackbar>
@@ -11,7 +14,15 @@
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocale } from 'vuetify';
+import ErrorState from '@/components/ErrorState.vue';
+import { useApiError } from '@/composables/useApiError';
+import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
+
+// The server did not answer when the page opened: nobody is known to be logged in, so no page can show yet
+const auth = useAuthStore();
+const apiError = useApiError();
+const reload = () => window.location.reload();
 
 const notify = useNotifyStore();
 // While a dialog is open the message sits just above its Cancel / Save bar when that bar reaches the bottom of the
@@ -43,6 +54,12 @@ watch(locale, (l) => { vuetifyLocale.current.value = l; }, { immediate: true });
 </script>
 
 <style>
+.start-error {
+  width: 100%;
+  max-width: 560px;
+  margin: 20vh auto 0;
+  padding: 0 var(--sp-4);
+}
 .app-snack .v-snackbar__wrapper {
   margin-bottom: calc(8px + var(--snack-lift, 0px)) !important;
 }

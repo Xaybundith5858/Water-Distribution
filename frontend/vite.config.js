@@ -7,6 +7,8 @@ import { fileURLToPath, URL } from 'node:url';
 export default defineConfig(({ mode }) => {
   const isTest = mode === 'test';
   return {
+    // own dependency cache per stack: run side by side they overwrote each other's (504 Outdated Optimize Dep, blank page)
+    cacheDir: isTest ? 'node_modules/.vite-test' : 'node_modules/.vite',
     plugins: [vue(), vuetify({ autoImport: true })],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {

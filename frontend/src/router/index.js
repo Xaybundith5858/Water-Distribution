@@ -57,6 +57,7 @@ router.afterEach((to) => {
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   await auth.restore();
+  if (auth.startError) return false; // App.vue shows the error with a retry button
   if (to.meta.public) return auth.isLoggedIn && to.name === 'login' ? { name: 'dashboard' } : true;
   if (!auth.isLoggedIn) return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
   if (to.meta.permission && !auth.can(to.meta.permission)) return { name: 'forbidden' };
