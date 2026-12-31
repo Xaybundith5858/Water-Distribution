@@ -585,7 +585,7 @@ export default {
     subtitle: 'ພະນັກງານ, ບັນຊີເງິນ, ສິນຄ້າ ແລະ ລາຍການພື້ນຖານ',
     employees: 'ພະນັກງານ', moneyAccounts: 'ບັນຊີເງິນ', products: 'ສິນຄ້າ', vehicles: 'ລົດ',
     expenseCategories: 'ໝວດລາຍຈ່າຍ', suppliers: 'ຜູ້ສະໜອງ', users: 'ຜູ້ໃຊ້ລະບົບ', roles: 'ສິດຂອງບົດບາດ', company: 'ຂໍ້ມູນຮ້ານ',
-    nickname: 'ຊື່ຫຼິ້ນ', fullName: 'ຊື່ເຕັມ', position: 'ຕຳແໜ່ງ', salary: 'ເງິນເດືອນ', isWasher: 'ຄົນລ້າງ', isDriver: 'ຂັບລົດໄດ້', positionHint: 'ເປັນຊື່ຕຳແໜ່ງເທົ່ານັ້ນ · ລ້າງ ຫຼື ຂັບລົດໄດ້ ເປີດຢູ່ປຸ່ມດ້ານລຸ່ມ',
+    nickname: 'ຊື່ຫຼິ້ນ', fullName: 'ຊື່ເຕັມ', position: 'ຕຳແໜ່ງ', salary: 'ເງິນເດືອນ', isWasher: 'ຄົນລ້າງ', isDriver: 'ຂັບລົດໄດ້', positionHint: 'ເລືອກຄົນຂັບ ລະບົບເປີດ ຂັບລົດໄດ້ ໃຫ້ · ເຮັດຫຼາຍໜ້າທີ່ ເປີດປຸ່ມດ້ານລຸ່ມເພີ່ມໄດ້',
     accountType: 'ປະເພດ', holder: 'ຜູ້ຖື', bankName: 'ທະນາຄານ', accountNo: 'ເລກບັນຊີ',
     kind: 'ຊະນິດ', unit: 'ຫົວໜ່ວຍ', salePrice: 'ລາຄາຕັ້ງຕົ້ນ', salePriceHint: 'ໃຊ້ເມື່ອລູກຄ້າບໍ່ມີລາຄາສະເພາະ',
     minStock: 'ສິນຄ້າຂັ້ນຕ່ຳ', sellable: 'ຂາຍໄດ້', trackStock: 'ນັບສາງ', stock: 'ຄົງເຫຼືອ', plate: 'ທະບຽນລົດ',

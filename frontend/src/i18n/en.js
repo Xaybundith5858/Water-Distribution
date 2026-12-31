@@ -584,7 +584,7 @@ export default {
     subtitle: 'Staff, money accounts, products and lists',
     employees: 'Staff', moneyAccounts: 'Money accounts', products: 'Products', vehicles: 'Vehicles',
     expenseCategories: 'Expense categories', suppliers: 'Suppliers', users: 'Users', roles: 'Role permissions', company: 'Shop details',
-    nickname: 'Nickname', fullName: 'Full name', position: 'Position', salary: 'Monthly salary', isWasher: 'Washer', isDriver: 'Can drive', positionHint: 'A title only · washing and driving are switched on below',
+    nickname: 'Nickname', fullName: 'Full name', position: 'Position', salary: 'Monthly salary', isWasher: 'Washer', isDriver: 'Can drive', positionHint: 'Picking a driver position switches on driving · for more than one job, switch on more below',
     accountType: 'Type', holder: 'Held by', bankName: 'Bank', accountNo: 'Account no.',
     kind: 'Kind', unit: 'Unit', salePrice: 'Default price', salePriceHint: 'Used when the customer has no own price',
     minStock: 'Minimum stock', sellable: 'Sellable', trackStock: 'Track stock', stock: 'In stock', plate: 'Plate no.',

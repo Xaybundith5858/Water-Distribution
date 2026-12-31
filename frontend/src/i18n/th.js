@@ -585,7 +585,7 @@ export default {
     subtitle: 'พนักงาน บัญชีเงิน สินค้า และรายการพื้นฐาน',
     employees: 'พนักงาน', moneyAccounts: 'บัญชีเงิน', products: 'สินค้า', vehicles: 'รถ',
     expenseCategories: 'หมวดรายจ่าย', suppliers: 'ผู้ขาย', users: 'ผู้ใช้ระบบ', roles: 'สิทธิ์ของบทบาท', company: 'ข้อมูลร้าน',
-    nickname: 'ชื่อเล่น', fullName: 'ชื่อเต็ม', position: 'ตำแหน่ง', salary: 'เงินเดือน', isWasher: 'คนล้าง', isDriver: 'ขับรถได้', positionHint: 'เป็นชื่อตำแหน่งเท่านั้น · ล้างหรือขับรถได้ เปิดที่ปุ่มด้านล่าง',
+    nickname: 'ชื่อเล่น', fullName: 'ชื่อเต็ม', position: 'ตำแหน่ง', salary: 'เงินเดือน', isWasher: 'คนล้าง', isDriver: 'ขับรถได้', positionHint: 'เลือกคนขับ ระบบเปิด ขับรถได้ ให้ · ทำหลายหน้าที่ เปิดปุ่มด้านล่างเพิ่มได้',
     accountType: 'ประเภท', holder: 'ผู้ถือ', bankName: 'ธนาคาร', accountNo: 'เลขบัญชี',
     kind: 'ชนิด', unit: 'หน่วย', salePrice: 'ราคาตั้งต้น', salePriceHint: 'ใช้เมื่อลูกค้าไม่มีราคาเฉพาะ',
     minStock: 'สต็อกขั้นต่ำ', sellable: 'ขายได้', trackStock: 'นับสต็อก', stock: 'คงเหลือ', plate: 'ทะเบียนรถ',

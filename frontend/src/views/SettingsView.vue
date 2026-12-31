@@ -66,6 +66,18 @@ const router = useRouter();
 const employees = useLookup('employees');
 const positions = useLookup('list-items', '&list_key=POSITION');
 const LIST_KEYS = ['POSITION', 'SKIP_REASON'];
+// Picking a driver's position switches "can drive" on; the switch is still the user's to change. Positions are an
+// editable list with no code, so the name decides. Moving on to another position undoes only what this switched on.
+const isDriverPosition = (id) => /ຂັບ|ขับ|driv/i.test(positions.items.value.find((p) => p.id === id)?.name ?? '');
+let autoDriver = null; // the open form whose switch was turned on here
+function onPosition(id, form) {
+  if (isDriverPosition(id)) {
+    if (!form.is_driver) { form.is_driver = true; autoDriver = form; }
+  } else if (autoDriver === form) {
+    form.is_driver = false;
+    autoDriver = null;
+  }
+}
 
 const kinds = ['FILL', 'WATER', 'CAP', 'MATERIAL', 'TANK'];
 const ALL = [
@@ -76,7 +88,7 @@ const ALL = [
       { key: 'nickname', label: 'settings.nickname', column: true, required: true },
       { key: 'full_name', label: 'settings.fullName', column: true },
       { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
-      { key: 'position_id', label: 'settings.position', hint: 'settings.positionHint', options: () => positions.items.value.map((p) => ({ value: p.id, title: p.name })) },
+      { key: 'position_id', label: 'settings.position', hint: 'settings.positionHint', options: () => positions.items.value.map((p) => ({ value: p.id, title: p.name })), onPick: onPosition },
       { key: 'position_name', label: 'settings.position', column: true, display: true },
       ...(auth.can('payroll.manage') ? [{ key: 'monthly_salary', label: 'settings.salary', type: 'lak', column: true, blankZero: true }] : []),
       { key: 'is_washer', label: 'settings.isWasher', type: 'bool', column: true },
