@@ -32,7 +32,7 @@
 
       <ReportSection :title="t('reports.byCustomer')" :sub="t('reports.customersN', { n: qty(data.customers.length) })" class="r-gap">
         <template v-if="cust.more.value" #actions>
-          <v-btn variant="text" size="small" @click="cust.all.value = !cust.all.value">{{ cust.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
+          <ShowAllButton v-model="cust.all.value" :count="data.customers.length" />
         </template>
         <v-table v-card-table density="compact">
           <thead>
@@ -73,7 +73,7 @@
 
       <ReportSection :title="t('reports.byDay')" class="r-gap">
         <template v-if="days.more.value" #actions>
-          <v-btn variant="text" size="small" @click="days.all.value = !days.all.value">{{ days.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.days.length) }) }}</v-btn>
+          <ShowAllButton v-model="days.all.value" :count="data.days.length" />
         </template>
         <v-table v-card-table density="compact">
           <thead>
@@ -115,6 +115,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import RangeBar from './RangeBar.vue';
 import ReportSection from './ReportSection.vue';
+import ShowAllButton from './ShowAllButton.vue';
 import BarChart from './BarChart.vue';
 import ShareList from './ShareList.vue';
 import { presets } from './period';

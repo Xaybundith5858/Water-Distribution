@@ -22,7 +22,7 @@
       <ReportSection v-if="!data.customers.length"><EmptyState icon="mdi-water-outline" :title="t('tankReport.empty')" /></ReportSection>
       <ReportSection v-else :title="t('reports.byCustomer')" :sub="t('reports.customersN', { n: qty(data.customers.length) })">
         <template #actions>
-          <v-btn v-if="lim.more.value" variant="text" size="small" class="no-print" @click="lim.all.value = !lim.all.value">{{ lim.all.value ? t('common.showLess') : t('common.showAll', { n: qty(rows.length) }) }}</v-btn>
+          <ShowAllButton v-if="lim.more.value" v-model="lim.all.value" :count="rows.length" />
           <v-text-field v-model="search" :placeholder="t('common.search')" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search no-print" />
         </template>
         <v-table v-card-table density="compact">
@@ -76,6 +76,7 @@ import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import ReportSection from './ReportSection.vue';
+import ShowAllButton from './ShowAllButton.vue';
 import { fullRange, useLimit, useSort } from './reportTools';
 import { ICON } from '@/utils/icons';
 import RangeBar from './RangeBar.vue';

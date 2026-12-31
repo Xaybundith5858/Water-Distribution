@@ -19,7 +19,7 @@
       <div class="r-two">
         <ReportSection :title="t('reports.byCustomer')" :sub="t('reports.customersN', { n: qty(data.customers.length) })">
           <template v-if="lim.more.value" #actions>
-            <v-btn variant="text" size="small" @click="lim.all.value = !lim.all.value">{{ lim.all.value ? t('common.showLess') : t('common.showAll', { n: qty(data.customers.length) }) }}</v-btn>
+            <ShowAllButton v-model="lim.all.value" :count="data.customers.length" />
           </template>
           <v-table v-card-table density="comfortable" class="debtor-cards">
             <thead>
@@ -80,6 +80,7 @@ import KpiCard from '@/components/KpiCard.vue';
 import RowAction from '@/components/RowAction.vue';
 import { useAuthStore } from '@/stores/auth';
 import ReportSection from './ReportSection.vue';
+import ShowAllButton from './ShowAllButton.vue';
 import ShareList from './ShareList.vue';
 import { useReport } from './useReport';
 import { useLimit, useSort } from './reportTools';
