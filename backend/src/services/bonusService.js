@@ -1,7 +1,7 @@
 // Monthly free tanks for agents: entitled = charged FILL tanks of the previous month x bonus rate.
 // Fractions round up (docs/REQUIREMENTS.md B1, owner confirmed 2026-11-07).
 const { Op, QueryTypes } = require('sequelize');
-const { BonusPeriod, Customer, sequelize } = require('../models');
+const { AuditLog, BonusPeriod, Customer, sequelize } = require('../models');
 const { bonusEntitlement } = require('../utils/money');
 const v = require('../utils/validate');
 const AppError = require('../utils/AppError');
@@ -58,10 +58,18 @@ async function periodForSale(customer, saleDate, transaction, { create, ctx }) {
   return created;
 }
 
+// Was this month's figure last typed in by hand (setManual)? Only setManual logs a note; working the month out
+// again writes a newer entry without one. The row alone cannot tell: the screen sends no base tanks, so its base
+// is 0, the same as a month worked out before any bill existed.
+async function setByHand(rowId, transaction) {
+  const last = await AuditLog.findOne({ where: { table_name: 'bonus_periods', record_id: rowId }, order: [['id', 'DESC']], transaction });
+  return !!last?.after_json?.note;
+}
+
 // A bill dated in month M was added or voided after month M+1's free tanks were worked out from M:
 // work M+1 out again in the same transaction (owner 2026-12-13, AUDIT_REPORT item 1).
-// delta = the charged FILL tanks this bill adds (+) or takes away (-). A month whose base no longer matches
-// the bills before this change was set by hand (go-live opening) or by an older rule: it is left as it is.
+// delta = the charged FILL tanks this bill adds (+) or takes away (-). A month set by hand (go-live opening), or
+// whose base no longer matches the bills before this change (an older rule), is left as it is.
 // When the agent already took more free tanks than the new entitlement, the entitlement stops at what was
 // taken (tanks handed over cannot be taken back) and the caller is told, so the owner can settle it.
 async function recheckNextMonth(customer, saleDate, delta, t, ctx) {
@@ -70,7 +78,7 @@ async function recheckNextMonth(customer, saleDate, delta, t, ctx) {
   const row = await BonusPeriod.findOne({ where: { customer_id: customer.id, period: nextPeriod(base) }, transaction: t, lock: t.LOCK.UPDATE });
   if (!row) return null;
   const baseQty = await chargedFillTanks(customer.id, base, t);
-  if (row.base_qty !== baseQty - delta) return null;
+  if (row.base_qty !== baseQty - delta || await setByHand(row.id, t)) return null;
   const entitled = bonusEntitlement(baseQty, row.bonus_bp);
   const kept = Math.max(entitled, row.used_qty);
   const before = row.get({ plain: true });

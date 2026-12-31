@@ -83,6 +83,27 @@ describe('go-live rules', () => {
     assert.deepEqual([p.base_qty, p.entitled_qty], [3914, 470]);
   });
 
+  // The screen sends no base tanks, so the row's base is 0, the same as a month with no bills yet
+  test('1. a month set by hand on the screen (no base tanks) is left alone by late bills and voids', async () => {
+    const other = (await admin.post('/master/customers', { name: 'ສາຂາ ມືຕັ້ງ (ໜ້າຈໍ)', category: 'AGENT', bonus_bp: 1200 })).body;
+    await admin.post(`/customers/${other.id}/prices`, { product_id: fill.id, price: 4000, effective_from: day(LAST_MONTH, 1) });
+    const row = async () => {
+      const p = await models.BonusPeriod.findOne({ where: { customer_id: other.id, period: THIS_MONTH } });
+      return [p.base_qty, p.entitled_qty];
+    };
+    assert.equal((await admin.post('/bonus-periods/manual', { customer_id: other.id, period: THIS_MONTH, entitled_qty: 622, note: 'ຈາກປຶ້ມ' })).status, 200);
+    const late = await admin.post('/sales', { shift: 'MORNING', channel: 'AGENT', customer_id: other.id, sale_date: day(LAST_MONTH, 28), items: [{ product_id: fill.id, qty: 90 }] });
+    assert.equal(late.status, 201, JSON.stringify(late.body));
+    assert.deepEqual(await row(), [0, 622]);
+    assert.equal((await admin.post(`/sales/${late.body.id}/void`, { reason: 'ບັນທຶກຜິດ' })).status, 200);
+    assert.deepEqual(await row(), [0, 622]);
+    // the calculate button is the way back to the rule: from then on late bills count again
+    assert.equal((await admin.post('/bonus-periods/generate', { period: THIS_MONTH })).status, 200);
+    assert.deepEqual(await row(), [0, 0]);
+    assert.equal((await admin.post('/sales', { shift: 'MORNING', channel: 'AGENT', customer_id: other.id, sale_date: day(LAST_MONTH, 28), items: [{ product_id: fill.id, qty: 100 }] })).status, 201);
+    assert.deepEqual(await row(), [100, 12]);
+  });
+
   test('2. opening balances and hand adjustments: OWNER and ADMIN only', async () => {
     const office403 = await office.post('/money/adjustments', { source: 'OPENING', money_account_id: cash.id, amount: 100000, note: 'x' });
     assert.equal(office403.status, 403);
