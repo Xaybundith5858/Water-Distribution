@@ -227,6 +227,42 @@ describe('plant tanks and deposit', () => {
     assert.equal((await staff.get('/company')).body.tank_deposit_amount, 50000);
   });
 
+  test('the type changes only with no bills and nothing left in tanks or deposit', async () => {
+    const setType = (c, category, more = {}) => admin.patch(`/master/customers/${c.id}`, { category, ...more });
+    // never billed, nothing held: both ways, with the rate sent along
+    const free = (await admin.post('/master/customers', { name: 'ປ່ຽນປະເພດ (lt)', category: 'RETAIL' })).body;
+    assert.equal(free.has_bills, false);
+    const agent = await setType(free, 'AGENT', { bonus_bp: 1200 });
+    assert.deepEqual([agent.status, agent.body.category, agent.body.bonus_bp], [200, 'AGENT', 1200]);
+    // an agent's tanks waiting at the plant would be lost to a customer
+    const intake = await admin.post('/tank-intakes', { intake_date: '2025-03-12', customer_id: free.id, qty: 5 });
+    assert.equal(intake.status, 201, JSON.stringify(intake.body));
+    const waiting = await setType(free, 'RETAIL', { bonus_bp: 0 });
+    assert.deepEqual([waiting.status, waiting.body.error.code, waiting.body.error.details.tanks_stored], [409, 'CUSTOMER_HAS_TANKS', 5]);
+
+    // opening tanks and deposit, no bill yet
+    const held = (await admin.post('/master/customers', { name: 'ມີຕຸກ ປ່ຽນປະເພດ (lt)', category: 'RETAIL', deposit_required: true, opening_tanks: 5 })).body;
+    const refused = await setType(held, 'AGENT', { name: 'ບໍ່ບັນທຶກ' });
+    assert.deepEqual([refused.status, refused.body.error.code], [409, 'CUSTOMER_HAS_TANKS']);
+    const same = (await admin.get(`/master/customers/${held.id}`)).body;
+    assert.deepEqual([same.name, same.category, same.tanks_held], [held.name, 'RETAIL', 5]);
+    // other edits, with the type sent unchanged, still save
+    assert.equal((await setType(held, 'RETAIL', { note: 'x' })).status, 200);
+    // the deposit alone is enough to refuse; at 0 and 0 it goes through
+    await admin.post(`/customers/${held.id}/tanks/adjust`, { tanks_held: 0, deposit_balance: 1000, note: 'x' });
+    assert.equal((await setType(held, 'AGENT')).body.error.code, 'CUSTOMER_HAS_TANKS');
+    assert.equal((await admin.post(`/customers/${held.id}/tanks/adjust`, { tanks_held: 0, deposit_balance: 0, note: 'x' })).status, 200);
+    assert.equal((await setType(held, 'AGENT')).status, 200);
+
+    // billed once: refused, and the list says so before anyone tries
+    const sale = await models.Sale.findOne({ include: [{ model: models.Customer, as: 'customer', where: { category: 'RETAIL' } }] });
+    const billed = (await admin.get(`/master/customers/${sale.customer_id}`)).body;
+    assert.equal(billed.has_bills, true);
+    assert.equal((await setType(billed, 'AGENT')).body.error.code, 'CUSTOMER_HAS_SALES');
+    const listed = (await admin.get('/master/customers?limit=200&active=all')).body.data;
+    assert.deepEqual([billed.id, free.id].map((id) => listed.find((c) => c.id === id)?.has_bills), [true, false]);
+  });
+
   test('deposit amount is a whole kip', async () => {
     for (const bad of [-1, 1.5, '5e4']) assert.equal((await admin.patch('/settings/company', { tank_deposit_amount: bad })).status, 400);
   });

@@ -93,7 +93,20 @@
                 :error-messages="check.msg(f.key)"
                 :autofocus="f.key === firstTyped"
               />
-              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :hint="f.hint ? t(f.hint) : ''" :persistent-hint="!!f.hint" :class="{ 'span-2': f.wide, 'has-hint': f.hint }" :error-messages="check.msg(f.key)" />
+              <!-- a choice that can no longer change: readable, with the reason under it -->
+              <v-select
+                v-else-if="f.options && lockReason(f)"
+                :model-value="form[f.key]"
+                :items="optionsOf(f)"
+                :label="t(f.label)"
+                readonly
+                prepend-inner-icon="mdi-lock-outline"
+                menu-icon=""
+                :hint="lockReason(f)"
+                persistent-hint
+                :class="['readonly-field', 'has-hint', { 'span-2': f.wide }]"
+              />
+              <v-select v-else-if="f.options" v-model="form[f.key]" :items="optionsOf(f)" :label="label(f)" :disabled="f.createOnly && !!editing" :hint="f.hint ? t(f.hint) : ''" :persistent-hint="!!f.hint" :class="{ 'span-2': f.wide, 'has-hint': f.hint }" :error-messages="check.msg(f.key)" @update:model-value="f.onPick?.($event, form, editing)" />
               <v-text-field
                 v-else
                 v-model="form[f.key]"
@@ -146,6 +159,7 @@ import KipField from '@/components/KipField.vue';
 
 // fields: [{ key, label, type: text|lak|int|bp|bool, options?: [{value,title}] | (t)=>[], required?, column?, filter?,
 //           createOnly?, wide?, hint?, display? (table only, never sent), blankZero?, hidden? (sent, not drawn),
+//           locked?(row, t) => why an option field cannot change any more (edit only), onPick?(value, form, row),
 //           readonly? (shown in the form, never sent: system codes), format?(item, t) for the table cell,
 //           type 'phone': optional phone number checked for digits,
 //           rule?(value, form) => problem for a check of the parent's own (useFormCheck problem format),
@@ -226,6 +240,7 @@ const headers = computed(() => mobileKeep([
 ], [...(props.mobileKeys || columns.value.slice(0, 2).map((c) => c.key)), 'is_active']));
 
 const optionsOf = (f) => (typeof f.options === 'function' ? f.options(t) : f.options);
+const lockReason = (f) => (editing.value && f.locked ? f.locked(editing.value, t) : '') || '';
 const labelOf = (f, v) => optionsOf(f).find((o) => o.value === v)?.title ?? v;
 const label = (f) => `${t(f.label)}${f.required ? ' *' : ''}`;
 

@@ -136,7 +136,11 @@ const fields = [
   { key: 'name', label: 'master.name', column: true, required: true, phoneSub: (c) => c.code,
     // tablets: the hidden code, type and place columns as one small line under the name
     tabletSub: (c, tr) => [c.code, c.category === 'AGENT' ? tr('customers.agent') : '', [c.village, c.district].filter(Boolean).join(', ')].filter(Boolean).join(' · ') },
-  { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL', tabletHide: true },
+  { key: 'category', label: 'customers.category', options: categoryOptions, column: true, filter: true, required: true, default: 'RETAIL', tabletHide: true,
+    // the server refuses both cases too (CUSTOMER_HAS_SALES, CUSTOMER_HAS_TANKS)
+    locked: (c, tr) => (c.has_bills ? tr('customers.typeHasBills') : c.tanks_held || c.deposit_balance || c.tanks_stored || c.tanks_ready ? tr('customers.typeHasTanks') : ''),
+    // a customer made an agent starts at the usual 12% (the form holds percent); an agent made a customer has no rate
+    onPick: (v, form, c) => { if (c) form.bonus_bp = v !== 'AGENT' ? 0 : (c.category === 'AGENT' ? c.bonus_bp : AGENT_BONUS_BP) / 100; } },
   { key: 'phone', label: 'master.phone', column: true, type: 'phone' },
   { key: 'village_id', type: 'slot', label: 'places.village' },
   { key: 'place', label: 'customers.place', column: true, display: true, format: (c) => [c.village, c.district].filter(Boolean).join(', '), parts: (c) => [c.village, c.district].filter(Boolean), tabletHide: true },

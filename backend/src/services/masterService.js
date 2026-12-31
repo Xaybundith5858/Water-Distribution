@@ -48,6 +48,13 @@ const ENTITIES = {
     idFilters: ['village_id'],
     include: (mm) => [placeInclude(mm)],
     decorate: flattenPlace,
+    // has_bills: the type is fixed once there is a bill (beforeUpdate below); the form locks the field from this
+    async annotate(rows) {
+      if (!rows.length) return;
+      const sold = await m.Sale.findAll({ where: { customer_id: rows.map((r) => r.id) }, attributes: ['customer_id'], group: ['customer_id'], raw: true });
+      const ids = new Set(sold.map((s) => s.customer_id));
+      for (const r of rows) r.has_bills = ids.has(r.id);
+    },
     async check(data, t) {
       if (data.village_id) {
         const village = await m.Area.findByPk(data.village_id, { transaction: t });
@@ -75,6 +82,11 @@ const ENTITIES = {
       if (data.category && data.category !== row.category) {
         const used = await m.Sale.count({ where: { customer_id: row.id }, transaction: t });
         if (used) throw AppError.conflict('Cannot change category of a customer that already has sales', { code: 'CUSTOMER_HAS_SALES' });
+        // Agents bring their own tanks and customers hold ours: what is still out would be stranded under the other type
+        const { tanks_held, deposit_balance, tanks_stored, tanks_ready } = row;
+        if (tanks_held || deposit_balance || tanks_stored || tanks_ready) {
+          throw AppError.conflict('Settle the tanks and deposit before changing the category', { code: 'CUSTOMER_HAS_TANKS', tanks_held, deposit_balance, tanks_stored, tanks_ready });
+        }
       }
     },
   },
@@ -262,14 +274,18 @@ async function list(name, query, user, { limit, offset }) {
     where[Op.or] = e.search.map((f) => ({ [f]: { [Op.like]: `%${q}%` } }));
   }
   const result = await e.model.findAndCountAll({ where, limit, offset, order: e.order || [[e.search[0], 'ASC']], include: e.include ? e.include(m) : undefined, distinct: true });
-  return { rows: result.rows.map((r) => present(e, r, user)), count: result.count };
+  const rows = result.rows.map((r) => present(e, r, user));
+  if (e.annotate) await e.annotate(rows);
+  return { rows, count: result.count };
 }
 
 async function get(name, id, user) {
   const e = entity(name);
   const row = await e.model.findByPk(v.id(id, 'id'), { include: e.include ? e.include(m) : undefined });
   if (!row) throw AppError.notFound();
-  return present(e, row, user);
+  const data = present(e, row, user);
+  if (e.annotate) await e.annotate([data]);
+  return data;
 }
 
 // One new row inside the caller's transaction (also used by the customer import)
