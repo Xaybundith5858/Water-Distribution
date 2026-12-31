@@ -5,7 +5,10 @@
       <div class="swap-text">
         <div>{{ t('tanks.swapLine', { out: tanks.out, back: tanks.returned }) }}</div>
         <div class="text-muted held">{{ t('tanks.heldLine', { before: tanks.held_before, after: tanks.held_after }) }}</div>
+        <HeldChange :tanks="tanks" class="mt-1" />
       </div>
+      <!-- extra tanks with nothing handed back: the swap the system assumes would hide them, so one tap says "none" -->
+      <v-btn v-if="tanks.returned > 0" variant="outlined" size="small" class="no-empties" @click="noEmpties">{{ t('tanks.noEmpties') }}</v-btn>
       <v-text-field
         :model-value="editing ? (typed ?? modelValue ?? tanks.returned) : tanks.returned"
         type="number"
@@ -36,6 +39,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import HeldChange from './HeldChange.vue';
 
 // Plant tanks on a bill: how many go out, empties back and what the customer then holds (the deposit is a
 // line in the bill totals).
@@ -60,6 +64,10 @@ function set(v) {
 function startEdit() {
   typed.value = props.tanks.returned;
   editing.value = true;
+}
+function noEmpties() {
+  editing.value = true;
+  set(0);
 }
 // Back to the system's swap: nothing is sent, the server works it out again
 function useDefault() {
@@ -106,6 +114,15 @@ onBeforeUnmount(() => emit('update:invalid', false));
 }
 .back-input {
   flex: 0 0 190px;
+}
+@media (max-width: 600px) {
+  .no-empties,
+  .back-input {
+    flex: 1 1 100%;
+  }
+  .no-empties {
+    min-height: 44px;
+  }
 }
 .locked :deep(.v-field) {
   background: var(--c-bg);

@@ -33,6 +33,7 @@
               <th class="num sortable" @click="srt.by('held')">{{ t('tankReport.held') }} <v-icon :icon="srt.icon('held')" size="14" /></th>
               <th class="num sortable" @click="srt.by('out')">{{ t('tankReport.out') }} <v-icon :icon="srt.icon('out')" size="14" /></th>
               <th class="num sortable" @click="srt.by('returned')">{{ t('tankReport.returned') }} <v-icon :icon="srt.icon('returned')" size="14" /></th>
+              <th class="num sortable" @click="srt.by('net')">{{ t('tanks.heldChange') }} <v-icon :icon="srt.icon('net')" size="14" /></th>
               <th v-if="data.totals.adjusted" class="num">{{ t('tankReport.adjusted') }}</th>
               <th class="num sortable" @click="srt.by('deposit')">{{ t('tankReport.deposit') }} <v-icon :icon="srt.icon('deposit')" size="14" /></th>
               <th>{{ t('tankReport.last') }}</th>
@@ -45,11 +46,12 @@
               <td class="num strong">{{ c.held ? qty(c.held) : '' }}</td>
               <td class="num">{{ c.out ? qty(c.out) : '' }}</td>
               <td class="num">{{ c.returned ? qty(c.returned) : '' }}</td>
+              <td class="num" :class="{ more: c.net > 0 }">{{ c.net ? signed(c.net) : '' }}</td>
               <td v-if="data.totals.adjusted" class="num">{{ c.adjusted ? signed(c.adjusted) : '' }}</td>
               <td class="num">{{ c.deposit ? kip(c.deposit) : '' }}</td>
               <td class="text-muted">{{ c.last_day ? shortDate(c.last_day) : '' }}</td>
             </tr>
-            <tr v-if="!rows.length"><td :colspan="data.totals.adjusted ? 8 : 7" class="text-muted">{{ t('tankReport.noMatch') }}</td></tr>
+            <tr v-if="!rows.length"><td :colspan="data.totals.adjusted ? 9 : 8" class="text-muted">{{ t('tankReport.noMatch') }}</td></tr>
           </tbody>
           <tfoot>
             <tr>
@@ -57,6 +59,7 @@
               <td class="num">{{ qty(sum('held')) }}</td>
               <td class="num">{{ qty(sum('out')) }}</td>
               <td class="num">{{ qty(sum('returned')) }}</td>
+              <td class="num">{{ sum('net') ? signed(sum('net')) : '' }}</td>
               <td v-if="data.totals.adjusted" class="num">{{ signed(sum('adjusted')) }}</td>
               <td class="num">{{ kip(sum('deposit')) }}</td>
               <td />
@@ -90,7 +93,8 @@ const search = ref('');
 const { data, error, load } = useReport(() => (range.from && range.to ? `/reports/tanks?date_from=${range.from}&date_to=${range.to}` : null));
 
 const rows = computed(() => {
-  const list = data.value?.customers || [];
+  // net: tanks they keep more (+) or fewer (-) from the bills and returns of the range; hand-set counts stand apart
+  const list = (data.value?.customers || []).map((c) => ({ ...c, net: c.out - c.returned }));
   const s = (search.value || '').trim().toLowerCase();
   return s ? list.filter((c) => [c.name, c.code, c.village].some((x) => x && x.toLowerCase().includes(s))) : list;
 });
@@ -104,14 +108,18 @@ defineExpose({
   csv: () => ({
     name: `tanks-${range.from}_${range.to}`,
     rows: [
-      [t('sales.customer'), t('places.village'), t('tankReport.held'), t('tankReport.out'), t('tankReport.returned'), t('tankReport.adjusted'), t('tankReport.deposit'), t('tankReport.last')],
-      ...rows.value.map((c) => [`${c.name} (${c.code})`, c.village || '', c.held, c.out, c.returned, c.adjusted, c.deposit, c.last_day || '']),
+      [t('sales.customer'), t('places.village'), t('tankReport.held'), t('tankReport.out'), t('tankReport.returned'), t('tanks.heldChange'), t('tankReport.adjusted'), t('tankReport.deposit'), t('tankReport.last')],
+      ...rows.value.map((c) => [`${c.name} (${c.code})`, c.village || '', c.held, c.out, c.returned, c.net, c.adjusted, c.deposit, c.last_day || '']),
     ],
   }),
 });
 </script>
 
 <style scoped>
+.more {
+  color: var(--c-warning);
+  font-weight: 600;
+}
 .search {
   width: 220px;
 }

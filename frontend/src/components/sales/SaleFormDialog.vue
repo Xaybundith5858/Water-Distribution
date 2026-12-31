@@ -175,6 +175,8 @@
         <div v-if="brief && quote?.tanks" class="swap-brief">
           <v-icon icon="mdi-swap-horizontal" size="20" />
           <span>{{ t('tanks.swapLine', { out: quote.tanks.out, back: quote.tanks.returned }) }}</span>
+          <HeldChange :tanks="quote.tanks" />
+          <v-btn v-if="quote.tanks.returned > 0" size="small" variant="outlined" @click="form.tanks_returned = 0">{{ t('tanks.noEmpties') }}</v-btn>
           <v-btn size="small" variant="outlined" @click="more = true">{{ t('simple.fix') }}</v-btn>
         </div>
         <TankSwap v-else-if="quote" v-model="form.tanks_returned" :tanks="quote.tanks" @update:invalid="tanksBad = $event" />
@@ -228,6 +230,7 @@ import { useApiError } from '@/composables/useApiError';
 import { kip, qty, shortDate, todayISO, nowLocalInput, req, customerLabel } from '@/utils/format';
 import AgentWeekDialog from './AgentWeekDialog.vue';
 import TankSwap from './TankSwap.vue';
+import HeldChange from './HeldChange.vue';
 import SalePin from './SalePin.vue';
 import BonusRateAlert from './BonusRateAlert.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
@@ -735,6 +738,7 @@ function close() {
 }
 .swap-brief {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   margin-bottom: var(--sp-4);
@@ -742,8 +746,11 @@ function close() {
 .swap-brief .v-icon {
   color: var(--c-primary);
 }
+.swap-brief > span:not(.v-chip) {
+  flex: 1 1 200px;
+}
 .swap-brief .v-btn {
-  margin-left: auto;
+  min-height: 40px;
 }
 /* An agent's tanks at the plant, shown on pick */
 .agent-now {
