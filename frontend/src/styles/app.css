@@ -777,6 +777,39 @@ tr:hover .row-act.v-btn,
     padding: 8px 10px !important;
     break-after: avoid;
   }
+  /* dark ink: on a black-and-white printer the screen's red and grey text came out pale.
+     The reds and ambers stay coloured on a colour printer, only deeper. */
+  .reports {
+    --c-text: #000;
+    --c-navy: #000;
+    --c-text-muted: #262626;
+    --c-error: #8a1c12;
+    --c-warning: #7a3a05;
+    --c-success: #0c5a2a;
+    --c-border: #b3bac4;
+    color: #000;
+  }
+  .reports .rsec .v-table :is(th, td) {
+    color: #000;
+  }
+  .reports .rsec .v-table th {
+    color: #000 !important;
+    font-weight: 600 !important;
+  }
+  .reports .text-muted {
+    color: #262626 !important;
+  }
+  .reports .text-error {
+    color: #8a1c12 !important;
+    font-weight: 700;
+  }
+  .reports .axis span,
+  .reports .labels span {
+    color: #000 !important;
+  }
+  .r-kpis > .kpi.alert {
+    border-color: #8a1c12 !important;
+  }
   /* bars are backgrounds, which browsers leave out unless told to print them */
   .reports .bar-fill,
   .reports .track,
