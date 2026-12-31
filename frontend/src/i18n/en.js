@@ -446,7 +446,7 @@ export default {
     emptyTitle: 'No free tanks for this month', emptyBody: 'Nothing to press: worked out on the first bill of the month, for agents that have a free rate',
   },
   payments: {
-    owesItem: 'Owes {n} kip', noDebtItem: 'No debt',
+    owesItem: 'Owes {n} kip', noDebtItem: 'No debt', owingOnly: 'Only customers who owe: {n}', notOwing: 'Not among customers who owe. If they took water with no bill yet, make the sale bill first', nobodyOwes: 'Nobody owes anything now',
     subtitle: 'Money received from agents and customers',
     new: 'Receive money', owed: 'Owing in total', mode: 'Pay by', byTanks: 'Number of tanks', byAmount: 'Amount',
     owedTanks: '= {n} tanks · {price} kip each', owedTanksRest: '≈ {n} tanks + {rest} kip · {price} kip each', payAllTanks: 'Pay all {n} tanks', tanksLeft: '{n} tanks still owed ({amount} kip)', tankCount: 'Tanks paid for', tankHint: 'Amount = tanks × the customer\'s current price', tankAmount: '{n} tanks × {price} = {amount} kip',

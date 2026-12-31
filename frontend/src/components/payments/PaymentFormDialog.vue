@@ -5,7 +5,7 @@
       <v-card-text class="pt-4">
         <v-alert v-if="error" type="error" density="compact" class="mb-4">{{ error }}</v-alert>
 
-        <!-- who owes comes first, each with what they owe; customers with no debt stay pickable at the end, faded -->
+        <!-- only who owes, the largest debt first: a payment always goes to an unpaid bill -->
         <v-autocomplete
           v-model="form.customer_id"
           :items="customerItems"
@@ -14,8 +14,16 @@
           :item-props="(c) => ({ subtitle: c.balance_due > 0 ? t('payments.owesItem', { n: kip(c.balance_due) }) : t('payments.noDebtItem'), class: c.balance_due > 0 ? 'cust-owes' : 'cust-clear' })"
           :label="req(t('sales.customer'))"
           :autofocus="!customerId"
+          :loading="customers.loading.value"
+          :hint="!form.customer_id && debtors.length ? t('payments.owingOnly', { n: debtors.length }) : ''"
+          persistent-hint
           :error-messages="check.msg('customer_id')"
-        />
+          class="mb-2"
+        >
+          <template #no-data>
+            <div class="no-debtor">{{ noDebtorText }}</div>
+          </template>
+        </v-autocomplete>
 
         <div v-if="customer" class="owed">
           <span class="text-muted">{{ t('payments.owed') }}</span>
@@ -144,10 +152,19 @@ const repeat = ref(null);
 const risk = ref(null);
 const { oldDate } = useRisks();
 
-// debtors first, the largest debt on top; then everyone else by code
-const customerItems = computed(() => [...customers.items.value]
-  .sort((a, b) => (Number(b.balance_due) || 0) - (Number(a.balance_due) || 0) || String(a.code).localeCompare(String(b.code)))
+// Only customers who owe, the largest debt on top. The one the form was opened on stays listed even with no debt,
+// so the field shows a name and not a bare id.
+const debtors = computed(() => customers.items.value.filter((c) => Number(c.balance_due) > 0));
+const customerItems = computed(() => customers.items.value
+  .filter((c) => Number(c.balance_due) > 0 || c.id === form.customer_id)
+  .sort((a, b) => Number(b.balance_due) - Number(a.balance_due) || String(a.code).localeCompare(String(b.code)))
   .map((c) => ({ ...c, label: customerLabel(c) })));
+// An empty list says why: still loading, could not load, nobody owes, or this name owes nothing
+const noDebtorText = computed(() => {
+  if (customers.loading.value) return t('common.loading');
+  if (customers.error.value) return toMessage(customers.error.value);
+  return debtors.value.length ? t('payments.notOwing') : t('payments.nobodyOwes');
+});
 const customer = ref(null);
 // water tanks on each open bill (sales list API, read only); the column shows only when a bill has tanks
 const billTanks = computed(() => bills.value.some((b) => b.tanks?.total));
@@ -166,6 +183,7 @@ function onOpen(open) {
   confirming.value = false;
   form.money_account_id = accountForMethod(accountItems.value, form.method, myEmployee);
   check.reset();
+  customers.refresh(); // a bill made on another device a moment ago must be in the list too
   loadBills();
 }
 watch(() => props.modelValue, onOpen);
@@ -338,12 +356,17 @@ function close() {
 </script>
 
 <style>
-/* the picker's menu is teleported out of the dialog, so these two are not scoped */
+/* the picker's menu is teleported out of the dialog, so these are not scoped */
 .cust-owes .v-list-item-subtitle {
   color: rgb(var(--v-theme-warning));
   opacity: 1;
 }
 .cust-clear .v-list-item-title {
+  color: var(--c-text-muted);
+}
+.no-debtor {
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-sm);
   color: var(--c-text-muted);
 }
 </style>
