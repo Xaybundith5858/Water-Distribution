@@ -25,7 +25,7 @@
         </div>
 
         <v-select v-model="form.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :no-data-text="t('payments.noAccount')" :disabled="saving" :error-messages="check.msg('money_account_id')" />
-        <DateField v-model="form.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="check.msg('paid_on')" />
+        <DateField v-model="form.paid_on" warn-old :label="req(t('payroll.paidOn'))" :max="today" :error-messages="check.msg('paid_on')" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />
@@ -47,7 +47,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { useLookup } from '@/composables/useLookups';
-import { accountForMethod } from '@/utils/accounts';
+import { accountToPayFrom } from '@/utils/accounts';
 import { kip, qty, req, shareTanks, shortDate, todayISO } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
@@ -137,7 +137,7 @@ function onOpen(open) {
   if (form.employee_id) loadPerson().catch((err) => { error.value = toMessage(err); });
 }
 function pickAccount() {
-  if (!form.money_account_id) form.money_account_id = accountForMethod(accounts.items.value, 'CASH', auth.user?.employee?.id ?? null);
+  if (!form.money_account_id) form.money_account_id = accountToPayFrom(accounts.items.value, auth.user?.employee?.id ?? null);
 }
 watch(() => props.modelValue, onOpen);
 watch(() => accounts.items.value.length, () => { if (props.modelValue) pickAccount(); });

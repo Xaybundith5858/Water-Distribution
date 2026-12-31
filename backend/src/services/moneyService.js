@@ -189,7 +189,7 @@ async function createExpense(body, ctx) {
     if (!cat || !cat.is_active) throw AppError.badRequest('category_id: not found or inactive');
     const no = await docNo.next('EX', t, new Date(`${data.expense_date}T12:00:00+07:00`));
     const exp = await Expense.create({ ...data, expense_no: no, status: 'ACTIVE', created_by: ctx.user.id }, { transaction: t });
-    await ledger.moveMoney(t, ctx, { accountId: data.money_account_id, amount: -data.amount, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: `${no} ${data.description}`.slice(0, 255) });
+    await ledger.moveMoney(t, ctx, { accountId: data.money_account_id, amount: -data.amount, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: `${no} ${data.description}`.slice(0, 255), movedAt: v.momentOf(data.expense_date) });
     await audit.log(ctx, { action: 'CREATE', table: 'expenses', recordId: exp.id, after: exp }, t);
     return exp.id;
   });

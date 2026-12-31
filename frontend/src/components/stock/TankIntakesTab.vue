@@ -71,7 +71,7 @@
         <DialogHeader :title="t('intake.new')" :subtitle="t('intake.newSub')" icon="mdi-truck-delivery-outline" :disabled="saving" @close="formOpen = false" />
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
-          <DateField v-model="form.intake_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('intake_date')" class="mb-3" />
+          <DateField v-model="form.intake_date" warn-old :label="req(t('common.date'))" :max="today" :error-messages="check.msg('intake_date')" class="mb-3" />
           <v-autocomplete
             ref="agentField"
             v-model="form.customer_id"

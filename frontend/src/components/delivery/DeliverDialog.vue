@@ -72,6 +72,7 @@
             <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
           </v-btn-toggle>
           <template v-if="payMode !== 'LATER'">
+            <DateField v-if="backDated" v-model="paidOn" :label="req(t('risk.paidOn'))" :min="run.run_date" :max="today" :error-messages="check.msg('paid_on')" class="mb-2" />
             <v-select v-if="accountItems.length !== 1" v-model="accountId" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('account')" />
             <PayAmount v-model="amount" v-model:part="part" :total="quote.totals.grand_total" :label="req(t('common.amount'))" :error-messages="check.msg('amount')" />
           </template>
@@ -95,13 +96,14 @@ import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
-import { accountForMethod, fitsMethod } from '@/utils/accounts';
+import { accountForMethod, accountsFor, fitsMethod } from '@/utils/accounts';
 import { useLookup } from '@/composables/useLookups';
 import { useApiError } from '@/composables/useApiError';
-import { kip, qty, req } from '@/utils/format';
+import { kip, nowLocalInput, qty, req, todayISO } from '@/utils/format';
 import TankSwap from '@/components/sales/TankSwap.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
+import DateField from '@/components/DateField.vue';
 import PayAmount from '@/components/PayAmount.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
 
@@ -142,9 +144,12 @@ const quoteError = ref('');
 const saving = ref(false);
 const error = ref('');
 
-// The account last used is remembered on this device only. Cash and transfers may land in the same
-// account, so every active account is offered whatever the method.
-const accountItems = computed(() => accounts.items.value);
+// Only the accounts this way of paying can go into
+const accountItems = computed(() => accountsFor(accounts.items.value, payMode.value));
+// A run recorded later: the money usually came in on the run's own day
+const today = todayISO();
+const paidOn = ref(today);
+const backDated = computed(() => !!props.run && props.run.run_date < today);
 // Same rule as every payment: the driver's own cash account for cash, the shop's bank account for a transfer
 // (several banks: the driver picks). A pick that still fits the way of paying is kept.
 const myEmployee = auth.user?.employee?.id ?? null;
@@ -166,6 +171,7 @@ watch(() => props.stop, (stop) => {
   accountId.value = null;
   payMode.value = canPay ? 'CASH' : 'LATER';
   part.value = false;
+  paidOn.value = props.run?.run_date || today;
   confirming.value = false;
   quote.value = null;
   error.value = '';
@@ -249,7 +255,8 @@ const check = useFormCheck(() => {
   extras.value.forEach((it, i) => { out[`ep${i}`] = need(it.product_id); out[`eq${i}`] = wholeNumber(it.qty); });
   if (quote.value) out.discount = wholeNumber(discount.value, { min: 0, required: false });
   if (paying.value) {
-    out.account = need(accountId.value);
+    out.account = need(accountId.value) && (accountItems.value.length ? 'required' : 'payments.noAccount');
+    out.paid_on = backDated.value && need(paidOn.value);
     out.amount = part.value ? partPay(amount.value, quote.value.totals.grand_total) : false;
   }
   if (!Object.values(out).some(Boolean)) {
@@ -278,7 +285,7 @@ async function save() {
   saving.value = true;
   error.value = '';
   const body = { items: items.value, discount: Number.isInteger(discount.value) ? discount.value : 0, tanks_returned: tanksReturned.value ?? undefined, qty_owed: owed.value > 0 ? owed.value : undefined };
-  if (paying.value) body.payment = { method: payMode.value, money_account_id: accountId.value, amount: amount.value };
+  if (paying.value) body.payment = { method: payMode.value, money_account_id: accountId.value, amount: amount.value, ...(backDated.value && { paid_at: paidOn.value === today ? nowLocalInput() : `${paidOn.value}T12:00` }) };
   try {
     const run = await api(`/delivery/runs/${props.run.id}/stops/${props.stop.id}/deliver`, { method: 'POST', body });
     emit('saved', run);

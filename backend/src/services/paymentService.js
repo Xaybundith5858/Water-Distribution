@@ -11,7 +11,8 @@ const { priceFor } = require('./priceService');
 const { paymentStatus, ownScope } = require('./saleService');
 
 const { sequelize, Payment, PaymentAllocation, Sale, Customer, Product, MoneyAccount } = m;
-// Cash and transfer (QR) land in whichever account the owner keeps the money in; the method is a label (owner, 2026-11-06)
+// Cash goes into a cash account and a transfer (QR) into a bank account: otherwise the cash in hand and the bank both
+// stop matching the system (2026-12-31; replaces "any account for any method" of 2026-11-06)
 
 function parseInput(body) {
   return {
@@ -57,6 +58,9 @@ async function createInTransaction(t, ctx, body) {
 
   const account = await MoneyAccount.findByPk(input.money_account_id, { transaction: t });
   if (!account || !account.is_active) throw AppError.badRequest('money_account_id: not found or inactive');
+  if ((account.type === 'BANK') !== (input.method === 'TRANSFER')) {
+    throw AppError.conflict(`${input.method} cannot go into "${account.name}" (${account.type})`, { code: 'ACCOUNT_METHOD', field: 'money_account_id', name: account.name });
+  }
 
   // Lock the customer's open sales so two payments cannot settle the same bill twice
   const open = await Sale.findAll({

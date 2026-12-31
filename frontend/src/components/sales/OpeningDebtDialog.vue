@@ -43,7 +43,7 @@ const { t } = useI18n();
 const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
 const toMessage = useApiError();
 const customers = useLookup('customers');
-const customerItems = computed(() => customers.items.value.map((c) => ({ ...c, label: customerLabel(c) })));
+const customerItems = computed(() => customers.items.value.filter((c) => c.code !== 'C0000').map((c) => ({ ...c, label: customerLabel(c) })));
 
 const today = todayISO();
 const form = reactive({});

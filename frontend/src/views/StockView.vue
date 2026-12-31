@@ -103,7 +103,7 @@
           <p class="text-muted hint">{{ t(`stock.modeHint.${adj.mode}`) }}</p>
           <div class="grid-2">
             <v-text-field v-model="adj.qty" type="number" min="0" :label="`${t(`stock.qtyLabel.${adj.mode}`)} *`" :suffix="adjustItem.unit" :error-messages="check.msg('qty', stockMsg)" autofocus />
-            <DateField v-model="adj.date" :label="`${t('common.date')} *`" :max="today" :error-messages="check.msg('date')" />
+            <DateField v-model="adj.date" warn-old :label="`${t('common.date')} *`" :max="today" :error-messages="check.msg('date')" />
           </div>
           <v-text-field v-model="adj.note" :label="adj.mode === 'DAMAGE' ? `${t('stock.reason')} *` : t('common.note')" :error-messages="check.msg('note')" />
           <p v-if="preview" class="preview">{{ preview }}</p>

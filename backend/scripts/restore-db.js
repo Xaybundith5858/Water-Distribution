@@ -39,12 +39,13 @@ async function main() {
   let head = true;
   const retarget = new Transform({
     transform(chunk, enc, cb) {
-      let s = chunk.toString('utf8');
+      // latin1 keeps every byte as it is: read as utf8, a Lao letter cut in two by the end of a chunk was lost
+      let s = chunk.toString('latin1');
       if (head) {
         s = s.replace(/^CREATE DATABASE[^\n]*$/m, '-- (create skipped)').replace(/^USE `[^`]+`;$/m, `USE \`${into}\`;`);
         if (/USE `/.test(s)) head = false;
       }
-      cb(null, s);
+      cb(null, Buffer.from(s, 'latin1'));
     },
   });
   await run([into], (stdin) => pipeline(fs.createReadStream(file), zlib.createGunzip(), retarget, stdin));

@@ -31,7 +31,7 @@
             <span>{{ t('common.date') }} <b>{{ shortDate(form.sale_date) }}</b></span>
             <v-btn size="small" variant="outlined" @click="dateOpen = true">{{ t('simple.fix') }}</v-btn>
           </div>
-          <DateField v-else v-model="form.sale_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
+          <DateField v-else v-model="form.sale_date" warn-old :label="req(t('common.date'))" :max="today" :error-messages="check.msg('sale_date')" />
           <v-select v-if="!brief" v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" />
         </div>
         <div v-if="customer && (customer.balance_due > 0 || customer.tanks_held > 0)" class="cust-now">
@@ -85,6 +85,7 @@
         </template>
 
         <!-- the bill is dated before this customer's own price starts: the common price would be used without a word -->
+        <v-alert v-if="noOwnPrice" type="warning" density="compact" class="mt-3">{{ t('risk.noOwnPrice', { name: customerName, used: kip(noOwnPrice.sale_price) }) }}</v-alert>
         <v-alert v-for="p in priceNotYet" :key="p.product_id" type="warning" density="compact" class="mt-3">
           <b>{{ t('sales.priceNotYet', { name: customerName, own: kip(p.own), from: shortDate(p.from) }) }}</b>
           <span class="d-block">{{ t('sales.priceNotYetSub', { date: shortDate(form.sale_date), used: kip(p.used) }) }}</span>
@@ -185,12 +186,14 @@
           <v-btn-toggle v-model="payMode" mandatory divided variant="outlined" color="primary" class="pay-toggle" :class="{ tall: brief }">
             <v-btn value="CASH">{{ t('method.CASH') }}</v-btn>
             <v-btn value="TRANSFER">{{ t('method.TRANSFER') }}</v-btn>
-            <v-btn value="LATER">{{ t('status.UNPAID') }}</v-btn>
+            <v-btn v-if="!walkIn" value="LATER">{{ t('status.UNPAID') }}</v-btn>
           </v-btn-toggle>
+          <p v-if="walkIn" class="text-muted walkin-note">{{ t('risk.walkInPays') }}</p>
         </template>
         <template v-if="payNow">
+          <DateField v-if="backDated" v-model="pay.paid_on" :label="req(t('risk.paidOn'))" :min="form.sale_date" :max="today" :error-messages="check.msg('paid_on')" class="mb-2" />
           <v-select v-if="showAccount" v-model="pay.money_account_id" :items="accountItems" item-title="name" item-value="id" :label="req(t('payments.account'))" :no-data-text="t('payments.noAccount')" :error-messages="check.msg('pay_account')" />
-          <PayAmount v-show="!brief" v-model="pay.amount" v-model:part="pay.part" :total="quote?.totals.grand_total ?? null" :label="req(t('common.amount'))" :error-messages="check.msg('pay_amount')" class="pay-box" />
+          <PayAmount v-show="!brief" :full-only="walkIn" v-model="pay.amount" v-model:part="pay.part" :total="quote?.totals.grand_total ?? null" :label="req(t('common.amount'))" :error-messages="check.msg('pay_amount')" class="pay-box" />
         </template>
         <v-btn v-if="brief" variant="text" size="small" append-icon="mdi-chevron-down" class="mt-2" @click="more = true">{{ t('common.moreFields') }}</v-btn>
       </v-card-text>
@@ -202,6 +205,7 @@
       </v-card-actions>
       <ConfirmMoney v-model="confirming" :title="payNow ? t('pay.confirmTitle') : t('sales.confirmUnpaidTitle')" :rows="confirmRows" @confirm="save" />
       <RepeatDialog ref="repeat" />
+      <RiskDialog ref="risk" />
     </v-card>
   </v-dialog>
   <AgentWeekDialog v-model="weekOpen" @saved="emit('week')" />
@@ -209,7 +213,7 @@
 
 <script setup>
 import KipField from '@/components/KipField.vue';
-import { accountForMethod, fitsMethod } from '@/utils/accounts';
+import { accountForMethod, accountsFor, fitsMethod } from '@/utils/accounts';
 import { useFormCheck, need, wholeNumber, partPay } from '@/composables/useFormCheck';
 import { computed, nextTick, reactive, ref, watch, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
@@ -232,6 +236,8 @@ import DateField from '@/components/DateField.vue';
 import PayAmount from '@/components/PayAmount.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
 import RepeatDialog from '@/components/RepeatDialog.vue';
+import RiskDialog from '@/components/RiskDialog.vue';
+import { useRisks } from '@/composables/useRisks';
 
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, resume: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved', 'week']);
@@ -287,9 +293,11 @@ const blank = () => ({
 });
 const form = reactive(blank());
 const payMode = ref('LATER'); // CASH / TRANSFER / LATER (the toggle)
-const pay = reactive({ method: 'CASH', money_account_id: null, amount: null, part: false });
+const pay = reactive({ method: 'CASH', money_account_id: null, amount: null, part: false, paid_on: today });
 const confirming = ref(false);
 const repeat = ref(null);
+const risk = ref(null);
+const { oldDate, manyTanks } = useRisks();
 const quote = ref(null);
 const payNow = computed(() => payMode.value !== 'LATER' && !!quote.value && quote.value.totals.grand_total > 0);
 const quoteError = ref('');
@@ -302,8 +310,12 @@ const errorBox = ref(null);
 watch(error, (msg) => { if (msg) nextTick(() => errorBox.value?.$el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); });
 
 const customer = computed(() => customers.items.value.find((c) => c.id === form.customer_id));
-// Cash and transfers may land in the same account: every active account is offered
-const accountItems = computed(() => accounts.items.value);
+// Only the accounts this way of paying can go into
+const accountItems = computed(() => accountsFor(accounts.items.value, pay.method));
+const walkIn = computed(() => customer.value?.code === 'C0000'); // shared by many buyers: nobody to collect a debt from
+const backDated = computed(() => !!form.sale_date && form.sale_date < today);
+// a bill recorded later: the money usually came in on the bill's own day
+watch(() => form.sale_date, (d) => { pay.paid_on = d; });
 const myEmployee = useAuthStore().user?.employee?.id ?? null; // their own cash account is the default for cash
 
 function defaultProduct() {
@@ -401,15 +413,20 @@ watch(() => form.customer_id, () => { agentNow.value = null; });
 // The customer's own prices with their start dates. A bill dated before the first one is priced at the product's
 // common price (server rule): said here when the two differ, so a back-dated bill is not wrong unnoticed.
 const ownPrices = ref([]);
+const pricesOf = ref(null); // the customer whose prices are in
 const canPrices = useAuthStore().can('customers.view');
 let priceAsk = 0;
 watch([() => form.customer_id, () => props.modelValue], async ([id, open]) => {
   const ask = ++priceAsk;
   ownPrices.value = [];
+  pricesOf.value = null;
   if (!id || !open || !canPrices) return;
   try {
     const res = await api(`/customers/${id}/prices`);
-    if (ask === priceAsk) ownPrices.value = res.data;
+    if (ask === priceAsk) {
+      ownPrices.value = res.data;
+      pricesOf.value = id;
+    }
   } catch {
     // a hint only: the unit price in the preview is still the server's
   }
@@ -422,6 +439,12 @@ const priceNotYet = computed(() => {
     if (!starts.length || starts[0].effective_from <= form.sale_date || Number(starts[0].price) === Number(used)) return [];
     return [{ product_id: id, own: starts[0].price, from: starts[0].effective_from, used }];
   });
+});
+// An agent agrees a price of their own; with none set the bill quietly takes the common refill price
+const noOwnPrice = computed(() => {
+  if (customer.value?.category !== 'AGENT' || pricesOf.value !== form.customer_id) return null;
+  const p = products.items.value.find((x) => x.kind === 'FILL' && x.sale_price && form.items.some((i) => i.product_id === x.id));
+  return p && !ownPrices.value.some((o) => o.product_id === p.id) ? p : null;
 });
 let firstQty = null;
 function setQtyRef(el, i) { if (i === 0) firstQty = el; }
@@ -452,7 +475,7 @@ function onOpen(open) {
   tanksRefused.value = false;
   more.value = !!draft; // a draft may carry values from the full form
   payMode.value = customer.value && customer.value.category !== 'AGENT' ? 'CASH' : 'LATER';
-  Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false });
+  Object.assign(pay, { method: 'CASH', money_account_id: null, amount: null, part: false, paid_on: form.sale_date });
   confirming.value = false;
   quote.value = null;
   error.value = '';
@@ -482,12 +505,14 @@ onMounted(() => onOpen(props.modelValue));
 
 // Paying in full is the default each time; PayAmount keeps the amount equal to the bill total
 // (quantity, discount, tanks) so an old total is never saved by mistake as a part payment
-watch(() => pay.method, (m) => { if (pay.money_account_id && !fitsMethod(accountItems.value, pay.money_account_id, m)) pay.money_account_id = accountForMethod(accountItems.value, m, myEmployee); });
+watch(() => pay.method, (m) => { if (pay.money_account_id && !fitsMethod(accounts.items.value, pay.money_account_id, m)) pay.money_account_id = accountForMethod(accounts.items.value, m, myEmployee); });
 watch(payMode, (m) => { if (m !== 'LATER') pay.method = m; });
+// the accounts arrived (or changed) after the payment was opened
+watch(accountItems, (list) => { if (payNow.value && !list.some((a) => a.id === pay.money_account_id)) pay.money_account_id = accountForMethod(accounts.items.value, pay.method, myEmployee); });
 watch(payNow, (on) => {
   if (on) {
     pay.part = false;
-    if (!pay.money_account_id) pay.money_account_id = accountForMethod(accountItems.value, pay.method, myEmployee);
+    if (!pay.money_account_id) pay.money_account_id = accountForMethod(accounts.items.value, pay.method, myEmployee);
   }
 });
 
@@ -503,7 +528,7 @@ const dateOpen = ref(false);
 const briefProduct = computed(() => products.items.value.find((p) => p.id === form.items[0]?.product_id));
 const brief = computed(() => simple.on && !more.value && form.items.length === 1 && !!briefProduct.value);
 // the account is asked only when the system cannot pick it by itself (e.g. two banks)
-const showAccount = computed(() => accountItems.value.length !== 1 && (!brief.value || !accountForMethod(accountItems.value, pay.method, myEmployee)));
+const showAccount = computed(() => accountItems.value.length !== 1 && (!brief.value || !accountForMethod(accounts.items.value, pay.method, myEmployee)));
 function step(n) {
   form.items[0].qty = Math.max(1, (Number(form.items[0].qty) || 0) + n);
 }
@@ -581,9 +606,11 @@ const check = useFormCheck(() => {
   });
   if (canDiscount && quote.value) out.discount = wholeNumber(form.discount, { min: 0, required: false });
   if (payNow.value) {
-    out.pay_account = need(pay.money_account_id);
+    out.pay_account = need(pay.money_account_id) && (accountItems.value.length ? 'required' : 'payments.noAccount');
+    out.paid_on = backDated.value && need(pay.paid_on);
     out.pay_amount = pay.part ? partPay(pay.amount, quote.value?.totals.grand_total ?? 0) : !!quote.value && quote.value.totals.grand_total <= 0 && 'check.totalZero';
   }
+  if (walkIn.value && quote.value?.totals.grand_total > 0 && (!payNow.value || pay.part)) out.walkin = 'errors.WALKIN_DEBT';
   // The price preview must be back (and fine) before saving; only worth saying once the fields are right
   if (!Object.values(out).some(Boolean)) {
     if (quoteError.value) out.quote = { text: quoteError.value };
@@ -609,6 +636,9 @@ async function trySave() {
   saving.value = true;
   error.value = '';
   try {
+    const tanks = validItems.value.filter((i) => ['WATER', 'FILL'].includes(products.items.value.find((p) => p.id === i.product_id)?.kind))
+      .reduce((s, i) => s + i.qty, 0);
+    if (!(await risk.value.ask([oldDate(form.sale_date), await manyTanks(customer.value, tanks, agentNow.value?.ready)]))) return;
     if (!(await repeat.value.check('sale', customer.value, form.sale_date))) return;
   } catch (err) {
     error.value = toMessage(err);
@@ -625,7 +655,7 @@ async function save() {
   error.value = '';
   try {
     const payload = { ...body.value };
-    if (payNow.value) payload.payment = { method: pay.method, money_account_id: pay.money_account_id, amount: pay.amount };
+    if (payNow.value) payload.payment = { method: pay.method, money_account_id: pay.money_account_id, amount: pay.amount, ...(backDated.value && { paid_at: pay.paid_on === today ? nowLocalInput() : `${pay.paid_on}T12:00` }) };
     const sale = await api('/sales', { method: 'POST', body: payload });
     emit('saved', sale);
     emit('update:modelValue', false);
@@ -695,6 +725,10 @@ function close() {
   text-align: center;
   font-size: var(--fs-xl);
   font-weight: 600;
+}
+.walkin-note {
+  margin: calc(-1 * var(--sp-1)) 0 var(--sp-3);
+  font-size: var(--fs-sm);
 }
 .pay-toggle.tall {
   height: 52px;

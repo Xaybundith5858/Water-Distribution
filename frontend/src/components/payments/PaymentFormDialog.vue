@@ -48,7 +48,7 @@
             <KipField v-model.number="form.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :hint="debtAfterText" persistent-hint :error-messages="check.msg('amount', overMsg)" class="has-hint" />
             <v-btn v-if="customer && owed > 0" size="small" variant="tonal" color="primary" prepend-icon="mdi-check-all" class="pay-all" @click="form.amount = owed">{{ t('pay.payAll', { amount: kip(owed) }) }}</v-btn>
           </div>
-          <DateField type="datetime" v-model="form.paid_at" :label="req(t('payments.paidAt'))" :max="todayISO()" :error-messages="check.msg('paid_at')" />
+          <DateField type="datetime" v-model="form.paid_at" warn-old :label="req(t('payments.paidAt'))" :max="todayISO()" :error-messages="check.msg('paid_at')" />
           <!-- the same cash / transfer buttons as the sale and the delivery stop -->
           <div class="method-cell">
             <span class="field-label">{{ t('payments.method') }}</span>
@@ -97,6 +97,7 @@
       </v-card-actions>
       <ConfirmMoney v-model="confirming" :title="t('pay.confirmDebtTitle')" :rows="confirmRows" @confirm="save" />
       <RepeatDialog ref="repeat" />
+      <RiskDialog ref="risk" />
     </v-card>
   </v-dialog>
 </template>
@@ -104,7 +105,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import KipField from '@/components/KipField.vue';
-import { accountForMethod, fitsMethod } from '@/utils/accounts';
+import { accountForMethod, accountsFor, fitsMethod } from '@/utils/accounts';
 import { useAuthStore } from '@/stores/auth';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, reactive, ref, watch, onMounted } from 'vue';
@@ -118,6 +119,8 @@ import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import ConfirmMoney from '@/components/ConfirmMoney.vue';
 import RepeatDialog from '@/components/RepeatDialog.vue';
+import RiskDialog from '@/components/RiskDialog.vue';
+import { useRisks } from '@/composables/useRisks';
 
 // saleId: opened from one unpaid bill (its detail window): that bill is prefilled and paid first
 const props = defineProps({ modelValue: Boolean, customerId: { type: Number, default: null }, saleId: { type: Number, default: null } });
@@ -138,6 +141,8 @@ const saving = ref(false);
 const error = ref('');
 const confirming = ref(false);
 const repeat = ref(null);
+const risk = ref(null);
+const { oldDate } = useRisks();
 
 // debtors first, the largest debt on top; then everyone else by code
 const customerItems = computed(() => [...customers.items.value]
@@ -148,8 +153,8 @@ const customer = ref(null);
 const billTanks = computed(() => bills.value.some((b) => b.tanks?.total));
 const owed = computed(() => bills.value.reduce((s, b) => s + b.balance_due, 0));
 const forBill = computed(() => (props.saleId && form.customer_id === props.customerId ? bills.value.find((b) => b.id === props.saleId) || null : null));
-// Cash and transfers may land in the same account: every active account is offered
-const accountItems = computed(() => accounts.items.value);
+// Only the accounts this way of paying can go into
+const accountItems = computed(() => accountsFor(accounts.items.value, form.method));
 // the person logged in: their own cash account is the default for cash
 const myEmployee = useAuthStore().user?.employee?.id ?? null;
 
@@ -253,11 +258,24 @@ const confirmRows = computed(() => [
   { label: t('pay.taken'), amount: payingAmount.value || 0 },
   { label: t('pay.stillOwed'), amount: debtAfter.value ?? 0, strong: true },
 ]);
+// Money dated before a bill it pays: the day of one of them is wrong, and the money may land in the wrong month
+function beforeBill() {
+  const day = form.paid_at.slice(0, 10);
+  const order = forBill.value ? [forBill.value, ...bills.value.filter((b) => b.id !== forBill.value.id)] : bills.value;
+  let left = payingAmount.value || 1; // the price of a tank is not known here: at least the first bill is paid
+  for (const b of order) {
+    if (left <= 0) return '';
+    if (b.sale_date > day) return t('risk.beforeBill', { paid: shortDate(day), no: b.sale_no, date: shortDate(b.sale_date) });
+    left -= b.balance_due;
+  }
+  return '';
+}
 async function trySave() {
   // already a payment for this customer that day? ask before a second one
   saving.value = true;
   error.value = '';
   try {
+    if (!(await risk.value.ask([oldDate(form.paid_at.slice(0, 10)), beforeBill()]))) return;
     if (!(await repeat.value.check('payment', customer.value, form.paid_at.slice(0, 10)))) return;
   } catch (err) {
     error.value = toMessage(err);
@@ -272,7 +290,7 @@ const check = useFormCheck(() => ({
   customer_id: need(form.customer_id),
   [mode.value === 'tanks' ? 'tank_count' : 'amount']: wholeNumber(mode.value === 'tanks' ? form.tank_count : form.amount),
   paid_at: need(form.paid_at),
-  money_account_id: need(form.money_account_id),
+  money_account_id: need(form.money_account_id) && (accountItems.value.length ? 'required' : 'payments.noAccount'),
   over: overMsg.value && { text: overMsg.value },
 }));
 

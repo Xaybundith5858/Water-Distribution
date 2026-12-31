@@ -6,7 +6,7 @@
       <v-card-text class="pt-4">
         <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
         <div class="grid-2">
-          <DateField v-model="form.expense_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('expense_date')" />
+          <DateField v-model="form.expense_date" warn-old :label="req(t('common.date'))" :max="today" :error-messages="check.msg('expense_date')" />
           <v-select v-model="form.category_id" :items="categoryItems" item-title="name" item-value="id" :item-props="categoryProps" :label="req(t('expenses.category'))" :error-messages="check.msg('category_id')" :hint="autoPostedPicked ? t('expenses.autoPostedHint') : ''" persistent-hint :class="{ 'auto-posted': autoPostedPicked }" ref="catField" />
         </div>
         <!-- the first empty required field takes focus: the category on a first expense, the description once one is remembered -->
@@ -33,8 +33,9 @@
         <span class="req-note">{{ t('check.requiredNote') }}</span>
         <v-spacer />
         <v-btn variant="text" :disabled="saving" @click="close">{{ t('common.cancel') }}</v-btn>
-        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(save)">{{ t('common.save') }}</v-btn>
+        <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="saving" @click="check.submit(trySave)">{{ t('common.save') }}</v-btn>
       </v-card-actions>
+      <RiskDialog ref="risk" />
     </v-card>
   </v-dialog>
 </template>
@@ -51,13 +52,15 @@ import { useApiError } from '@/composables/useApiError';
 import { useFunds } from '@/composables/useFunds';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { useLookup } from '@/composables/useLookups';
-import { accountForMethod } from '@/utils/accounts';
+import { accountToPayFrom } from '@/utils/accounts';
 import { AUTO_POSTED, sortCategories } from '@/utils/expenseCategories';
-import { kip, req, todayISO } from '@/utils/format';
+import { kip, req, shortDate, todayISO } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import KipField from '@/components/KipField.vue';
+import RiskDialog from '@/components/RiskDialog.vue';
+import { useRisks } from '@/composables/useRisks';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -95,7 +98,7 @@ watch(() => props.modelValue, (open) => {
   formError.value = '';
   check.reset();
 });
-const defaultAccount = () => accountForMethod(accounts.items.value, 'CASH', auth.user?.employee?.id ?? null);
+const defaultAccount = () => accountToPayFrom(accounts.items.value, auth.user?.employee?.id ?? null);
 // opened before the accounts arrived: picked once they do
 watch(() => accounts.items.value.length, () => { if (props.modelValue && !form.money_account_id) form.money_account_id = defaultAccount(); });
 // The last few different descriptions typed for the picked category (rows made by payslips and purchases left out)
@@ -135,6 +138,34 @@ const CAT_KEY = 'expense.lastCategory';
 function lastCategory() {
   const id = Number(localStorage.getItem(CAT_KEY));
   return categoryItems.value.some((c) => c.id === id) ? id : null;
+}
+
+// Asked before saving: the same category and amount already out that day, wages typed by hand (the wash pay and
+// payroll pages record them too), a day far back. A failed look-up stops the save: after a lost reply it may be in.
+const risk = ref(null);
+const { oldDate } = useRisks();
+async function sameExpense() {
+  let rows = [];
+  try {
+    rows = (await api(`/expenses?category_id=${form.category_id}&date_from=${form.expense_date}&date_to=${form.expense_date}&status=ACTIVE&limit=200`)).data;
+  } catch (err) {
+    if (err.status !== 403) throw err; // may record but not look up the list
+  }
+  const twin = rows.find((e) => Number(e.amount) === form.amount);
+  return twin ? t('risk.sameExpense', { date: shortDate(form.expense_date), amount: kip(twin.amount), what: twin.description, no: twin.expense_no }) : '';
+}
+async function trySave() {
+  saving.value = true;
+  formError.value = '';
+  let go = false;
+  try {
+    go = await risk.value.ask([await sameExpense(), autoPostedPicked.value && t('risk.handWages'), oldDate(form.expense_date)]);
+  } catch (err) {
+    formError.value = toMessage(err);
+  } finally {
+    saving.value = false;
+  }
+  if (go) await save();
 }
 
 async function save() {

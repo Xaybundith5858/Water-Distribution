@@ -132,7 +132,7 @@
           <v-alert v-else-if="payFundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ payFundsMsg }}</v-alert>
           <KipField v-model.number="payForm.extra_amount" :label="t('payroll.extra')" :suffix="t('common.kip')" :error-messages="payCheck.msg('extra_amount')" />
           <div class="grid-2">
-            <DateField v-model="payForm.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="payCheck.msg('paid_on')" />
+            <DateField v-model="payForm.paid_on" warn-old :label="req(t('payroll.paidOn'))" :max="today" :error-messages="payCheck.msg('paid_on')" />
             <v-select v-if="accounts.items.value.length > 1 && payDue.pay > 0" v-model="payForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="payCheck.msg('money_account_id')" />
           </div>
           <v-text-field v-model="payForm.note" :label="t('common.note')" />
@@ -153,7 +153,7 @@
           <v-alert v-if="advError" type="error" density="compact" class="mb-3">{{ advError }}</v-alert>
           <v-select v-model="advForm.employee_id" :items="activeEmployees.items.value" :item-title="empTitle" item-value="id" :label="req(t('payroll.employee'))" :error-messages="advCheck.msg('employee_id')" />
           <div class="grid-2">
-            <DateField v-model="advForm.advanced_at" :label="req(t('common.date'))" :max="today" :error-messages="advCheck.msg('advanced_at')" />
+            <DateField v-model="advForm.advanced_at" warn-old :label="req(t('common.date'))" :max="today" :error-messages="advCheck.msg('advanced_at')" />
             <KipField v-model.number="advForm.amount" :label="req(t('common.amount'))" :suffix="t('common.kip')" :error-messages="advCheck.msg('amount')" />
           </div>
           <v-select v-if="accounts.items.value.length > 1" v-model="advForm.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="advCheck.msg('money_account_id')" />
@@ -176,7 +176,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/auth';
-import { accountForMethod } from '@/utils/accounts';
+import { accountToPayFrom } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
@@ -281,7 +281,7 @@ const advHeaders = computed(() => mobileKeep([
 
 const saving = ref(false);
 // money paid out comes from the logged-in person's own cash, else the central cash box (same rule as receipts)
-const oneAccount = () => accountForMethod(accounts.items.value, 'CASH', useAuthStore().user?.employee?.id ?? null);
+const oneAccount = () => accountToPayFrom(accounts.items.value, useAuthStore().user?.employee?.id ?? null);
 
 // Pay
 const payOpen = ref(false);

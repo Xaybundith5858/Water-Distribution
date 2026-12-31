@@ -1,6 +1,6 @@
 <template>
   <div class="pay-amount">
-    <v-btn-toggle v-model="part" mandatory divided density="comfortable" variant="outlined" color="primary" class="pay-kind">
+    <v-btn-toggle v-if="!fullOnly" v-model="part" mandatory divided density="comfortable" variant="outlined" color="primary" class="pay-kind">
       <v-btn :value="false" prepend-icon="mdi-check-all">{{ t('pay.full') }}</v-btn>
       <v-btn :value="true" prepend-icon="mdi-call-split">{{ t('pay.part') }}</v-btn>
     </v-btn-toggle>
@@ -41,6 +41,7 @@ import { kip } from '@/utils/format';
 const props = defineProps({
   total: { type: Number, default: null },
   label: { type: String, default: '' },
+  fullOnly: { type: Boolean, default: false }, // the walk-in customer cannot leave a debt
   errorMessages: { type: [String, Array], default: () => [] },
 });
 const amount = defineModel({ type: [Number, String], default: null });

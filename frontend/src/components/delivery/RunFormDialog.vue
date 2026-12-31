@@ -10,7 +10,7 @@
         <!-- its own line above the fields: under the driver field it read as if it were about the driver shown there -->
         <v-alert v-if="myBusyRun" type="info" variant="tonal" density="compact" class="mb-4 me-busy">{{ t('delivery.meBusy', { no: myBusyRun.run_no }) }}</v-alert>
         <div class="form-grid">
-          <DateField v-model="form.run_date" :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
+          <DateField v-model="form.run_date" warn-old :label="req(t('common.date'))" :error-messages="check.msg('run_date')" />
           <v-select v-model="form.shift" :items="shiftItems" :label="req(t('sales.shift'))" :error-messages="check.msg('shift')" />
           <!-- the plate on the field (a narrow cell cut "plate · name" off); the name under it in the list.
                "this driver's last truck" sits on the picked value itself, not under the field where it read as the next field's label -->

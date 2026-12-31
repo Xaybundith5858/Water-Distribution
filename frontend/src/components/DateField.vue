@@ -8,6 +8,8 @@
         :placeholder="type === 'datetime' ? 'DD/MM/YYYY HH:MM' : 'DD/MM/YYYY'"
         :append-inner-icon="ICON.calendar"
         :error-messages="problem || $attrs['error-messages']"
+        :messages="oldText"
+        :class="{ 'old-date': oldText }"
         inputmode="numeric"
         autocomplete="off"
         @update:model-value="draft = $event"
@@ -40,6 +42,8 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ICON } from '@/utils/icons';
+import { daysBack, OLD_DAYS } from '@/composables/useRisks';
+import { qty } from '@/utils/format';
 
 defineOptions({ inheritAttrs: false });
 const model = defineModel({ type: String, default: '' });
@@ -48,6 +52,7 @@ const props = defineProps({
   type: { type: String, default: 'date' }, // date | datetime
   min: { type: String, default: '' },
   max: { type: String, default: '' },
+  warnOld: { type: Boolean, default: false }, // entry forms: say so when the day is far back (often a wrong year)
 });
 const { t } = useI18n();
 const open = ref(false);
@@ -56,6 +61,7 @@ const problem = ref('');
 
 const datePart = computed(() => (model.value || '').slice(0, 10));
 const timePart = computed(() => (model.value || '').slice(11, 16) || '00:00');
+const oldText = computed(() => (props.warnOld && datePart.value && daysBack(datePart.value) > OLD_DAYS ? t('risk.oldShort', { n: qty(daysBack(datePart.value)) }) : undefined));
 const show = (iso) => {
   if (!iso) return '';
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -107,6 +113,10 @@ function commit() {
 </script>
 
 <style scoped>
+.old-date :deep(.v-messages) {
+  color: var(--c-warning);
+  opacity: 1;
+}
 .date-pop {
   overflow: hidden;
 }

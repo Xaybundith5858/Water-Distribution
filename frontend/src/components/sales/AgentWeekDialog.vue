@@ -54,6 +54,9 @@
             <BonusRateAlert v-if="noRate(g.id)" :agent="g" class="mt-2" @saved="refreshReview" />
             <v-alert v-if="g.later" type="warning" density="compact" class="mt-2">{{ t('week.later', { date: shortDate(g.later.sale_date), n: qty(g.later.tanks.total) }) }}</v-alert>
             <v-alert v-if="g.oldPrice" type="warning" density="compact" class="mt-2">{{ t('sales.priceNotYet', { name: g.name, own: kip(g.oldPrice.price), from: shortDate(g.oldPrice.effective_from) }) }}</v-alert>
+            <v-alert v-if="g.noPrice" type="warning" density="compact" class="mt-2">{{ t('risk.noOwnPrice', { name: g.name, used: kip(refill.sale_price) }) }}</v-alert>
+            <v-alert v-if="g.many" type="warning" density="compact" class="mt-2">{{ g.many }}</v-alert>
+            <v-alert v-if="g.old" type="warning" density="compact" class="mt-2">{{ g.old }}</v-alert>
             <p v-if="g.twoMonths" class="text-muted small mb-0 mt-1">{{ t('week.twoMonths') }}</p>
           </div>
           <p class="text-muted small">{{ t('week.owed') }}</p>
@@ -83,6 +86,7 @@ import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
 import { useLookup } from '@/composables/useLookups';
+import { useRisks } from '@/composables/useRisks';
 import { bonusCapped } from '@/utils/bonusCapped';
 import { LO_DAYS } from '@/utils/date';
 import { addDays, kip, qty, shortDate, todayISO } from '@/utils/format';
@@ -98,6 +102,7 @@ const notify = useNotifyStore();
 const toMessage = useApiError();
 const customers = useLookup('customers');
 const products = useLookup('products');
+const { oldDate, manyTanks } = useRisks();
 const today = todayISO();
 const MAX_QTY = 100000; // the API's own limit
 
@@ -249,8 +254,9 @@ async function reviewAgent(a) {
   const mine = typed.value.filter((c) => c.agent === a.id);
   const [quotes, prices] = await Promise.all([
     Promise.all(mine.map((c) => api('/sales/quote', { method: 'POST', body: saleBody(c) }))),
-    api(`/customers/${a.id}/prices`).then((r) => r.data).catch((err) => { if (err.status === 403) return []; throw err; }),
+    api(`/customers/${a.id}/prices`).then((r) => r.data).catch((err) => { if (err.status === 403) return null; throw err; }),
   ]);
+  const many = await manyTanks(a, Math.max(...mine.map((c) => c.qty)));
   const left = {};
   let free = 0;
   let money = 0;
@@ -265,13 +271,16 @@ async function reviewAgent(a) {
     money += (c.qty - f) * price;
     return { day: c.day, qty: c.qty, price };
   });
-  const first = prices.filter((p) => p.product_id === refill.value.id).sort((x, y) => x.effective_from.localeCompare(y.effective_from))[0];
+  const first = (prices || []).filter((p) => p.product_id === refill.value.id).sort((x, y) => x.effective_from.localeCompare(y.effective_from))[0];
   const later = bills.value.filter((s) => s.customer_id === a.id && mine.some((c) => s.sale_date > c.day && s.sale_date.slice(0, 7) === c.day.slice(0, 7)))
     .sort((x, y) => y.tanks.total - x.tanks.total)[0];
   return {
     id: a.id, name: a.name, rows, free, money, later,
     tanks: mine.reduce((s, c) => s + c.qty, 0),
     oldPrice: first && mine.some((c) => c.day < first.effective_from) && Number(first.price) !== Number(refill.value.sale_price) ? first : null,
+    noPrice: !!prices && !first, // prices could be read and there is none for refills
+    many,
+    old: oldDate(mine[0].day),
     twoMonths: a.bonus_bp > 0 && Object.keys(left).length > 1,
   };
 }

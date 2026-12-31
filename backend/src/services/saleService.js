@@ -16,6 +16,7 @@ const tankStock = require('./tankStockService');
 const { sequelize, Sale, SaleItem, Customer, Product, BonusPeriod, TankMovement, CompanySetting } = m;
 const SHIFTS = ['MORNING', 'EVENING', 'EXTRA'];
 const CHANNELS = ['AGENT', 'WEEKEND', 'VILLAGE'];
+const WALK_IN = 'C0000'; // the shared "general customer"
 
 function parseInput(body) {
   const items = v.arr(body.items, 'items', { max: 20 }).map((it, i) => {
@@ -140,8 +141,18 @@ function paymentStatus(paid, grand) {
 async function create(body, ctx) {
   const input = parseInput(body || {});
   checkDiscountRight(input, ctx.user);
-  const id = await sequelize.transaction((t) => createInTransaction(t, ctx, input, (body || {}).payment || null));
+  const id = await sequelize.transaction(async (t) => {
+    const saleId = await createInTransaction(t, ctx, input, (body || {}).payment || null);
+    await needWalkInPaid(t, saleId);
+    return saleId;
+  });
   return withBonusNote(await get(id, ctx.user), ctx.bonusCapped);
+}
+
+// The shared walk-in customer pays at once: a debt under that name could never be collected from anyone
+async function needWalkInPaid(t, saleId) {
+  const sale = await Sale.findByPk(saleId, { include: [{ model: Customer, as: 'customer', attributes: ['code'] }], transaction: t });
+  if (sale.customer.code === WALK_IN && sale.balance_due > 0) throw AppError.conflict('The walk-in customer cannot owe: pick or add the customer', { code: 'WALKIN_DEBT', field: 'customer_id' });
 }
 
 // Saves a parsed sale (and an optional pay-now payment) inside the caller's transaction; returns the sale id.
@@ -178,7 +189,8 @@ async function createInTransaction(t, ctx, input, paymentInput, { deliveryRunId 
     await paymentService.createInTransaction(t, ctx, {
       ...paymentInput,
       customer_id: input.customer_id,
-      paid_at: paymentInput.paid_at || new Date().toISOString(),
+      // a back-dated bill paid on the spot was paid that day, so its money counts in that month
+      paid_at: paymentInput.paid_at || v.momentOf(input.sale_date).toISOString(),
       allocations: [{ sale_id: sale.id, amount: paymentInput.amount }],
     });
   }
@@ -196,6 +208,7 @@ async function createOpening(body, ctx) {
   const id = await sequelize.transaction(async (t) => {
     const customer = await Customer.findByPk(customerId, { transaction: t, lock: t.LOCK.UPDATE });
     if (!customer || !customer.is_active) throw AppError.badRequest('customer_id: not found or inactive');
+    if (customer.code === WALK_IN) throw AppError.conflict('The walk-in customer cannot owe', { code: 'WALKIN_DEBT', field: 'customer_id' });
     const no = await docNo.next('OB', t, new Date(`${saleDate}T12:00:00+07:00`));
     const sale = await Sale.create({
       sale_no: no, sale_date: saleDate, shift: 'MORNING', channel: customer.category === 'AGENT' ? 'AGENT' : 'VILLAGE',
@@ -338,4 +351,4 @@ async function list(query, user, { limit, offset }) {
   return { count: res.count, rows: res.rows.map((r) => ({ ...r.toJSON(), tanks: tanks.get(r.id) || none })) };
 }
 
-module.exports = { create, createOpening, createInTransaction, parseInput, checkDiscountRight, quote, voidSale, get, list, paymentStatus, ownScope };
+module.exports = { create, needWalkInPaid, createOpening, createInTransaction, parseInput, checkDiscountRight, quote, voidSale, get, list, paymentStatus, ownScope };

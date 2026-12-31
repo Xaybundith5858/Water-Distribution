@@ -48,7 +48,7 @@
         <v-card-text class="pt-4">
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="grid-3">
-            <DateField v-model="form.purchased_at" :label="`${t('common.date')} *`" :max="today" :error-messages="check.msg('purchased_at')" />
+            <DateField v-model="form.purchased_at" warn-old :label="`${t('common.date')} *`" :max="today" :error-messages="check.msg('purchased_at')" />
             <v-select v-model="form.supplier_id" :items="suppliers.items.value" item-title="name" item-value="id" :label="t('purchases.supplier')" clearable />
             <v-select v-model="form.category_id" :items="categories.items.value" item-title="name" item-value="id" :label="`${t('purchases.category')} *`" :error-messages="check.msg('category_id')" />
           </div>
@@ -133,7 +133,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/auth';
-import { accountForMethod } from '@/utils/accounts';
+import { accountToPayFrom } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -194,7 +194,7 @@ const addItem = () => form.items.push(newItem());
 
 function openForm() {
   const material = categories.items.value.find((c) => c.code === 'MATERIAL');
-  Object.assign(form, { purchased_at: today, supplier_id: null, category_id: material?.id ?? null, money_account_id: accountForMethod(accounts.items.value, 'CASH', useAuthStore().user?.employee?.id ?? null), currency: 'LAK', foreign_amount: '', note: '', items: [newItem()] });
+  Object.assign(form, { purchased_at: today, supplier_id: null, category_id: material?.id ?? null, money_account_id: accountToPayFrom(accounts.items.value, useAuthStore().user?.employee?.id ?? null), currency: 'LAK', foreign_amount: '', note: '', items: [newItem()] });
   formError.value = '';
   check.reset();
   formOpen.value = true;

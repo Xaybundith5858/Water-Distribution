@@ -350,11 +350,13 @@ async function deliver(runId, stopId, body, ctx) {
         const paymentService = require('./paymentService');
         await paymentService.createInTransaction(t, ctx, {
           customer_id: stop.customer_id, method: paymentBody.method, money_account_id: paymentBody.money_account_id,
-          transfer_ref: paymentBody.transfer_ref, amount, paid_at: new Date().toISOString(),
+          transfer_ref: paymentBody.transfer_ref, amount, // a run recorded later: the day the money came in, else the run's own day
+          paid_at: paymentBody.paid_at || v.momentOf(run.run_date).toISOString(),
           note: run.run_no, allocations: [{ sale_id: saleId, amount }],
         });
       }
     }
+    await saleService.needWalkInPaid(t, saleId);
     await stop.update({ status: 'DELIVERED', sale_id: saleId, done_at: new Date(), qty_owed: owed }, { transaction: t });
     await audit.log(ctx, { action: 'DELIVER', table: 'delivery_stops', recordId: stop.id, after: stop }, t);
   });

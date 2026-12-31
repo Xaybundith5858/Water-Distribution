@@ -162,8 +162,9 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" :disabled="action.saving" @click="action.open = false">{{ t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="action.saving" @click="check.submit(submitAction)">{{ t('common.save') }}</v-btn>
+          <v-btn color="primary" variant="flat" :prepend-icon="ICON.save" :loading="action.saving" @click="check.submit(trySubmit)">{{ t('common.save') }}</v-btn>
         </v-card-actions>
+        <RiskDialog ref="risk" />
       </v-card>
     </v-dialog>
 
@@ -174,6 +175,7 @@
 <script setup>
 import { mainCash } from '@/utils/accounts';
 import KipField from '@/components/KipField.vue';
+import RiskDialog from '@/components/RiskDialog.vue';
 import { mobileKeep } from '@/utils/mobileCards';
 import { useFormCheck, need, wholeNumber } from '@/composables/useFormCheck';
 import ErrorState from '@/components/ErrorState.vue';
@@ -194,7 +196,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import StatusChip from '@/components/StatusChip.vue';
 import VoidDialog from '@/components/VoidDialog.vue';
-import { addDays, kip, shortDateTime, todayISO, req } from '@/utils/format';
+import { addDays, kip, nowLocalInput, shortDateTime, todayISO, req } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import RowAction from '@/components/RowAction.vue';
@@ -329,6 +331,31 @@ const check = useFormCheck(() => {
   }
   return { account: need(action.account), amount: wholeNumber(n, { min: 0 }) };
 });
+
+// The same amount moved between the same two accounts today already: asked before it goes twice
+const risk = ref(null);
+async function sameTransfer() {
+  const res = await api(`/money/transfers?account_id=${action.from}&limit=100`);
+  const twin = res.data.find((x) => x.status !== 'VOID' && x.from_account_id === action.from && x.to_account_id === action.to
+    && Number(x.amount) === action.amount && nowLocalInput(new Date(x.transferred_at)).slice(0, 10) === todayISO());
+  return twin ? t('risk.sameTransfer', { amount: kip(twin.amount), at: shortDateTime(twin.transferred_at), no: twin.transfer_no }) : '';
+}
+async function trySubmit() {
+  if (action.kind === 'transfer') {
+    action.saving = true;
+    action.error = '';
+    let go = false;
+    try {
+      go = await risk.value.ask([await sameTransfer()]);
+    } catch (err) {
+      action.error = toMessage(err);
+    } finally {
+      action.saving = false;
+    }
+    if (!go) return;
+  }
+  await submitAction();
+}
 
 async function submitAction() {
   action.saving = true;

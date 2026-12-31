@@ -11,6 +11,9 @@ const notLater = (day, field) => {
   if (day > todayVientiane()) throw AppError.badRequest(`${field}: later than today`, { field, code: 'FUTURE_DATE' });
 };
 
+// When something dated that day happened: now for today, noon for an earlier day (only the day is known)
+const momentOf = (day) => (day === todayVientiane() ? new Date() : new Date(`${day}T12:00:00+07:00`));
+
 function str(value, field, { optional = false, max = 255, min = 1 } = {}) {
   if (missing(value)) return optional ? null : fail(field, 'required');
   if (typeof value !== 'string') fail(field, 'must be text');
@@ -86,4 +89,4 @@ function arr(value, field, { min = 1, max = 100 } = {}) {
   return value;
 }
 
-module.exports = { str, int, id, lak, oneOf, bool, date, period, datetime, decimal, arr, missing };
+module.exports = { str, int, id, lak, oneOf, bool, date, period, datetime, decimal, arr, missing, momentOf };

@@ -100,7 +100,7 @@
           <v-alert v-if="formError" type="error" density="compact" class="mb-3">{{ formError }}</v-alert>
           <div class="form-section">{{ t('ux.washWhen') }}</div>
           <div class="grid-2">
-            <DateField v-model="form.batch_date" :label="req(t('common.date'))" :max="today" :error-messages="check.msg('batch_date')" />
+            <DateField v-model="form.batch_date" warn-old :label="req(t('common.date'))" :max="today" :error-messages="check.msg('batch_date')" />
             <v-select v-model="form.shift" :items="shiftItems" :label="t('sales.shift')" clearable />
           </div>
           <span class="field-label">{{ t('production.howCounted') }}</span>

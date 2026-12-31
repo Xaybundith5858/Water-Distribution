@@ -96,7 +96,7 @@
           <p v-if="payRow.carry_in || payRow.carry_out" class="text-muted sub mb-3">{{ t('washPay.roundNote') }}</p>
           <v-alert v-if="fundsMsg" type="error" variant="tonal" density="compact" class="mb-3">{{ fundsMsg }}</v-alert>
           <div class="grid-2">
-            <DateField v-model="form.paid_on" :label="req(t('payroll.paidOn'))" :max="today" :error-messages="check.msg('paid_on')" />
+            <DateField v-model="form.paid_on" warn-old :label="req(t('payroll.paidOn'))" :max="today" :error-messages="check.msg('paid_on')" />
             <v-select v-model="form.money_account_id" :items="accounts.items.value" :item-title="accTitle" item-value="id" :label="req(t('expenses.paidFrom'))" :error-messages="check.msg('money_account_id')" />
           </div>
           <v-text-field v-model="form.note" :label="t('common.note')" />
@@ -116,7 +116,7 @@
 <script setup>
 import { useDisplay } from 'vuetify';
 import { useAuthStore } from '@/stores/auth';
-import { accountForMethod } from '@/utils/accounts';
+import { accountToPayFrom } from '@/utils/accounts';
 import { mobileKeep } from '@/utils/mobileCards';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -207,7 +207,7 @@ const saving = ref(false);
 const form = reactive({});
 function openPay(row) {
   payRow.value = row;
-  Object.assign(form, { paid_on: today, money_account_id: accountForMethod(accounts.items.value, 'CASH', useAuthStore().user?.employee?.id ?? null), note: '' });
+  Object.assign(form, { paid_on: today, money_account_id: accountToPayFrom(accounts.items.value, useAuthStore().user?.employee?.id ?? null), note: '' });
   payError.value = '';
   check.reset();
   payOpen.value = true;

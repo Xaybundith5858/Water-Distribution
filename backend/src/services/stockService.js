@@ -174,7 +174,7 @@ async function createPurchase(body, ctx) {
       currency: input.currency, foreign_amount: input.foreign_amount, money_account_id: input.money_account_id,
       purchase_id: purchase.id, description, status: 'ACTIVE', created_by: ctx.user.id,
     }, { transaction: t });
-    await ledger.moveMoney(t, ctx, { accountId: input.money_account_id, amount: -input.total, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: description });
+    await ledger.moveMoney(t, ctx, { accountId: input.money_account_id, amount: -input.total, source: 'EXPENSE', refTable: 'expenses', refId: exp.id, note: description, movedAt: v.momentOf(input.purchased_at) });
     await audit.log(ctx, { action: 'CREATE', table: 'purchases', recordId: purchase.id, after: { ...purchase.get({ plain: true }), items: input.items.map(({ product, ...it }) => it), expense_id: exp.id } }, t);
     return purchase.id;
   });

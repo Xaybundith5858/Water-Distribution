@@ -44,7 +44,7 @@ id filters `?village_id=` (customers), `?parent_id=` (areas), `none` = empty.
 |---|---|---|
 | GET | `/sales?date_from&date_to&channel&shift&customer_id&status&payment_status` | sales.view |
 | POST | `/sales/quote` (same body as create, saves nothing) | sales.create |
-| POST | `/sales` `{sale_date, shift, channel, customer_id, discount?, note?, items:[{product_id, qty, gift_qty?}], payment?}` | sales.create |
+| POST | `/sales` `{sale_date, shift, channel, customer_id, discount?, note?, items:[{product_id, qty, gift_qty?}], payment?}` | sales.create (`payment` = `{method, money_account_id, amount, paid_at?}`; บิลย้อนหลังไม่ส่ง `paid_at` = วันที่ของบิล; ลูกค้าทั่วไป C0000 ค้างจ่ายไม่ได้ 409 `WALKIN_DEBT`) |
 | GET | `/sales/:id` | sales.view |
 | POST | `/sales/:id/void` `{reason}` | sales.void |
 | POST | `/sales/opening` `{customer_id, sale_date, amount, note?}` opening debt (ໜີ້ຍົກມາ), number `OB-` | settings.manage |
@@ -91,7 +91,7 @@ Errors: `RUN_NOT_OPEN`, `STOP_NOT_PENDING`, `STOP_NOT_SKIPPED`, `STOP_EXISTS`, `
 | Method | Path | Permission |
 |---|---|---|
 | GET | `/payments?date_from&date_to&customer_id&method&money_account_id&status` | payments.view |
-| POST | `/payments` `{customer_id, amount? \| tank_count?, method, money_account_id, paid_at?, transfer_ref?, allocations?}` | payments.create |
+| POST | `/payments` `{customer_id, amount? \| tank_count?, method, money_account_id, paid_at?, transfer_ref?, allocations?}` | payments.create (ต้องตรงประเภทบัญชี: CASH → CASH, TRANSFER → BANK ไม่งั้น 409 `ACCOUNT_METHOD`) |
 | GET | `/payments/:id` | payments.view |
 | POST | `/payments/:id/void` `{reason}` | payments.void |
 
