@@ -50,6 +50,11 @@ export function hereNow() {
 // A fix looser than this is saved but flagged, so the person can step outside and try again
 export const WEAK_M = 100;
 
+// Directions from where the phone is now to the pin
+export function routeLink(lat, lng) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+
 export function mapLink(lat, lng) {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }

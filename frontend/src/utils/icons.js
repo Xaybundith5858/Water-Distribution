@@ -18,6 +18,7 @@ export const ICON = {
   adjust: 'mdi-tune-variant',
   price: 'mdi-tag-outline',
   tanks: 'mdi-gas-cylinder',
+  navigate: 'mdi-navigation-variant-outline',
   password: 'mdi-lock-reset',
   statement: 'mdi-file-document-outline',
   calendar: 'mdi-calendar-blank-outline',

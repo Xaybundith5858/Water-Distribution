@@ -2,10 +2,10 @@
   <!-- Selling at the customer's door: one tap saves their house on the map, apart from the bill itself -->
   <div class="sale-pin">
     <v-icon :icon="has ? 'mdi-map-marker-check' : 'mdi-map-marker-off-outline'" size="20" :color="has ? 'primary' : undefined" />
-    <a v-if="has" :href="mapLink(customer.lat, customer.lng)" target="_blank" rel="noopener" class="pin-text">{{ t('gps.onMap') }}</a>
-    <span v-else class="pin-text text-muted">{{ t('gps.none') }}</span>
+    <span class="pin-text" :class="{ 'text-muted': !has }">{{ has ? t('gps.onMap') : t('gps.none') }}</span>
+    <v-btn v-if="has && !asking" :href="routeLink(spot.lat, spot.lng)" target="_blank" rel="noopener" variant="tonal" color="primary" :prepend-icon="ICON.navigate">{{ t('delivery.navigate') }}</v-btn>
     <v-btn v-if="asking" variant="text" @click="asking = false">{{ t('common.cancel') }}</v-btn>
-    <v-btn :variant="asking ? 'flat' : 'tonal'" color="primary" :loading="finding" prepend-icon="mdi-crosshairs-gps" @click="tap">
+    <v-btn :variant="asking ? 'flat' : has ? 'text' : 'tonal'" color="primary" :loading="finding" prepend-icon="mdi-crosshairs-gps" @click="tap">
       {{ asking ? t('gps.repinHere') : has ? t('gps.repin') : t('gps.pinHere') }}
       <template #loader><v-progress-circular indeterminate size="18" width="2" class="mr-2" />{{ t('gps.finding') }}</template>
     </v-btn>
@@ -20,7 +20,8 @@ import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { useNotifyStore } from '@/stores/notify';
 import { useApiError } from '@/composables/useApiError';
-import { hereNow, mapLink, WEAK_M } from '@/utils/geo';
+import { hereNow, routeLink, WEAK_M } from '@/utils/geo';
+import { ICON } from '@/utils/icons';
 
 const props = defineProps({ customer: { type: Object, required: true } });
 const { t } = useI18n();
@@ -32,7 +33,8 @@ const asking = ref(false); // a house that has a pin is replaced only on a secon
 const error = ref('');
 const weak = ref(0);
 const saved = ref(null); // shown at once, before the customer list has loaded again
-const has = computed(() => !!saved.value || (props.customer.lat != null && props.customer.lng != null));
+const spot = computed(() => saved.value || props.customer); // the new pin at once, not the old one still in the list
+const has = computed(() => spot.value.lat != null && spot.value.lng != null);
 
 watch(() => props.customer.id, () => {
   asking.value = false;
@@ -79,9 +81,6 @@ async function pin() {
 }
 .pin-text {
   margin-right: auto;
-}
-a.pin-text {
-  color: var(--c-primary);
 }
 .pin-msg {
   flex-basis: 100%;

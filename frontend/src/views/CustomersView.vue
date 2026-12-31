@@ -46,6 +46,9 @@
         <template #row-actions="{ item }">
           <!-- wide screens: buttons with words (icons alone were a guess); tablets keep icons + tooltip for room -->
           <!-- the two that not every row has come first, so the ones every row has stand in unbroken columns at the right -->
+          <!-- directions to the house: only on customers with a map pin; the word needs a phone card or a wide screen, else it pushes the table over -->
+          <RowAction v-if="item.lat != null && item.lng != null" :icon="ICON.navigate" :tip="t('delivery.navigate')" label-on-phone :labelled="navWorded" :href="routeLink(item.lat, item.lng)" />
+          <RowAction v-else ghost :icon="ICON.navigate" :tip="t('delivery.navigate')" label-on-phone :labelled="navWorded" />
           <RowAction v-if="item.category === 'RETAIL'" :icon="ICON.tanks" :tip="worded ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="worded" @click="tankFor = item" />
           <RowAction v-else ghost :icon="ICON.tanks" :tip="worded ? t('common.tanks') : t('tanks.title')" label-on-phone :labelled="worded" />
           <RowAction v-if="canPay && item.balance_due > 0" :icon="ICON.payment" :tip="t('dashboard.actPay')" label-on-phone :labelled="worded" :to="{ name: 'payments', query: { customer: item.id, back: '/customers' } }" />
@@ -98,6 +101,7 @@ import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
 import { AGENT_BONUS_BP } from '@/utils/bonusRate';
+import { routeLink } from '@/utils/geo';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
@@ -121,6 +125,7 @@ const { t } = useI18n();
 const { lgAndUp, width } = useDisplay();
 // row buttons carry words from 600px up: below 1280 the code, type and place columns move under the name to make room
 const worded = computed(() => lgAndUp.value || width.value >= 600);
+const navWorded = computed(() => width.value >= 1500);
 const auth = useAuthStore();
 const canPay = auth.can('payments.create');
 const notify = useNotifyStore();

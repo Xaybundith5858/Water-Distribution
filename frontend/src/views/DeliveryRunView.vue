@@ -231,7 +231,7 @@ import SaleDetailDialog from '@/components/sales/SaleDetailDialog.vue';
 import { kip, qty, shortDate, customerLabel } from '@/utils/format';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
-import { hereNow, WEAK_M } from '@/utils/geo';
+import { routeLink, hereNow, WEAK_M } from '@/utils/geo';
 
 const { t } = useI18n();
 const { xs } = useDisplay(); // data-entry dialogs fill a phone screen, like the sale and wash forms
@@ -306,7 +306,7 @@ const addable = computed(() => {
 
 // Google Maps: exact pin when the customer has coordinates, else a search by address
 function mapUrl(c) {
-  if (c.lat != null && c.lng != null) return `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`;
+  if (c.lat != null && c.lng != null) return routeLink(c.lat, c.lng);
   const q = [c.address, c.village, c.district].filter(Boolean).join(' ');
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : '';
 }

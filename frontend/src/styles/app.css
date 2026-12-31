@@ -605,6 +605,9 @@ tr:hover .row-act.v-btn,
 .row-act.v-btn:focus-visible {
   color: var(--c-text-muted);
 }
+.row-act.link.v-btn {
+  color: var(--c-primary);
+}
 .row-act.v-btn:hover {
   color: var(--c-primary);
 }
