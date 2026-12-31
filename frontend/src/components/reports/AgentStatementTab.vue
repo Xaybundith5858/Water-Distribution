@@ -5,15 +5,10 @@
       <MonthField v-model="period" :label="t('reports.period')" density="compact" hide-details />
     </div>
     <div>
-      <v-alert v-if="companyError" type="warning" density="compact" class="mb-3 no-print">{{ companyError }}</v-alert>
       <ErrorState v-if="error" :message="error" @retry="load()" />
       <ReportSection v-else-if="!customerId"><EmptyState icon="mdi-account-search-outline" :title="t('reports.pickAgent')" /></ReportSection>
       <v-skeleton-loader v-else-if="!data" type="table" />
       <template v-else>
-        <div class="print-head">
-          <div class="strong">{{ company?.name }}</div>
-          <div>{{ t('reports.statementTitle', { name: data.customer.name, period: periodLabel }) }}</div>
-        </div>
         <div class="r-kpis">
           <KpiCard :label="t('reports.opening')" :value="kip(data.opening)" :unit="t('common.kip')" :icon="ICON.openingDebt" tone="info" :empty="!data.opening" />
           <KpiCard :label="t('reports.pickups')" :value="kip(data.totals.debit)" :unit="t('common.kip')" :icon="ICON.wash" :empty="!data.totals.debit">{{ t('reports.tanksSplit', { tanks: qty(data.totals.tanks), bonus: qty(data.totals.bonus) }) }}</KpiCard>
@@ -24,7 +19,7 @@
           {{ t('reports.bonusLine', { base: qty(data.bonus_period.base_qty), entitled: qty(data.bonus_period.entitled_qty), used: qty(data.bonus_period.used_qty) }) }}
         </p>
 
-        <ReportSection v-if="data.lines.length" :title="t('reports.statementTitle', { name: data.customer.name, period: periodLabel })">
+        <ReportSection v-if="data.lines.length" :title="t('reports.statementTitle', { name: data.customer.name, period: periodLabel })" class="titled-above">
         <v-table v-card-table density="compact" class="statement">
           <thead>
             <tr>
@@ -72,13 +67,11 @@
 import ErrorState from '@/components/ErrorState.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { api } from '@/api/http';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import ReportSection from './ReportSection.vue';
 import { ICON } from '@/utils/icons';
 import { useLookup } from '@/composables/useLookups';
-import { useApiError } from '@/composables/useApiError';
 import { useReport } from './useReport';
 import { kip, monthISO, qty, shortDate } from '@/utils/format';
 import MonthField from '@/components/MonthField.vue';
@@ -92,16 +85,12 @@ watch(() => agents.items.value, (list) => {
   if (!customerId.value && list?.length) customerId.value = list[0].id;
 }, { immediate: true });
 const period = ref(monthISO());
-const company = ref(null);
-const companyError = ref('');
-const toMessage = useApiError();
-api('/company').then((c) => (company.value = c)).catch((err) => (companyError.value = toMessage(err)));
-
 const periodLabel = computed(() => period.value.split('-').reverse().join('/'));
 const { data, error, load } = useReport(() => (customerId.value && period.value ? `/reports/agent-statement?customer_id=${customerId.value}&period=${period.value}` : null));
 
 const paymentLabel = (l) => [t(`method.${l.method}`), l.tank_count ? t('reports.forTanks', { n: qty(l.tank_count) }) : ''].filter(Boolean).join(' · ');
 defineExpose({
+  printTitle: computed(() => (data.value ? t('reports.statementTitle', { name: `${data.value.customer.name} (${data.value.customer.code})`, period: periodLabel.value }) : '')),
   csv: () => ({
     name: `statement-${data.value?.customer?.code || ''}-${period.value}`,
     rows: [
@@ -121,13 +110,10 @@ defineExpose({
 .muted-row td {
   color: var(--c-text-muted);
 }
-.print-head {
-  display: none;
-}
+/* on paper the page head already says it */
 @media print {
-  .print-head {
-    display: block;
-    margin-bottom: var(--sp-3);
+  .titled-above :deep(.rsec-head) {
+    display: none;
   }
 }
 </style>

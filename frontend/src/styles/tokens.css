@@ -1,13 +1,16 @@
 /* Phetsarath OT (SIL Open Font License, Lao Ministry of Posts and Telecommunications) ships with the app,
-   so phones and PCs without it installed show the same Lao and Thai letters. One weight; bold is synthesized. */
+   so phones and PCs without it installed show the same Lao letters. One weight; bold is synthesized.
+   Thai (U+0E00-0E7F) is left out: this font draws a tone mark on top of the vowel under it, so ที่ read as ที.
+   Thai letters come from the device's own Thai font. */
 @font-face {
   font-family: 'Phetsarath OT';
   src: local('Phetsarath OT'), url('../assets/fonts/PhetsarathOT.woff2') format('woff2');
   font-display: swap;
+  unicode-range: U+0000-0DFF, U+0E80-10FFFF;
 }
 
 /* Digits and Latin letters come from the device's UI font (Segoe UI on Windows, Roboto on Android,
-   Helvetica on Apple), which has even-width figures for money; the unicode-range keeps Lao and Thai
+   Helvetica on Apple), which has even-width figures for money; the unicode-range keeps Lao
    letters on Phetsarath OT. Nothing to download: local() fonts only. */
 @font-face {
   font-family: 'App Latin';
@@ -91,7 +94,7 @@
   --sidebar-w: 244px;
   --topbar-h: 64px;
 
-  --font: 'App Latin', 'Phetsarath OT', 'Noto Sans Lao', 'Noto Sans Thai', system-ui, sans-serif;
+  --font: 'App Latin', 'Phetsarath OT', 'Noto Sans Lao', 'Leelawadee UI', 'Noto Sans Thai', 'Thonburi', system-ui, sans-serif;
 }
 
 /* Lao and Thai glyphs in Phetsarath OT sit smaller than Latin at the same size; small text gets 1px more */

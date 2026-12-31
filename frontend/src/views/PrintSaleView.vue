@@ -178,6 +178,10 @@ footer {
 @page slip {
   size: 80mm auto;
   margin: 0;
+  /* no page number on a bill (app.css puts one on every other print) */
+  @bottom-right {
+    content: none;
+  }
 }
 @media print {
   .print-page {

@@ -29,12 +29,12 @@
                 <th class="num sortable" @click="s.by('open_bills')">{{ t('reports.openBills') }} <v-icon :icon="s.icon('open_bills')" size="14" /></th>
                 <th class="sortable" @click="s.by('days_oldest')">{{ t('reports.oldest') }} <v-icon :icon="s.icon('days_oldest')" size="14" /></th>
                 <th class="num sortable" @click="s.by('owing')">{{ t('reports.owing') }} <v-icon :icon="s.icon('owing')" size="14" /></th>
-                <th />
+                <th class="no-print" />
               </tr>
             </thead>
             <tbody>
               <tr v-for="c in lim.shown.value" :key="c.customer_id">
-                <td class="cust-cell"><div>{{ c.name }}</div><div class="text-muted code sub">{{ c.code }}</div></td>
+                <td class="cust-cell"><div>{{ c.name }}</div><div class="text-muted sub">{{ c.code }}</div></td>
                 <td><a v-if="c.phone" :href="`tel:${c.phone}`" class="tel-link">{{ phoneText(c.phone) }}</a></td>
                 <td class="num">{{ qty(c.open_bills) }}</td>
                 <td class="nowrap">
@@ -42,7 +42,7 @@
                   <span :class="c.overdue ? 'age warn' : 'age'">{{ t('reports.daysAgo', { n: Math.max(0, c.days_oldest) }) }}</span>
                 </td>
                 <td class="num strong card-amt">{{ kip(c.owing) }}<div v-if="c.owing_tanks_x100" class="text-muted sub owe-tanks">{{ tankShare(c.owing_tanks_x100) }} {{ t('common.tanks') }}</div></td>
-                <td>
+                <td class="no-print">
                   <span class="row-acts">
                     <RowAction v-if="canPay" :icon="ICON.payment" :tip="t('dashboard.actPay')" labelled :to="{ name: 'payments', query: { customer: c.customer_id, back: '/reports?tab=receivables' } }" @click="keepSpot" />
                     <RowAction v-if="c.category === 'AGENT'" :icon="ICON.statement" :tip="t('reports.statement')" label-on-phone @click="$emit('statement', c.customer_id)" />
@@ -58,7 +58,7 @@
                 <td class="num">{{ qty(openBills) }}</td>
                 <td />
                 <td class="num">{{ kip(data.total) }}<div v-if="data.total_tanks_x100" class="text-muted sub owe-tanks">{{ tankShare(data.total_tanks_x100) }} {{ t('common.tanks') }}</div></td>
-                <td />
+                <td class="no-print" />
               </tr>
             </tfoot>
           </v-table>

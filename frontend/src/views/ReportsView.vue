@@ -18,12 +18,15 @@
       <AppTabs v-model="tab" :label="t('nav.reports')" :items="tabs.map((x) => ({ value: x.key, title: t(x.label), icon: x.icon }))" />
     </v-card>
     <p class="rdesc no-print">{{ t(`reports.desc.${tab}`) }}</p>
+    <v-alert v-if="companyError" type="warning" density="compact" class="mb-3 no-print">{{ companyError }}</v-alert>
     <p v-if="csvEmpty" class="rdesc text-warning no-print">{{ t('reports.nothingToExport') }}</p>
 
-    <!-- on paper only: whose report, which report and for which days (the statement prints its own head) -->
-    <div v-if="tab !== 'statement'" class="print-only rp-head">
+    <!-- on paper only: whose report, which report and for which days -->
+    <div class="print-only rp-head">
       <div class="rp-company">{{ company?.name }}</div>
-      <div class="rp-title">{{ t(ALL.find((x) => x.key === tab).label) }}</div>
+      <!-- the agent keeps the statement: it carries the shop's address and phone -->
+      <div v-if="tab === 'statement' && contact" class="rp-sub">{{ contact }}</div>
+      <div class="rp-title">{{ current?.printTitle || t(ALL.find((x) => x.key === tab).label) }}</div>
       <div class="rp-sub">{{ [current?.printRange, t('reports.printedAt', { at: printedAt })].filter(Boolean).join(' · ') }}</div>
     </div>
 
@@ -51,6 +54,7 @@ import { downloadCsv, printing } from '@/components/reports/reportTools';
 import { downloadXlsx } from '@/utils/excel';
 import { ICON } from '@/utils/icons';
 import { api } from '@/api/http';
+import { useApiError } from '@/composables/useApiError';
 import { nowLocalInput, shortDateTime } from '@/utils/format';
 
 const { t } = useI18n();
@@ -110,7 +114,10 @@ async function print() {
 }
 // the printed head: shop name and when it was printed (Ctrl+P too)
 const company = ref(null);
-api('/company').then((c) => (company.value = c)).catch(() => {});
+const companyError = ref(''); // a print would lack the shop's name: say so
+const toMessage = useApiError();
+api('/company').then((c) => (company.value = c)).catch((err) => (companyError.value = toMessage(err)));
+const contact = computed(() => [company.value?.address, company.value?.phone].filter(Boolean).join(' · '));
 const printedAt = ref('');
 const stamp = () => { printedAt.value = shortDateTime(nowLocalInput()); };
 onMounted(() => { stamp(); window.addEventListener('beforeprint', stamp); });

@@ -452,6 +452,12 @@ tbody tr[tabindex='0']:focus-visible {
   /* margin only: the paper size is the printer's own (A4 office printer, 80mm bill printer) */
   @page {
     margin: 12mm;
+    /* a loose sheet can be put back in order */
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font-size: 10px;
+      color: #4b5870;
+    }
   }
   /* white paper: the app's grey page colour must not print as a big grey box */
   html,
@@ -502,6 +508,10 @@ tbody tr[tabindex='0']:focus-visible {
   }
   thead {
     display: table-header-group;
+  }
+  /* the grand total once, under the last row: repeated on every page it read as that page's own total */
+  tfoot {
+    display: table-row-group;
   }
   tr {
     break-inside: avoid;
@@ -721,15 +731,90 @@ tr:hover .row-act.v-btn,
   }
 }
 @media print {
-  .r-kpis,
-  .r-kpis.r-kpis-5 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* the paper's margin is the margin: the screen's page padding took room the tables need */
+  .page:has(.reports) {
+    padding: 0 !important;
   }
+  .r-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .r-kpis.r-kpis-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .r-kpis:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .r-kpis > .kpi {
+    padding: 8px 10px !important;
+    break-inside: avoid;
+  }
+  /* a card's name prints whole, on two lines if it must */
+  .r-kpis .kpi-label-text {
+    white-space: normal !important;
+    overflow: visible !important;
+  }
+  .r-kpis .kpi-ic {
+    display: none !important;
+  }
+  /* blocks, not a grid: a grid jumped whole to the next page and left half a page empty */
   .r-two {
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
+  }
+  .r-two > .rsec + .rsec {
+    margin-top: 12px;
   }
   .rsec {
     break-inside: avoid;
+    box-decoration-break: clone;
+  }
+  /* square corners: a rounded box cut by a page end printed with gaps in its frame */
+  .rsec:has(table) {
+    border-radius: 0 !important;
+  }
+  .rsec-head {
+    min-height: 0 !important;
+    padding: 8px 10px !important;
+    break-after: avoid;
+  }
+  /* bars are backgrounds, which browsers leave out unless told to print them */
+  .reports .bar-fill,
+  .reports .track,
+  .reports .track span,
+  .reports tfoot td {
+    print-color-adjust: exact;
+  }
+  /* every column fits the paper: smaller text, tighter cells, headings may wrap */
+  .rsec .v-table > .v-table__wrapper {
+    overflow: visible;
+  }
+  .rsec .v-table > .v-table__wrapper > table > * > tr > :is(th, td) {
+    height: auto !important;
+    padding: 4px 6px !important;
+    font-size: 12px !important;
+    white-space: normal;
+  }
+  .rsec .v-table th {
+    vertical-align: bottom;
+    line-height: 1.35;
+  }
+  .rsec .v-table :is(th, td).num,
+  .rsec .v-table .nowrap,
+  .rsec .v-table .nobr {
+    white-space: nowrap !important;
+  }
+  .rsec .v-table th.num {
+    white-space: normal;
+  }
+  .rsec .v-table :is(th, td):first-child {
+    min-width: 84px;
+  }
+  /* the empty sort arrow pushed the number headings off their column */
+  .rsec th .v-icon {
+    display: none;
+  }
+  .rsec .tel-link {
+    color: inherit;
   }
 }
 

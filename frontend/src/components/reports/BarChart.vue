@@ -1,5 +1,5 @@
 <template>
-  <div class="bar-chart" role="img" :aria-label="label">
+  <div class="bar-chart" :class="{ many: items.length > 60 }" role="img" :aria-label="label">
     <div class="axis" aria-hidden="true">
       <span v-for="tk in ticks" :key="tk" :style="{ bottom: `${(tk / top) * 100}%` }">{{ compact(tk) }}</span>
     </div>
@@ -21,6 +21,7 @@
 <script setup>
 // Plain CSS bars (no chart library), one per item; values are labelled when there is room
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { printing } from './reportTools';
 
 const props = defineProps({
   items: { type: Array, required: true }, // [{ key, label, value, text }]
@@ -50,7 +51,12 @@ onMounted(() => {
   ro.observe(root.value);
 });
 onBeforeUnmount(() => ro?.disconnect());
-const slot = computed(() => (props.items.length ? Math.max(width.value, props.items.length * 22) / props.items.length : 0));
+// on paper the plot is about 600px wide (A4) and never scrolls, whatever the screen was
+const PAPER = 600;
+const slot = computed(() => {
+  if (!props.items.length) return 0;
+  return (printing.value ? PAPER : Math.max(width.value, props.items.length * 22)) / props.items.length;
+});
 const widest = computed(() => props.items.reduce((m, x) => Math.max(m, (x.text || '').length), 0));
 // a value label needs about 7px per digit; hidden values stay in each bar's tooltip
 const showValues = computed(() => props.items.length <= 14 && slot.value >= widest.value * 7 + 6);
@@ -148,5 +154,20 @@ const step = computed(() => Math.max(1, Math.ceil(46 / (slot.value || 46)), Math
 }
 .labels span:first-child {
   text-align: start;
+}
+/* paper cannot scroll: all bars share its width, or the last days are cut off */
+@media print {
+  .plot {
+    overflow: visible;
+  }
+  .bars,
+  .labels {
+    min-width: 0 !important;
+    gap: 3px;
+  }
+  .many .bars,
+  .many .labels {
+    gap: 0;
+  }
 }
 </style>
