@@ -51,6 +51,7 @@
             <div class="rev-head"><b>{{ g.name }}</b><span class="num">≈ {{ kip(g.money) }} {{ t('common.kip') }}</span></div>
             <div class="text-muted small">{{ t('week.line', { bills: g.rows.length, tanks: qty(g.tanks) }) }}<template v-if="g.free"> · {{ t('week.free', { n: qty(g.free) }) }}</template></div>
             <div class="days"><span v-for="x in g.rows" :key="x.day" class="num">{{ shortDate(x.day).slice(0, 5) }} · {{ qty(x.qty) }} × {{ kip(x.price) }}</span></div>
+            <BonusRateAlert v-if="noRate(g.id)" :agent="g" class="mt-2" @saved="refreshReview" />
             <v-alert v-if="g.later" type="warning" density="compact" class="mt-2">{{ t('week.later', { date: shortDate(g.later.sale_date), n: qty(g.later.tanks.total) }) }}</v-alert>
             <v-alert v-if="g.oldPrice" type="warning" density="compact" class="mt-2">{{ t('sales.priceNotYet', { name: g.name, own: kip(g.oldPrice.price), from: shortDate(g.oldPrice.effective_from) }) }}</v-alert>
             <p v-if="g.twoMonths" class="text-muted small mb-0 mt-1">{{ t('week.twoMonths') }}</p>
@@ -87,6 +88,7 @@ import { LO_DAYS } from '@/utils/date';
 import { addDays, kip, qty, shortDate, todayISO } from '@/utils/format';
 import { ICON } from '@/utils/icons';
 import DialogHeader from '@/components/DialogHeader.vue';
+import BonusRateAlert from './BonusRateAlert.vue';
 
 const props = defineProps({ modelValue: Boolean });
 const emit = defineEmits(['update:modelValue', 'saved']);
@@ -220,6 +222,21 @@ async function toReview() {
     review.value = await Promise.all(agents.value.filter((a) => typed.value.some((c) => c.agent === a.id)).map(reviewAgent));
     step.value = 'review';
   } catch (err) {
+    error.value = toMessage(err);
+  } finally {
+    busy.value = false;
+  }
+}
+
+const noRate = (id) => !(agents.value.find((a) => a.id === id)?.bonus_bp > 0);
+// a rate set from the review changes the free tanks and the money: work the agent out again
+async function refreshReview(id) {
+  busy.value = true;
+  try {
+    const g = await reviewAgent(agents.value.find((a) => a.id === id));
+    review.value = review.value.map((x) => (x.id === id ? g : x));
+  } catch (err) {
+    step.value = 'edit';
     error.value = toMessage(err);
   } finally {
     busy.value = false;

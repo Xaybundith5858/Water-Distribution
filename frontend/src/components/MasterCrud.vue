@@ -150,7 +150,7 @@ import KipField from '@/components/KipField.vue';
 //           type 'phone': optional phone number checked for digits,
 //           rule?(value, form) => problem for a check of the parent's own (useFormCheck problem format),
 //           type 'slot': the form shows the parent's #field-<key> slot with { form, editing, check },
-//           showIf?(form) => drawn only when true (still sent), more? => folded under "more details" until opened
+//           showIf?(form) => drawn only when true (when adding, sent only then), more? => folded under "more details" until opened
 //           (opened by itself when it holds a value or an error) }]
 const props = defineProps({
   entity: { type: String, required: true },
@@ -280,6 +280,7 @@ function payload() {
   const out = {};
   for (const f of formFields.value) {
     if ((f.createOnly && editing.value) || f.readonly) continue;
+    if (!editing.value && f.showIf && !f.showIf(form.value)) continue;
     let v = form.value[f.key];
     if (v === '' || v === undefined) v = null;
     if (v !== null && ['lak', 'int'].includes(f.type)) v = Number(v);

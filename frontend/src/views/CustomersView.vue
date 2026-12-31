@@ -97,6 +97,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { api } from '@/api/http';
+import { AGENT_BONUS_BP } from '@/utils/bonusRate';
 import { useAuthStore } from '@/stores/auth';
 import { useNotifyStore } from '@/stores/notify';
 import { useLookup } from '@/composables/useLookups';
@@ -144,8 +145,8 @@ const fields = [
   { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true, rule: (v, c) => c.category === 'RETAIL' && c.deposit_required && wholeNumber(v, { min: 0, required: false }) },
   { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
   { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int' },
-  // the 12% free tanks are an agents' rule: a retail customer never sees the field
-  { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: 0, showIf: (c) => c.category === 'AGENT' },
+  // the 12% free tanks are an agents' rule: a retail customer never sees or gets it, a new agent starts at 12
+  { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: AGENT_BONUS_BP, showIf: (c) => c.category === 'AGENT' },
   { key: 'address', label: 'customers.address', wide: true },
   // the house's map pin: one GPS tap at the door (GpsPin), numbers typed only as a fallback
   { key: 'lat', label: 'customers.lat', type: 'slot', rule: (v) => numberIn(v, -90, 90) },

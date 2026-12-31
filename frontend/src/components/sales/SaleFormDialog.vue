@@ -42,6 +42,8 @@
         <!-- the person's own house: not agents (they come to the plant), not the shared walk-in customer -->
         <SalePin v-if="canPin && customer && customer.category !== 'AGENT' && customer.code !== 'C0000'" :customer="customer" />
 
+        <BonusRateAlert v-if="customer && customer.category === 'AGENT' && !(customer.bonus_bp > 0)" :agent="customer" class="mb-3" @saved="bump += 1" />
+
         <!-- Agents: their tanks at the plant as soon as the agent is picked; the washed ones fill the quantity -->
         <div v-if="agentNow && (!hideTanks || agentNow.stored > 0)" class="agent-now">
           <v-icon icon="mdi-warehouse" size="18" />
@@ -223,6 +225,7 @@ import { kip, qty, shortDate, todayISO, nowLocalInput, req, customerLabel } from
 import AgentWeekDialog from './AgentWeekDialog.vue';
 import TankSwap from './TankSwap.vue';
 import SalePin from './SalePin.vue';
+import BonusRateAlert from './BonusRateAlert.vue';
 import DialogHeader from '@/components/DialogHeader.vue';
 import { ICON } from '@/utils/icons';
 import DateField from '@/components/DateField.vue';

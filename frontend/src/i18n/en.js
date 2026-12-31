@@ -419,12 +419,13 @@ export default {
     emptyTitle: 'No sales in this period', emptyBody: 'Record an agent pickup or a sale with New sale',
   },
   bonus: {
+    zeroTitle: '{name} has no monthly free rate', zeroSub: 'Without it this bill gets no free tanks · set once, used every month', zeroAsk: 'This bill gets no free tanks · ask the administrator to set the rate on the customer page first', setRate: 'Set rate', rateSaved: '{name} · {n}% free',
     period: 'Month', generate: 'Recalculate', manual: 'Set manually',
     rate: 'Rate', base: 'Charged last month', entitled: 'Free', used: 'Used', left: 'Left',
-    rule: "Free tanks = charged tanks of the previous month × the agent's rate, with any fraction rounded up to a whole tank (24.4 → 25). Unused tanks do not carry over. The system works it out on the first bill of the month · press Recalculate after adding late bills for last month.",
+    rule: "Free tanks = charged tanks of the previous month × the agent's rate, with any fraction rounded up to a whole tank (24.4 → 25). Unused tanks do not carry over. The system works it out on the first bill of the month · press Recalculate only after changing an agent's rate mid-month (it replaces amounts set manually).",
     generated: 'Calculated for {n} agents', skipped: 'Not recalculated (already used more than the new amount): {names}',
     manualHint: 'For the first month in the system, when last month\'s sales are only in the logbook.',
-    emptyTitle: 'No free tanks for this month', emptyBody: 'Press "Calculate free tanks" once the previous month is complete',
+    emptyTitle: 'No free tanks for this month', emptyBody: 'Nothing to press: worked out on the first bill of the month, for agents that have a free rate',
   },
   payments: {
     owesItem: 'Owes {n} kip', noDebtItem: 'No debt',
