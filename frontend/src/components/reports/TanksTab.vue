@@ -22,6 +22,7 @@
       <ReportSection v-if="!data.customers.length"><EmptyState icon="mdi-water-outline" :title="t('tankReport.empty')" /></ReportSection>
       <ReportSection v-else :title="t('reports.byCustomer')" :sub="t('reports.customersN', { n: qty(data.customers.length) })">
         <template #actions>
+          <v-btn v-if="lim.more.value" variant="text" size="small" class="no-print" @click="lim.all.value = !lim.all.value">{{ lim.all.value ? t('common.showLess') : t('common.showAll', { n: qty(rows.length) }) }}</v-btn>
           <v-text-field v-model="search" :placeholder="t('common.search')" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search no-print" />
         </template>
         <v-table v-card-table density="compact">
@@ -38,7 +39,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="c in srt.sorted.value" :key="c.customer_id">
+            <tr v-for="c in lim.shown.value" :key="c.customer_id">
               <td>{{ c.name }}<span class="text-muted code">{{ c.code }}</span></td>
               <td class="text-muted nobr">{{ c.village || '' }}</td>
               <td class="num strong">{{ c.held ? qty(c.held) : '' }}</td>
@@ -52,7 +53,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="2">{{ t('common.total') }}</td>
+              <td colspan="2">{{ lim.more.value && !lim.all.value ? t('reports.totalAll', { n: qty(lim.rowsCount.value) }) : t('common.total') }}</td>
               <td class="num">{{ qty(sum('held')) }}</td>
               <td class="num">{{ qty(sum('out')) }}</td>
               <td class="num">{{ qty(sum('returned')) }}</td>
@@ -75,7 +76,7 @@ import { useI18n } from 'vue-i18n';
 import EmptyState from '@/components/EmptyState.vue';
 import KpiCard from '@/components/KpiCard.vue';
 import ReportSection from './ReportSection.vue';
-import { fullRange, useSort } from './reportTools';
+import { fullRange, useLimit, useSort } from './reportTools';
 import { ICON } from '@/utils/icons';
 import RangeBar from './RangeBar.vue';
 import { presets } from './period';
@@ -93,6 +94,7 @@ const rows = computed(() => {
   return s ? list.filter((c) => [c.name, c.code, c.village].some((x) => x && x.toLowerCase().includes(s))) : list;
 });
 const srt = useSort(rows);
+const lim = useLimit(srt.sorted);
 const sum = (k) => rows.value.reduce((a, c) => a + c[k], 0);
 const signed = (n) => (n > 0 ? `+${qty(n)}` : qty(n));
 
