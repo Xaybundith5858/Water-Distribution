@@ -522,7 +522,7 @@ export default {
     newRun: 'Open a run', back: 'All runs', run: 'Run',
     vehicle: 'Vehicle', driver: 'Driver', loaded: 'Tanks loaded', returned: 'Full tanks back',
     district: 'District', villages: 'Villages', noDistrict: 'No district', noVillage: 'No village', people: '{n} people',
-    route: 'Route', queue: 'Customer queue', queueHint: 'In queue order. Use the arrows to move, untick anyone not visited', queueSaved: 'The new order is saved as the queue when the run opens', moveUp: 'Move up', moveDown: 'Move down', reorder: 'Reorder', rangeHint: 'Includes runs planned up to 7 days ahead',
+    route: 'Route', queue: 'Customer queue', queueHint: 'In code order. Use the arrows to move, untick anyone not visited', queueSaved: 'The moved order is for this run only; the next run starts by code again', moveUp: 'Move up', moveDown: 'Move down', reorder: 'Reorder', rangeHint: 'Includes runs planned up to 7 days ahead',
     carryover: 'Left from earlier runs', carryHint: 'Goes to the front', fromRun: 'from {no}',
     selected: '{n} stops', noCustomers: 'No customers in the chosen villages',
     noRoute: 'No active customers (non-agents) yet. Add them with district and village under Agents & customers',

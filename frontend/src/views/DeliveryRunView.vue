@@ -76,7 +76,7 @@
             <span class="seq">{{ st.seq }}</span>
             <div class="main">
               <div class="name">
-                {{ st.customer.name }}
+                <span class="text-muted">{{ st.customer.code }}</span> {{ st.customer.name }}
                 <span v-if="st.carried_from_id" class="tag">{{ t('delivery.fromRun', { no: st.carriedFrom?.run?.run_no }) }}</span>
               </div>
               <div class="cell-sub">{{ [st.customer.village, st.customer.address].filter(Boolean).join(' · ') || '—' }}</div>

@@ -37,7 +37,7 @@
             <label v-for="s in carry" :key="s.id" class="pick">
               <input v-model="carryIds" type="checkbox" :value="s.id" />
               <span class="pick-main">
-                <span class="pick-name">{{ s.customer.name }}</span>
+                <span class="pick-name"><span class="pick-code">{{ s.customer.code }}</span> {{ s.customer.name }}</span>
                 <span class="cell-sub">{{ placeOf(s.customer) }} · {{ t('delivery.fromRun', { no: s.run.run_no }) }}<template v-if="s.status === 'DELIVERED'"> · <span class="text-warning">{{ t('delivery.owedRest', { n: s.qty_planned }) }}</span></template><template v-else-if="s.qty_planned"> · {{ t('delivery.ordered', { n: s.qty_planned }) }}</template></span>
               </span>
             </label>
@@ -76,7 +76,7 @@
                 <input v-model="customerIds" type="checkbox" :value="c.id" :disabled="!!c.on_run" />
                 <span class="pick-seq">{{ i + 1 }}</span>
                 <span class="pick-main">
-                  <span class="pick-name">{{ c.name }}</span>
+                  <span class="pick-name"><span class="pick-code">{{ c.code }}</span> {{ c.name }}</span>
                   <span class="cell-sub">{{ [c.village, c.address].filter(Boolean).join(' · ') || '—' }}<template v-if="c.on_run"> · <span class="text-warning">{{ t('delivery.onRun', { no: c.on_run }) }}</span></template></span>
                   <span v-if="c.received_on_date" class="got-badge"><v-icon icon="mdi-check-circle-outline" size="14" />{{ gotText(c.received_on_date) }}</span>
                 </span>
@@ -162,6 +162,8 @@ const blank = () => ({
 const form = reactive(blank());
 const routes = ref([]);
 const routesLoaded = ref(false);
+// The owner goes down the list by customer code: C2 before C10, whatever the village
+const codeOrder = (a, b) => String(a.code ?? '').localeCompare(String(b.code ?? ''), 'en', { numeric: true });
 const districtKey = ref(null);
 const villageKeys = ref([]);
 const queue = ref([]);
@@ -215,8 +217,8 @@ watch(() => props.modelValue, async (open) => {
       if (me) form.driver_id = me.id;
       else if (freeDrivers.length === 1) form.driver_id = freeDrivers[0].id;
     }
-    carry.value = c.data;
-    carryIds.value = c.data.map((s) => s.id);
+    carry.value = [...c.data].sort((a, b) => codeOrder(a.customer, b.customer));
+    carryIds.value = carry.value.map((s) => s.id);
   } catch (err) {
     error.value = toMessage(err);
   } finally {
@@ -247,7 +249,7 @@ watch(villageKeys, async (keys) => {
   try {
     const res = await api(`/delivery/route-customers?${params}`);
     if (mine !== seq) return;
-    queue.value = res.data;
+    queue.value = [...res.data].sort(codeOrder);
     // Who already got water that day starts unticked (a second order is allowed: tick by hand)
     customerIds.value = res.data.filter((c) => !c.on_run && !c.received_on_date).map((c) => c.id);
     moved.value = false;
@@ -275,7 +277,7 @@ const gotText = (g) => (form.run_date === todayISO()
   ? t('delivery.gotToday', { qty: g.qty, bills: g.bills })
   : t('delivery.gotOn', { date: shortDate(form.run_date), qty: g.qty, bills: g.bills }));
 
-// Swap a customer with the one above or below; the new order is saved as the queue when the run opens
+// Swap a customer with the one above or below; for this run only, the next one starts by code again
 function move(i, step) {
   const j = i + step;
   if (j < 0 || j >= queue.value.length) return;
@@ -340,7 +342,7 @@ async function save() {
   error.value = '';
   try {
     const carryOrdered = carry.value.filter((s) => carryIds.value.includes(s.id)).map((s) => s.id);
-    const run = await api('/delivery/runs', { method: 'POST', body: { ...form, carry_ids: carryOrdered, customer_ids: orderedCustomerIds.value, queue_order: moved.value ? queue.value.map((c) => c.id) : undefined } });
+    const run = await api('/delivery/runs', { method: 'POST', body: { ...form, carry_ids: carryOrdered, customer_ids: orderedCustomerIds.value } });
     emit('saved', run);
     emit('update:modelValue', false);
   } catch (err) {
@@ -484,6 +486,10 @@ function close() {
 }
 .pick-name {
   font-weight: 500;
+}
+.pick-code {
+  color: var(--c-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .count {
   font-size: var(--fs-sm);

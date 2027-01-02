@@ -153,7 +153,6 @@ const fields = [
   { key: 'opening_tanks', label: 'tanks.openingTanks', type: 'slot', createOnly: true, rule: (v, c) => c.category === 'RETAIL' && wholeNumber(v, { min: 0, max: 100000, required: false }) },
   { key: 'opening_deposit', label: 'tanks.depositHeld', createOnly: true, hidden: true, rule: (v, c) => c.category === 'RETAIL' && c.deposit_required && wholeNumber(v, { min: 0, required: false }) },
   { key: 'tanks_held', label: 'tanks.held', type: 'int', column: true, display: true, blankZero: true },
-  { key: 'delivery_seq', label: 'customers.deliverySeq', type: 'int' },
   // the 12% free tanks are an agents' rule: a retail customer never sees or gets it, a new agent starts at 12
   { key: 'bonus_bp', label: 'customers.bonus', type: 'bp', default: AGENT_BONUS_BP, showIf: (c) => c.category === 'AGENT' },
   { key: 'address', label: 'customers.address', wide: true },
